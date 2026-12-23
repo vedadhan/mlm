@@ -8,10 +8,10 @@ import { formatDate, formatNumber } from '@/utils/format';
 
 import styles from './BinaryTree.module.scss';
 
-function EmptySlot({ parentId, position }) {
+function EmptySlot({ parentId, position, addRoute }) {
   return (
     <Link
-      to={`${ROUTES.REGISTER}?sponsor=${parentId}&position=${position}`}
+      to={`${addRoute}?sponsor=${parentId}&position=${position}`}
       className={cx(styles.node, styles.empty)}
       title={`Register a new member on the ${position} of ${parentId}`}
     >
@@ -57,11 +57,11 @@ function Node({ node, onSelect, isRoot }) {
   );
 }
 
-function Branch({ node, parentId, position, levelsBelow, onSelect, isRoot = false }) {
+function Branch({ node, parentId, position, levelsBelow, onSelect, addRoute, isRoot = false }) {
   if (!node) {
     return (
       <li>
-        <EmptySlot parentId={parentId} position={position} />
+        <EmptySlot parentId={parentId} position={position} addRoute={addRoute} />
       </li>
     );
   }
@@ -81,6 +81,7 @@ function Branch({ node, parentId, position, levelsBelow, onSelect, isRoot = fals
               position={side}
               levelsBelow={levelsBelow - 1}
               onSelect={onSelect}
+              addRoute={addRoute}
             />
           ))}
         </ul>
@@ -96,11 +97,12 @@ function Branch({ node, parentId, position, levelsBelow, onSelect, isRoot = fals
 }
 
 // Renders a tree from teamService.getTree(rootId, depth). Clicking a member re-roots the tree on them.
-export default function BinaryTree({ tree, depth, onSelect }) {
+// Empty slots link to `addRoute` (the public join form by default, Add Member in the admin panel).
+export default function BinaryTree({ tree, depth, onSelect, addRoute = ROUTES.REGISTER }) {
   return (
     <div className={styles.scroller}>
       <ul className={styles.tree}>
-        <Branch node={tree} levelsBelow={depth} onSelect={onSelect} isRoot />
+        <Branch node={tree} levelsBelow={depth} onSelect={onSelect} addRoute={addRoute} isRoot />
       </ul>
     </div>
   );

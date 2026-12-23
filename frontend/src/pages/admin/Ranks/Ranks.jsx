@@ -1,9 +1,8 @@
 import Badge from '@/components/common/Badge/Badge';
 import Card from '@/components/common/Card/Card';
 import DataTable from '@/components/common/DataTable/DataTable';
-import useApi from '@/hooks/useApi';
-import adminService from '@/services/adminService';
 import { formatCurrency, formatIndianShort } from '@/utils/format';
+import { queryState, useGetRankAchieversQuery } from '@/store/api';
 
 const COLUMNS = [
   {
@@ -53,7 +52,7 @@ const COLUMNS = [
 ];
 
 export default function AdminRanks() {
-  const { data, loading } = useApi(() => adminService.getRankAchievers());
+  const { data, loading } = queryState(useGetRankAchieversQuery());
 
   return (
     <Card title="Rank achievers" subtitle="Members at each rank level and the rewards they are entitled to.">

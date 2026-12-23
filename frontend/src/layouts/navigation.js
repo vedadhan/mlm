@@ -1,18 +1,17 @@
 import {
   Award,
   BadgeIndianRupee,
-  ChartNoAxesCombined,
+  Building2,
   ClipboardList,
   FileCheck2,
-  HandCoins,
   Headset,
+  House,
   LayoutDashboard,
-  Package,
   ShoppingBag,
-  UserPlus,
   UserRound,
   Users,
   Wallet,
+  Zap,
 } from 'lucide-react';
 
 import { ROUTES, toPath } from '@/config/constants';
@@ -84,36 +83,114 @@ export const MEMBER_NAV = [
   { label: 'Support', icon: Headset, to: ROUTES.MEMBER_SUPPORT, permission: P.SUPPORT_USE },
 ];
 
+const master = (id) => toPath(ROUTES.ADMIN_MASTER, { master: id });
+const adminIncome = (id) => toPath(ROUTES.ADMIN_INCOME_TYPE, { incomeType: id });
+
+// Grouped like a classic MLM admin panel: Achiever, Activation, Company, Income, Member, Payment, Report,
+// KYC and Support.
 export const ADMIN_NAV = [
-  { label: 'Dashboard', icon: LayoutDashboard, to: ROUTES.ADMIN_DASHBOARD, permission: P.ADMIN_DASHBOARD },
+  { label: 'Home', icon: House, to: ROUTES.ADMIN_DASHBOARD, permission: P.ADMIN_DASHBOARD },
   {
-    label: 'Members',
+    label: 'Achiever',
+    icon: Award,
+    children: [
+      { label: 'Reward Achievers', to: ROUTES.ADMIN_RANKS, end: true, permission: P.RANKS_MANAGE },
+      { label: 'Deliver Reward', to: ROUTES.ADMIN_REWARD_DELIVERY, permission: P.REWARDS_MANAGE },
+    ],
+  },
+  {
+    label: 'Activation',
+    icon: Zap,
+    children: [
+      { label: 'Activate Member', to: ROUTES.ADMIN_ACTIVATE, permission: P.ACTIVATIONS_MANAGE },
+      { label: 'Activation Report', to: ROUTES.ADMIN_ACTIVATION_REPORT, permission: P.ACTIVATIONS_MANAGE },
+      {
+        label: 'Wallet Approve',
+        to: ROUTES.ADMIN_FUND_REQUESTS,
+        end: true,
+        permission: P.FUND_REQUESTS_REVIEW,
+      },
+      { label: 'Fund Rejected', to: ROUTES.ADMIN_FUND_REJECTED, permission: P.FUND_REQUESTS_REVIEW },
+    ],
+  },
+  {
+    label: 'Company',
+    icon: Building2,
+    children: [
+      { label: 'Manage Bank', to: master('banks'), permission: P.MASTERS_MANAGE },
+      { label: 'Manage Country', to: master('countries'), permission: P.MASTERS_MANAGE },
+      { label: 'Manage State', to: master('states'), permission: P.MASTERS_MANAGE },
+      { label: 'Manage City', to: master('cities'), permission: P.MASTERS_MANAGE },
+      { label: 'Products', to: ROUTES.ADMIN_PRODUCTS, permission: P.PRODUCTS_MANAGE },
+    ],
+  },
+  {
+    label: 'Income',
+    icon: BadgeIndianRupee,
+    children: [
+      { label: 'Income Detail', to: ROUTES.ADMIN_INCOME, end: true, permission: P.PAYOUTS_MANAGE },
+      ...INCENTIVE_TYPES.map((type) => ({
+        label: type.name,
+        to: adminIncome(type.id),
+        permission: P.PAYOUTS_MANAGE,
+      })),
+    ],
+  },
+  {
+    label: 'Member',
     icon: Users,
     children: [
-      { label: 'All Members', to: ROUTES.ADMIN_MEMBERS, end: true, permission: P.MEMBERS_VIEW },
       { label: 'Add Member', to: ROUTES.ADMIN_MEMBER_CREATE, permission: P.MEMBERS_CREATE },
+      { label: 'Member Report', to: ROUTES.ADMIN_MEMBERS, end: true, permission: P.MEMBERS_VIEW },
+      { label: 'Edit Member Profile', to: ROUTES.ADMIN_MEMBER_EDIT, permission: P.MEMBERS_EDIT },
+      { label: 'Block Member', to: ROUTES.ADMIN_MEMBER_ACCESS, permission: P.MEMBERS_ACCESS },
+      { label: 'Join Requests', to: ROUTES.ADMIN_JOIN_REQUESTS, permission: P.JOIN_REQUESTS_REVIEW },
+      { label: 'Member Genealogy', to: ROUTES.ADMIN_GENEALOGY, permission: P.GENEALOGY_VIEW },
+      { label: 'Level Wise Downline', to: ROUTES.ADMIN_LEVEL_DOWNLINE, permission: P.GENEALOGY_VIEW },
     ],
   },
   {
-    label: 'Join Requests',
-    icon: UserPlus,
-    to: ROUTES.ADMIN_JOIN_REQUESTS,
-    permission: P.JOIN_REQUESTS_REVIEW,
-  },
-  { label: 'KYC Requests', icon: FileCheck2, to: ROUTES.ADMIN_KYC, permission: P.KYC_REVIEW },
-  {
-    label: 'Finance',
-    icon: HandCoins,
+    label: 'Payment',
+    icon: Wallet,
     children: [
+      { label: 'Make Payment', to: ROUTES.ADMIN_PAYOUTS, permission: P.PAYOUTS_MANAGE },
       { label: 'Withdrawal Requests', to: ROUTES.ADMIN_WITHDRAWALS, permission: P.WITHDRAWALS_REVIEW },
-      { label: 'Fund Requests', to: ROUTES.ADMIN_FUND_REQUESTS, permission: P.FUND_REQUESTS_REVIEW },
-      { label: 'Income & Payouts', to: ROUTES.ADMIN_PAYOUTS, permission: P.PAYOUTS_MANAGE },
+      { label: 'Paid Payment', to: ROUTES.ADMIN_PAID_PAYMENTS, permission: P.WITHDRAWALS_REVIEW },
+      { label: 'All Transaction', to: ROUTES.ADMIN_TRANSACTIONS, permission: P.TRANSACTIONS_VIEW },
+      { label: 'Running Income', to: ROUTES.ADMIN_RUNNING_INCOME, permission: P.PAYOUTS_MANAGE },
+      { label: 'Upcoming Payment View', to: ROUTES.ADMIN_UPCOMING_PAYMENTS, permission: P.PAYOUTS_MANAGE },
     ],
   },
-  { label: 'Orders', icon: ClipboardList, to: ROUTES.ADMIN_ORDERS, permission: P.ORDERS_MANAGE },
-  { label: 'Products', icon: Package, to: ROUTES.ADMIN_PRODUCTS, permission: P.PRODUCTS_MANAGE },
-  { label: 'Rank Achievers', icon: ChartNoAxesCombined, to: ROUTES.ADMIN_RANKS, permission: P.RANKS_MANAGE },
-  { label: 'Support Tickets', icon: Headset, to: ROUTES.ADMIN_SUPPORT, permission: P.SUPPORT_MANAGE },
+  {
+    label: 'Report',
+    icon: ClipboardList,
+    children: [
+      { label: 'Orders', to: ROUTES.ADMIN_ORDERS, permission: P.ORDERS_MANAGE },
+      {
+        label: 'Package Deliver Report',
+        to: ROUTES.ADMIN_PACKAGE_DELIVERY,
+        permission: P.ACTIVATIONS_MANAGE,
+      },
+    ],
+  },
+  {
+    label: 'KYC',
+    icon: FileCheck2,
+    children: [
+      { label: 'Get Document KYC', to: ROUTES.ADMIN_KYC, end: true, permission: P.KYC_REVIEW },
+      { label: 'Get Verified KYC', to: ROUTES.ADMIN_KYC_VERIFIED, permission: P.KYC_REVIEW },
+      { label: 'Get Rejected KYC', to: ROUTES.ADMIN_KYC_REJECTED, permission: P.KYC_REVIEW },
+    ],
+  },
+  {
+    label: 'Support',
+    icon: Headset,
+    children: [
+      { label: 'Complaints', to: ROUTES.ADMIN_SUPPORT, end: true, permission: P.SUPPORT_MANAGE },
+      { label: 'Suggestions', to: ROUTES.ADMIN_SUGGESTIONS, permission: P.SUPPORT_MANAGE },
+      { label: 'View Enquiry', to: ROUTES.ADMIN_ENQUIRIES, permission: P.ENQUIRIES_MANAGE },
+    ],
+  },
 ];
 
 // Keeps the items the current user may open; groups left without children disappear

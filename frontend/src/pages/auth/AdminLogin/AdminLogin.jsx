@@ -11,6 +11,7 @@ import useDocumentTitle from '@/hooks/useDocumentTitle';
 import { DEMO_ADMIN } from '@/mocks/db';
 
 import styles from '../auth.module.scss';
+import LoginSwitch from '../LoginSwitch';
 
 export default function AdminLogin() {
   useDocumentTitle('Admin Login');
@@ -38,6 +39,7 @@ export default function AdminLogin() {
 
   return (
     <>
+      <LoginSwitch />
       <div className={styles.head}>
         <Logo size={56} className={styles.logo} />
         <h1 className={styles.title}>Admin Login</h1>

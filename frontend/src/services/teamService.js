@@ -25,7 +25,7 @@ const summary = (member) => ({
   rightCount: member.rightCount ?? 0,
 });
 
-function buildTree(id, depth) {
+export function buildTree(id, depth) {
   if (!id || depth < 0) return null;
   const member = db.members.get(id);
   if (!member) return null;
@@ -39,7 +39,7 @@ function buildTree(id, depth) {
 }
 
 // Members below `rootId` with their level relative to it
-function downline(rootId, side) {
+export function downline(rootId, side) {
   const root = getMember(rootId);
   const starts =
     side === 'left' ? [root.leftId] : side === 'right' ? [root.rightId] : [root.leftId, root.rightId];
@@ -53,6 +53,19 @@ function downline(rootId, side) {
   };
   starts.forEach((id) => walk(id, 1, id === root.leftId ? 'left' : 'right'));
   return result;
+}
+
+// Downline grouped by level below `memberId`
+export function levelWise(memberId) {
+  const levels = new Map();
+  downline(memberId, 'all').forEach((m) => {
+    const entry = levels.get(m.level) ?? { level: m.level, total: 0, active: 0, inactive: 0, members: [] };
+    entry.total += 1;
+    entry[m.status === 'active' ? 'active' : 'inactive'] += 1;
+    entry.members.push(m);
+    levels.set(m.level, entry);
+  });
+  return [...levels.values()].sort((a, b) => a.level - b.level);
 }
 
 const teamService = {
@@ -82,22 +95,7 @@ const teamService = {
   getLevelWise: (memberId) =>
     mockRequest(() => {
       authorize(P.TEAM_VIEW, { memberId });
-      const all = downline(memberId, 'all');
-      const levels = new Map();
-      all.forEach((m) => {
-        const entry = levels.get(m.level) ?? {
-          level: m.level,
-          total: 0,
-          active: 0,
-          inactive: 0,
-          members: [],
-        };
-        entry.total += 1;
-        entry[m.status === 'active' ? 'active' : 'inactive'] += 1;
-        entry.members.push(m);
-        levels.set(m.level, entry);
-      });
-      return [...levels.values()].sort((a, b) => a.level - b.level);
+      return levelWise(memberId);
     }),
 
   // Public: confirms a sponsor (join form) or transfer receiver by name. Returns nothing personal.

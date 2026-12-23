@@ -1,0 +1,148 @@
+// Categorical palette, validated for CVD separation and 3:1 contrast on light and dark surfaces
+.chart {
+  --cat-1: #00939f;
+  --cat-2: #e0692a;
+  --cat-3: #5b5fc7;
+  --cat-4: #c2408a;
+  --cat-other: #9aa1b1;
+
+  display: flex;
+  flex-direction: column;
+  gap: space(5);
+  align-items: center;
+  margin: 0;
+}
+
+:global(:root[data-theme='dark']) .chart {
+  --cat-1: #14a3ae;
+  --cat-2: #dc6c2e;
+  --cat-3: #7277de;
+  --cat-4: #d4549a;
+  --cat-other: #6f7686;
+}
+
+.ring {
+  position: relative;
+  width: min(rem(190), 100%);
+  aspect-ratio: 1;
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+}
+
+.track,
+.segment {
+  fill: none;
+  stroke-width: 22;
+}
+
+.track {
+  stroke: var(--chart-track);
+}
+
+.segment {
+  cursor: pointer;
+  transition: opacity $transition-fast;
+
+  &[data-dim] {
+    opacity: 0.35;
+  }
+}
+
+[data-tone='c1'] {
+  background: var(--cat-1);
+  stroke: var(--cat-1);
+}
+
+[data-tone='c2'] {
+  background: var(--cat-2);
+  stroke: var(--cat-2);
+}
+
+[data-tone='c3'] {
+  background: var(--cat-3);
+  stroke: var(--cat-3);
+}
+
+[data-tone='c4'] {
+  background: var(--cat-4);
+  stroke: var(--cat-4);
+}
+
+[data-tone='other'] {
+  background: var(--cat-other);
+  stroke: var(--cat-other);
+}
+
+.center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: space(8);
+  text-align: center;
+  pointer-events: none;
+
+  strong {
+    font-size: fs('2xl');
+    line-height: 1.1;
+    color: var(--color-text);
+  }
+
+  span {
+    font-size: fs('xs');
+    color: var(--color-text-muted);
+  }
+}
+
+.legend {
+  display: flex;
+  flex-direction: column;
+  gap: space(2);
+  width: 100%;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: space(2);
+    align-items: center;
+    font-size: fs('sm');
+    transition: opacity $transition-fast;
+
+    &[data-dim] {
+      opacity: 0.45;
+    }
+  }
+}
+
+.swatch {
+  flex-shrink: 0;
+  width: rem(10);
+  height: rem(10);
+  border-radius: $radius-sm;
+}
+
+.label {
+  @include truncate;
+
+  flex: 1;
+  color: var(--color-text);
+}
+
+.value {
+  font-weight: $font-weight-semibold;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+
+  small {
+    font-weight: $font-weight-regular;
+    color: var(--color-text-muted);
+  }
+}

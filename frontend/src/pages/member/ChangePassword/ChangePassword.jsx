@@ -8,9 +8,9 @@ import { FormActions, TextField } from '@/components/common/Form/Form';
 import { ROUTES } from '@/config/constants';
 import useAsyncAction from '@/hooks/useAsyncAction';
 import useAuth from '@/hooks/useAuth';
-import authService from '@/services/authService';
 import { passwordError } from '@/utils/password';
 import { validate } from '@/utils/validation';
+import { useChangePasswordMutation } from '@/store/api';
 
 import styles from './ChangePassword.module.scss';
 
@@ -26,6 +26,7 @@ export default function ChangePassword() {
   const { user, mustChangePassword, refresh } = useAuth();
   const navigate = useNavigate();
   const { run, pending } = useAsyncAction();
+  const [changePassword] = useChangePasswordMutation();
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState({});
 
@@ -40,7 +41,7 @@ export default function ChangePassword() {
     setErrors(found);
     if (Object.keys(found).length) return;
     const ok = await run(
-      () => authService.changePassword({ memberId: user.id, ...form }),
+      () => changePassword({ memberId: user.id, ...form }).unwrap(),
       'Password updated successfully',
     );
     if (ok) {

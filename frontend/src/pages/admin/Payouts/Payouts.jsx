@@ -7,11 +7,10 @@ import Card from '@/components/common/Card/Card';
 import DataTable from '@/components/common/DataTable/DataTable';
 import { SelectField } from '@/components/common/Form/Form';
 import StatCard from '@/components/common/StatCard/StatCard';
-import useApi from '@/hooks/useApi';
 import useAsyncAction from '@/hooks/useAsyncAction';
 import { INCENTIVE_TYPES } from '@/mocks/company';
-import adminService from '@/services/adminService';
 import { formatCurrency, formatDate } from '@/utils/format';
+import { queryState, useGetPayoutsQuery, useReleasePayoutsMutation } from '@/store/api';
 
 import styles from './Payouts.module.scss';
 
@@ -43,16 +42,13 @@ const COLUMNS = [
 ];
 
 export default function AdminPayouts() {
-  const { data, loading, reload } = useApi(() => adminService.getPayouts());
+  const { data, loading } = queryState(useGetPayoutsQuery());
+  const [releasePayouts] = useReleasePayoutsMutation();
   const { run, pending } = useAsyncAction();
   const [type, setType] = useState('');
 
   const release = async () => {
-    const result = await run(
-      () => adminService.releasePayouts(),
-      'Unpaid payouts released to member wallets',
-    );
-    if (result) reload();
+    await run(() => releasePayouts().unwrap(), 'Unpaid payouts released to member wallets');
   };
 
   const totals = data?.totals;

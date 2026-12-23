@@ -9,12 +9,11 @@ import Modal from '@/components/common/Modal/Modal';
 import Tabs from '@/components/common/Tabs/Tabs';
 import { ROUTES, toPath } from '@/config/constants';
 import { PERMISSIONS } from '@/config/permissions';
-import useApi from '@/hooks/useApi';
 import useAsyncAction from '@/hooks/useAsyncAction';
 import useAuth from '@/hooks/useAuth';
 import { rankByLevel } from '@/mocks/company';
-import adminService from '@/services/adminService';
 import { formatDate, formatNumber } from '@/utils/format';
+import { queryState, useGetMembersQuery, useSetRestrictionsMutation } from '@/store/api';
 
 function MemberDetail({ member }) {
   const rows = [
@@ -56,7 +55,8 @@ const isBlocked = (m) => Boolean(m.restrictions?.login);
 
 export default function Members() {
   const { can } = useAuth();
-  const { data, loading, reload } = useApi(() => adminService.getMembers());
+  const { data, loading } = queryState(useGetMembersQuery());
+  const [setRestrictions] = useSetRestrictionsMutation();
   const { run, pending } = useAsyncAction();
   const [filter, setFilter] = useState('all');
   const [selected, setSelected] = useState(null);
@@ -65,11 +65,11 @@ export default function Members() {
   // Quick toggle of the login restriction; finer access controls live on Manage Member
   const toggleLogin = async (member) => {
     const block = !isBlocked(member);
-    const ok = await run(
-      () => adminService.setRestrictions(member.id, { ...member.restrictions, login: block }),
+    await run(
+      () =>
+        setRestrictions({ id: member.id, restrictions: { ...member.restrictions, login: block } }).unwrap(),
       `${member.name} ${block ? 'blocked' : 'unblocked'}`,
     );
-    if (ok) reload();
   };
 
   const columns = [

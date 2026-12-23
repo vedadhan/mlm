@@ -6,23 +6,29 @@ import Button from '@/components/common/Button/Button';
 import Card from '@/components/common/Card/Card';
 import DataTable from '@/components/common/DataTable/DataTable';
 import { SelectField, TextField } from '@/components/common/Form/Form';
-import useApi from '@/hooks/useApi';
 import useAsyncAction from '@/hooks/useAsyncAction';
 import useAuth from '@/hooks/useAuth';
-import walletService from '@/services/walletService';
 import { formatCurrency, formatDate } from '@/utils/format';
 import { validate } from '@/utils/validation';
+import {
+  queryState,
+  useGetCompanyBanksQuery,
+  useGetMyFundRequestsQuery,
+  useRequestFundMutation,
+} from '@/store/api';
 
 import styles from '../wallet.module.scss';
 
-// Mock company collection account shown to members — replace with real details
-const COMPANY_ACCOUNT = [
-  ['Account name', 'Ayuvexa Lifecare Pvt. Ltd.'],
-  ['Bank', 'State Bank of India'],
-  ['Account no.', 'XXXX XXXX 4521'],
-  ['IFSC', 'SBIN000XXXX'],
-  ['UPI ID', 'ayuvexa@upi'],
-];
+// Company collection accounts are managed by the admin (Company → Manage Bank)
+const accountRows = (bank) =>
+  [
+    ['Account name', bank.accountName],
+    ['Bank', bank.bankName],
+    ['Account no.', bank.accountNumber],
+    ['IFSC', bank.ifsc],
+    ['Branch', bank.branch],
+    ['UPI ID', bank.upi],
+  ].filter(([, value]) => value);
 
 const EMPTY = { amount: '', mode: 'UPI', utr: '' };
 const RULES = {
@@ -47,7 +53,9 @@ const COLUMNS = [
 
 export default function FundRequest() {
   const { user } = useAuth();
-  const history = useApi(() => walletService.getFundRequests(user.id), [user.id]);
+  const history = queryState(useGetMyFundRequestsQuery(user.id));
+  const banks = queryState(useGetCompanyBanksQuery());
+  const [requestFund] = useRequestFundMutation();
   const { run, pending } = useAsyncAction();
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState({});
@@ -63,13 +71,10 @@ export default function FundRequest() {
     setErrors(found);
     if (Object.keys(found).length) return;
     const ok = await run(
-      () => walletService.requestFund(user.id, form),
+      () => requestFund({ memberId: user.id, form }).unwrap(),
       'Fund request submitted for approval',
     );
-    if (ok) {
-      setForm(EMPTY);
-      history.reload();
-    }
+    if (ok) setForm(EMPTY);
   };
 
   return (
@@ -110,12 +115,14 @@ export default function FundRequest() {
         </Card>
         <Card title="Company bank details">
           <dl className={styles.summary}>
-            {COMPANY_ACCOUNT.map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
+            {(banks.data ?? []).flatMap((bank) =>
+              accountRows(bank).map(([label, value]) => (
+                <div key={`${bank.id}-${label}`}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              )),
+            )}
           </dl>
           <p className="table-note">
             Funds are credited to your wallet after the admin verifies the payment.

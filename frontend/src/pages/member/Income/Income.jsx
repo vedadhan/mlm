@@ -10,12 +10,11 @@ import EmptyState from '@/components/common/EmptyState/EmptyState';
 import StatCard from '@/components/common/StatCard/StatCard';
 import Tabs from '@/components/common/Tabs/Tabs';
 import { ROUTES } from '@/config/constants';
-import useApi from '@/hooks/useApi';
 import useAuth from '@/hooks/useAuth';
 import useDocumentTitle from '@/hooks/useDocumentTitle';
 import { ADMIN_CHARGE_RATE, INCENTIVE_TYPES, MATCHING_INCOME_PER_BV, TDS_RATE } from '@/mocks/company';
-import incomeService from '@/services/incomeService';
 import { formatCurrency, formatDate } from '@/utils/format';
+import { queryState, useGetIncomesQuery, useGetMatchingQuery } from '@/store/api';
 
 const sum = (rows, key) => rows.reduce((t, r) => t + r[key], 0);
 
@@ -58,15 +57,9 @@ export default function Income() {
   const { user } = useAuth();
   const type = INCENTIVE_TYPES.find((t) => t.id === incomeType);
   const [status, setStatus] = useState('all');
-  const { data, loading } = useApi(
-    () => incomeService.list(user.id, { type: incomeType }),
-    [incomeType, user.id],
-  );
+  const { data, loading } = queryState(useGetIncomesQuery({ memberId: user.id, type: incomeType }));
   const isMatching = incomeType === 'matching-bonus';
-  const matching = useApi(
-    () => (isMatching ? incomeService.matching(user.id) : Promise.resolve([])),
-    [isMatching],
-  );
+  const matching = queryState(useGetMatchingQuery(user.id, { skip: !isMatching }));
   useDocumentTitle(type?.name ?? 'Income Report');
 
   if (incomeType && !type) {

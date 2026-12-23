@@ -1,0 +1,62 @@
+// Toggle switch: on = restriction active (blocked)
+.switch {
+  position: relative;
+  display: inline-flex;
+  gap: space(2);
+  align-items: center;
+  cursor: pointer;
+
+  input {
+    position: absolute;
+    opacity: 0;
+  }
+
+  input:focus-visible + .track {
+    @include focus-ring;
+  }
+
+  input:checked + .track {
+    background: var(--color-danger);
+
+    &::after {
+      transform: translateX(rem(16));
+    }
+  }
+
+  input:checked ~ .text {
+    color: var(--color-danger);
+  }
+
+  input:disabled + .track {
+    opacity: 0.6;
+  }
+}
+
+.track {
+  position: relative;
+  flex-shrink: 0;
+  width: rem(36);
+  height: rem(20);
+  background: var(--color-border);
+  border-radius: $radius-full;
+  transition: background-color $transition-fast;
+
+  &::after {
+    position: absolute;
+    top: rem(2);
+    left: rem(2);
+    width: rem(16);
+    height: rem(16);
+    content: '';
+    background: #fff;
+    border-radius: $radius-full;
+    box-shadow: var(--shadow-sm);
+    transition: transform $transition-fast;
+  }
+}
+
+.text {
+  font-size: fs('xs');
+  font-weight: $font-weight-semibold;
+  color: var(--color-success);
+}

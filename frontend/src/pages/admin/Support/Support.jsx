@@ -8,28 +8,30 @@ import DataTable from '@/components/common/DataTable/DataTable';
 import { TextAreaField } from '@/components/common/Form/Form';
 import Modal from '@/components/common/Modal/Modal';
 import Tabs from '@/components/common/Tabs/Tabs';
-import useApi from '@/hooks/useApi';
 import useAsyncAction from '@/hooks/useAsyncAction';
-import adminService from '@/services/adminService';
+import useRouteHandle from '@/hooks/useRouteHandle';
 import { formatDateTime } from '@/utils/format';
+import { queryState, useGetTicketsQuery, useReplyTicketMutation } from '@/store/api';
 
 export default function AdminSupport() {
-  const { data, loading, reload } = useApi(() => adminService.getTickets());
+  const { data, loading } = queryState(useGetTicketsQuery());
+  const [replyTicket] = useReplyTicketMutation();
   const { run, pending } = useAsyncAction();
+  // Complaints and Suggestions share this page; the route handle picks the ticket kind
+  const { variant: kind = 'complaint' } = useRouteHandle();
   const [filter, setFilter] = useState('open');
   const [replying, setReplying] = useState(null);
   const [reply, setReply] = useState('');
-  const rows = data ?? [];
+  const rows = (data ?? []).filter((t) => t.kind === kind);
 
   const send = async () => {
     const ok = await run(
-      () => adminService.replyTicket(replying.id, reply.trim()),
+      () => replyTicket({ id: replying.id, reply: reply.trim() }).unwrap(),
       'Reply sent and ticket resolved',
     );
     if (ok) {
       setReplying(null);
       setReply('');
-      reload();
     }
   };
 
@@ -80,13 +82,20 @@ export default function AdminSupport() {
   const count = (status) => rows.filter((t) => t.status === status).length;
 
   return (
-    <Card title="Support tickets" subtitle="Member complaints and suggestions">
+    <Card
+      title={kind === 'suggestion' ? 'Suggestions' : 'Complaints'}
+      subtitle={
+        kind === 'suggestion'
+          ? 'Ideas and feedback sent by members'
+          : 'Problems reported by members, including password reset requests'
+      }
+    >
       <DataTable
         columns={columns}
         rows={filter === 'all' ? rows : rows.filter((t) => t.status === filter)}
         loading={loading}
         searchKeys={['id', 'memberId', 'memberName', 'subject']}
-        exportName="support-tickets"
+        exportName={kind === 'suggestion' ? 'suggestions' : 'complaints'}
         emptyTitle="No tickets"
         toolbar={
           <Tabs

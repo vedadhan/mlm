@@ -1,10 +1,11 @@
 import { createBrowserRouter, Navigate } from 'react-router';
 
 import Loader from '@/components/common/Loader/Loader';
-import { ROLES, ROUTES } from '@/config/constants';
+import { ROLES, ROUTES, toPath } from '@/config/constants';
 import { PERMISSIONS as P } from '@/config/permissions';
 import AuthLayout from '@/layouts/AuthLayout/AuthLayout';
 import { ADMIN_NAV, MEMBER_NAV } from '@/layouts/navigation';
+import { INCENTIVE_TYPES } from '@/mocks/company';
 import PanelLayout from '@/layouts/PanelLayout/PanelLayout';
 import PublicLayout from '@/layouts/PublicLayout/PublicLayout';
 import ErrorPage from '@/pages/ErrorPage/ErrorPage';
@@ -21,6 +22,13 @@ const page = (path, load, handle) => ({
 const relative = (route, base) => route.slice(base.length + 1);
 const m = (route) => relative(route, ROUTES.MEMBER);
 const a = (route) => relative(route, ROUTES.ADMIN);
+
+const MASTERS = [
+  ['banks', 'Manage Bank'],
+  ['countries', 'Manage Country'],
+  ['states', 'Manage State'],
+  ['cities', 'Manage City'],
+];
 
 const router = createBrowserRouter([
   {
@@ -189,20 +197,97 @@ const router = createBrowserRouter([
         element: <RequireRole role={ROLES.ADMIN} />,
         children: [
           {
-            element: <PanelLayout nav={ADMIN_NAV} homeRoute={ROUTES.ADMIN_DASHBOARD} roleLabel="Admin" />,
+            element: (
+              <PanelLayout
+                nav={ADMIN_NAV}
+                homeRoute={ROUTES.ADMIN_DASHBOARD}
+                roleLabel="Admin"
+                theme="admin"
+              />
+            ),
             children: [
               { index: true, element: <Navigate to={ROUTES.ADMIN_DASHBOARD} replace /> },
               page(a(ROUTES.ADMIN_DASHBOARD), () => import('@/pages/admin/Dashboard/Dashboard'), {
-                title: 'Admin Dashboard',
+                title: 'Dashboard',
                 permission: P.ADMIN_DASHBOARD,
               }),
+              page(a(ROUTES.ADMIN_RANKS), () => import('@/pages/admin/Ranks/Ranks'), {
+                title: 'Reward Achievers',
+                permission: P.RANKS_MANAGE,
+              }),
+              page(
+                a(ROUTES.ADMIN_REWARD_DELIVERY),
+                () => import('@/pages/admin/RewardDelivery/RewardDelivery'),
+                {
+                  title: 'Deliver Reward',
+                  permission: P.REWARDS_MANAGE,
+                },
+              ),
+              page(a(ROUTES.ADMIN_ACTIVATE), () => import('@/pages/admin/Activate/Activate'), {
+                title: 'Activate Member',
+                permission: P.ACTIVATIONS_MANAGE,
+              }),
+              page(a(ROUTES.ADMIN_ACTIVATION_REPORT), () => import('@/pages/admin/Activations/Activations'), {
+                title: 'Activation Report',
+                permission: P.ACTIVATIONS_MANAGE,
+                variant: 'report',
+              }),
+              page(a(ROUTES.ADMIN_PACKAGE_DELIVERY), () => import('@/pages/admin/Activations/Activations'), {
+                title: 'Package Deliver Report',
+                permission: P.ACTIVATIONS_MANAGE,
+                variant: 'delivery',
+              }),
+              page(a(ROUTES.ADMIN_FUND_REQUESTS), () => import('@/pages/admin/FundRequests/FundRequests'), {
+                title: 'Wallet Approve',
+                permission: P.FUND_REQUESTS_REVIEW,
+                variant: 'pending',
+              }),
+              page(a(ROUTES.ADMIN_FUND_REJECTED), () => import('@/pages/admin/FundRequests/FundRequests'), {
+                title: 'Fund Rejected',
+                permission: P.FUND_REQUESTS_REVIEW,
+                variant: 'rejected',
+              }),
+              ...MASTERS.map(([id, title]) =>
+                page(
+                  a(toPath(ROUTES.ADMIN_MASTER, { master: id })),
+                  () => import('@/pages/admin/Masters/Masters'),
+                  {
+                    title,
+                    permission: P.MASTERS_MANAGE,
+                    variant: id,
+                  },
+                ),
+              ),
+              page(a(ROUTES.ADMIN_PRODUCTS), () => import('@/pages/admin/Products/Products'), {
+                title: 'Products',
+                permission: P.PRODUCTS_MANAGE,
+              }),
+              page(a(ROUTES.ADMIN_INCOME), () => import('@/pages/admin/IncomeReport/IncomeReport'), {
+                title: 'Income Detail',
+                permission: P.PAYOUTS_MANAGE,
+              }),
+              ...INCENTIVE_TYPES.map((type) =>
+                page(
+                  a(toPath(ROUTES.ADMIN_INCOME_TYPE, { incomeType: type.id })),
+                  () => import('@/pages/admin/IncomeReport/IncomeReport'),
+                  { title: type.name, permission: P.PAYOUTS_MANAGE, variant: type.id },
+                ),
+              ),
               page(a(ROUTES.ADMIN_MEMBERS), () => import('@/pages/admin/Members/Members'), {
-                title: 'Members',
+                title: 'Member Report',
                 permission: P.MEMBERS_VIEW,
               }),
               page(a(ROUTES.ADMIN_MEMBER_CREATE), () => import('@/pages/admin/MemberCreate/MemberCreate'), {
                 title: 'Add Member',
                 permission: P.MEMBERS_CREATE,
+              }),
+              page(a(ROUTES.ADMIN_MEMBER_EDIT), () => import('@/pages/admin/MemberEdit/MemberEdit'), {
+                title: 'Edit Member Profile',
+                permission: P.MEMBERS_EDIT,
+              }),
+              page(a(ROUTES.ADMIN_MEMBER_ACCESS), () => import('@/pages/admin/MemberAccess/MemberAccess'), {
+                title: 'Block Member',
+                permission: P.MEMBERS_ACCESS,
               }),
               page(a(ROUTES.ADMIN_MEMBER_MANAGE), () => import('@/pages/admin/MemberManage/MemberManage'), {
                 title: 'Manage Member',
@@ -212,37 +297,81 @@ const router = createBrowserRouter([
                 title: 'Join Requests',
                 permission: P.JOIN_REQUESTS_REVIEW,
               }),
-              page(a(ROUTES.ADMIN_KYC), () => import('@/pages/admin/Kyc/Kyc'), {
-                title: 'KYC Requests',
-                permission: P.KYC_REVIEW,
+              page(a(ROUTES.ADMIN_GENEALOGY), () => import('@/pages/admin/Genealogy/Genealogy'), {
+                title: 'Member Genealogy',
+                permission: P.GENEALOGY_VIEW,
+              }),
+              page(
+                a(ROUTES.ADMIN_LEVEL_DOWNLINE),
+                () => import('@/pages/admin/LevelDownline/LevelDownline'),
+                {
+                  title: 'Level Wise Downline',
+                  permission: P.GENEALOGY_VIEW,
+                },
+              ),
+              page(a(ROUTES.ADMIN_PAYOUTS), () => import('@/pages/admin/Payouts/Payouts'), {
+                title: 'Make Payment',
+                permission: P.PAYOUTS_MANAGE,
               }),
               page(a(ROUTES.ADMIN_WITHDRAWALS), () => import('@/pages/admin/Withdrawals/Withdrawals'), {
                 title: 'Withdrawal Requests',
                 permission: P.WITHDRAWALS_REVIEW,
+                variant: 'pending',
               }),
-              page(a(ROUTES.ADMIN_FUND_REQUESTS), () => import('@/pages/admin/FundRequests/FundRequests'), {
-                title: 'Fund Requests',
-                permission: P.FUND_REQUESTS_REVIEW,
+              page(a(ROUTES.ADMIN_PAID_PAYMENTS), () => import('@/pages/admin/Withdrawals/Withdrawals'), {
+                title: 'Paid Payment',
+                permission: P.WITHDRAWALS_REVIEW,
+                variant: 'approved',
               }),
+              page(a(ROUTES.ADMIN_TRANSACTIONS), () => import('@/pages/admin/Transactions/Transactions'), {
+                title: 'All Transaction',
+                permission: P.TRANSACTIONS_VIEW,
+              }),
+              page(a(ROUTES.ADMIN_RUNNING_INCOME), () => import('@/pages/admin/IncomeReport/IncomeReport'), {
+                title: 'Running Income',
+                permission: P.PAYOUTS_MANAGE,
+                variant: 'running',
+              }),
+              page(
+                a(ROUTES.ADMIN_UPCOMING_PAYMENTS),
+                () => import('@/pages/admin/UpcomingPayments/UpcomingPayments'),
+                {
+                  title: 'Upcoming Payment View',
+                  permission: P.PAYOUTS_MANAGE,
+                },
+              ),
               page(a(ROUTES.ADMIN_ORDERS), () => import('@/pages/admin/Orders/Orders'), {
                 title: 'Orders',
                 permission: P.ORDERS_MANAGE,
               }),
-              page(a(ROUTES.ADMIN_PRODUCTS), () => import('@/pages/admin/Products/Products'), {
-                title: 'Products',
-                permission: P.PRODUCTS_MANAGE,
+              page(a(ROUTES.ADMIN_KYC), () => import('@/pages/admin/Kyc/Kyc'), {
+                title: 'Get Document KYC',
+                permission: P.KYC_REVIEW,
+                variant: 'pending',
               }),
-              page(a(ROUTES.ADMIN_PAYOUTS), () => import('@/pages/admin/Payouts/Payouts'), {
-                title: 'Income & Payouts',
-                permission: P.PAYOUTS_MANAGE,
+              page(a(ROUTES.ADMIN_KYC_VERIFIED), () => import('@/pages/admin/Kyc/Kyc'), {
+                title: 'Get Verified KYC',
+                permission: P.KYC_REVIEW,
+                variant: 'approved',
               }),
-              page(a(ROUTES.ADMIN_RANKS), () => import('@/pages/admin/Ranks/Ranks'), {
-                title: 'Rank Achievers',
-                permission: P.RANKS_MANAGE,
+              page(a(ROUTES.ADMIN_KYC_REJECTED), () => import('@/pages/admin/Kyc/Kyc'), {
+                title: 'Get Rejected KYC',
+                permission: P.KYC_REVIEW,
+                variant: 'rejected',
               }),
               page(a(ROUTES.ADMIN_SUPPORT), () => import('@/pages/admin/Support/Support'), {
-                title: 'Support Tickets',
+                title: 'Complaints',
                 permission: P.SUPPORT_MANAGE,
+                variant: 'complaint',
+              }),
+              page(a(ROUTES.ADMIN_SUGGESTIONS), () => import('@/pages/admin/Support/Support'), {
+                title: 'Suggestions',
+                permission: P.SUPPORT_MANAGE,
+                variant: 'suggestion',
+              }),
+              page(a(ROUTES.ADMIN_ENQUIRIES), () => import('@/pages/admin/Enquiries/Enquiries'), {
+                title: 'View Enquiry',
+                permission: P.ENQUIRIES_MANAGE,
               }),
             ],
           },

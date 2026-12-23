@@ -9,10 +9,9 @@ import PageHeader from '@/components/common/PageHeader/PageHeader';
 import StatCard from '@/components/common/StatCard/StatCard';
 import Tabs from '@/components/common/Tabs/Tabs';
 import { ROUTES } from '@/config/constants';
-import useApi from '@/hooks/useApi';
 import useAuth from '@/hooks/useAuth';
-import walletService from '@/services/walletService';
 import { formatCurrency, formatDate } from '@/utils/format';
+import { queryState, useGetLedgerQuery, useGetWalletSummaryQuery } from '@/store/api';
 
 const COLUMNS = [
   { key: 'date', header: 'Date', value: (t) => formatDate(t.date) },
@@ -41,8 +40,8 @@ const COLUMNS = [
 export default function Wallet() {
   const { user } = useAuth();
   const [type, setType] = useState('all');
-  const summary = useApi(() => walletService.getSummary(user.id), [user.id]);
-  const ledger = useApi(() => walletService.getLedger(user.id), [user.id]);
+  const summary = queryState(useGetWalletSummaryQuery(user.id));
+  const ledger = queryState(useGetLedgerQuery(user.id));
 
   const rows = ledger.data ?? [];
   const filtered = type === 'all' ? rows : rows.filter((t) => t.type === type);

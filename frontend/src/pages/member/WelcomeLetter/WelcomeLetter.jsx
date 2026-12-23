@@ -3,17 +3,16 @@ import { Printer } from 'lucide-react';
 import Button from '@/components/common/Button/Button';
 import Loader from '@/components/common/Loader/Loader';
 import Logo from '@/components/common/Logo/Logo';
-import useApi from '@/hooks/useApi';
 import useAuth from '@/hooks/useAuth';
 import { COMPANY } from '@/mocks/company';
-import memberService from '@/services/memberService';
 import { formatDate } from '@/utils/format';
+import { queryState, useGetProfileQuery } from '@/store/api';
 
 import styles from './WelcomeLetter.module.scss';
 
 export default function WelcomeLetter() {
   const { user } = useAuth();
-  const { data: member, loading } = useApi(() => memberService.getProfile(user.id), [user.id]);
+  const { data: member, loading } = queryState(useGetProfileQuery(user.id));
 
   if (loading) return <Loader />;
 

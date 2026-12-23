@@ -13,11 +13,10 @@ import PageHeader from '@/components/common/PageHeader/PageHeader';
 import ProgressBar from '@/components/common/ProgressBar/ProgressBar';
 import StatCard from '@/components/common/StatCard/StatCard';
 import { ROUTES } from '@/config/constants';
-import useApi from '@/hooks/useApi';
 import useAuth from '@/hooks/useAuth';
 import { INCENTIVE_TYPES } from '@/mocks/company';
-import memberService from '@/services/memberService';
 import { formatCurrency, formatDate, formatNumber } from '@/utils/format';
+import { queryState, useGetMemberDashboardQuery } from '@/store/api';
 
 import styles from './Dashboard.module.scss';
 
@@ -25,7 +24,7 @@ const incomeName = (type) => INCENTIVE_TYPES.find((t) => t.id === type)?.name ??
 
 export default function Dashboard() {
   const { user } = useAuth();
-  const { data, loading } = useApi(() => memberService.getDashboard(user.id), [user.id]);
+  const { data, loading } = queryState(useGetMemberDashboardQuery(user.id));
 
   if (loading) return <Loader />;
 

@@ -9,14 +9,11 @@ import { SelectField, TextAreaField } from '@/components/common/Form/Form';
 import Loader from '@/components/common/Loader/Loader';
 import ProductImage from '@/components/product/ProductImage/ProductImage';
 import { ROUTES } from '@/config/constants';
-import useApi from '@/hooks/useApi';
 import useAsyncAction from '@/hooks/useAsyncAction';
 import useAuth from '@/hooks/useAuth';
 import useCart from '@/hooks/useCart';
-import memberService from '@/services/memberService';
-import shopService from '@/services/shopService';
-import walletService from '@/services/walletService';
 import { formatCurrency, formatNumber } from '@/utils/format';
+import { queryState, useGetProfileQuery, useGetWalletSummaryQuery, usePlaceOrderMutation } from '@/store/api';
 
 import styles from './Cart.module.scss';
 
@@ -25,8 +22,9 @@ export default function Cart() {
   const cart = useCart();
   const navigate = useNavigate();
   const { run, pending } = useAsyncAction();
-  const profile = useApi(() => memberService.getProfile(user.id), [user.id]);
-  const wallet = useApi(() => walletService.getSummary(user.id), [user.id]);
+  const profile = queryState(useGetProfileQuery(user.id));
+  const wallet = queryState(useGetWalletSummaryQuery(user.id));
+  const [submitOrder] = usePlaceOrderMutation();
   const [paymentMode, setPaymentMode] = useState('Wallet');
   const [address, setAddress] = useState(null);
 
@@ -54,11 +52,14 @@ export default function Cart() {
   const placeOrder = async () => {
     const order = await run(
       () =>
-        shopService.placeOrder(user.id, {
-          items: cart.lines.map((l) => ({ productId: l.product.id, qty: l.qty })),
-          paymentMode,
-          address: shippingAddress,
-        }),
+        submitOrder({
+          memberId: user.id,
+          order: {
+            items: cart.lines.map((l) => ({ productId: l.product.id, qty: l.qty })),
+            paymentMode,
+            address: shippingAddress,
+          },
+        }).unwrap(),
       'Order placed successfully',
     );
     if (order) {

@@ -10,8 +10,8 @@ import { ROUTES } from '@/config/constants';
 import useAuth from '@/hooks/useAuth';
 import useDocumentTitle from '@/hooks/useDocumentTitle';
 import useMemberLookup from '@/hooks/useMemberLookup';
-import authService from '@/services/authService';
 import { ageFrom, INDIAN_STATES, isEmail, isMobile, isPincode, validate } from '@/utils/validation';
+import { useSubmitJoinRequestMutation } from '@/store/api';
 
 import styles from './Register.module.scss';
 
@@ -50,6 +50,7 @@ export default function Register() {
   });
   const [errors, setErrors] = useState({});
   const [pending, setPending] = useState(false);
+  const [submitJoinRequest] = useSubmitJoinRequestMutation();
   const [created, setCreated] = useState(null);
 
   // Look up the sponsor as the ID is typed so the member can confirm who referred them
@@ -70,7 +71,7 @@ export default function Register() {
 
     setPending(true);
     try {
-      const request = await authService.submitJoinRequest(form);
+      const request = await submitJoinRequest(form).unwrap();
       setCreated({ ...request, onBehalf: isMember });
     } catch (err) {
       setErrors(/sponsor/i.test(err.message) ? { sponsorId: err.message } : { email: err.message });

@@ -3,30 +3,29 @@ import { Info } from 'lucide-react';
 import Card from '@/components/common/Card/Card';
 import FileDrop from '@/components/common/FileDrop/FileDrop';
 import Loader from '@/components/common/Loader/Loader';
-import useApi from '@/hooks/useApi';
 import useAsyncAction from '@/hooks/useAsyncAction';
 import useAuth from '@/hooks/useAuth';
 import useToast from '@/hooks/useToast';
 import { KYC_DOCUMENTS } from '@/mocks/company';
-import memberService from '@/services/memberService';
+import { queryState, useGetProfileQuery, useUploadKycMutation } from '@/store/api';
 
 import styles from './Kyc.module.scss';
 
 export default function Kyc() {
   const { user } = useAuth();
   const toast = useToast();
-  const { data: member, loading, reload } = useApi(() => memberService.getProfile(user.id), [user.id]);
+  const { data: member, loading } = queryState(useGetProfileQuery(user.id));
+  const [uploadKyc] = useUploadKycMutation();
   const { run, pending } = useAsyncAction();
 
   if (loading) return <Loader />;
 
   const upload = async (doc, file) => {
     // Mock upload — only the file name is stored. Swap for a multipart request when the API exists.
-    const ok = await run(
-      () => memberService.uploadKyc(user.id, doc.id, file.name),
+    await run(
+      () => uploadKyc({ id: user.id, documentId: doc.id, fileName: file.name }).unwrap(),
       `${doc.name} uploaded — pending verification`,
     );
-    if (ok) reload();
   };
 
   return (

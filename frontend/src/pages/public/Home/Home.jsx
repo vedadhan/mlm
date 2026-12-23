@@ -16,11 +16,10 @@ import Loader from '@/components/common/Loader/Loader';
 import ProductCard from '@/components/product/ProductCard/ProductCard';
 import SectionHeading from '@/components/site/SectionHeading/SectionHeading';
 import { ROUTES, toPath } from '@/config/constants';
-import useApi from '@/hooks/useApi';
 import useDocumentTitle from '@/hooks/useDocumentTitle';
 import { ABOUT_TEXT, CATEGORIES, COMPANY, INCENTIVE_TYPES, KYC_DOCUMENTS, RANKS } from '@/mocks/company';
-import shopService from '@/services/shopService';
 import { formatIndianShort } from '@/utils/format';
+import { queryState, useGetProductsQuery } from '@/store/api';
 
 import styles from './Home.module.scss';
 
@@ -44,7 +43,7 @@ const STEPS = [
 
 export default function Home() {
   useDocumentTitle('Home');
-  const { data: bestSellers, loading } = useApi(() => shopService.getProducts({ bestSeller: true }));
+  const { data: bestSellers, loading } = queryState(useGetProductsQuery({ bestSeller: true }));
 
   return (
     <>

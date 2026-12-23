@@ -4,6 +4,7 @@ export const STORAGE_KEYS = Object.freeze({
   CART: 'mlm.cart',
   THEME: 'mlm.theme',
   MOCK_DB: 'mlm.mockDb',
+  UI: 'mlm.ui',
 });
 
 export const ROLES = Object.freeze({
@@ -69,6 +70,26 @@ export const ROUTES = Object.freeze({
   ADMIN_PAYOUTS: '/admin/payouts',
   ADMIN_RANKS: '/admin/ranks',
   ADMIN_SUPPORT: '/admin/support',
+  ADMIN_SUGGESTIONS: '/admin/support/suggestions',
+  ADMIN_ENQUIRIES: '/admin/enquiries',
+  ADMIN_REWARD_DELIVERY: '/admin/ranks/deliver',
+  ADMIN_ACTIVATE: '/admin/activation/topup',
+  ADMIN_ACTIVATION_REPORT: '/admin/activation/report',
+  ADMIN_PACKAGE_DELIVERY: '/admin/activation/delivery',
+  ADMIN_FUND_REJECTED: '/admin/fund-requests/rejected',
+  ADMIN_MASTER: '/admin/company/:master',
+  ADMIN_INCOME: '/admin/income',
+  ADMIN_INCOME_TYPE: '/admin/income/:incomeType',
+  ADMIN_RUNNING_INCOME: '/admin/payments/running-income',
+  ADMIN_PAID_PAYMENTS: '/admin/payments/paid',
+  ADMIN_TRANSACTIONS: '/admin/payments/transactions',
+  ADMIN_UPCOMING_PAYMENTS: '/admin/payments/upcoming',
+  ADMIN_MEMBER_EDIT: '/admin/members/edit',
+  ADMIN_MEMBER_ACCESS: '/admin/members/access',
+  ADMIN_GENEALOGY: '/admin/genealogy',
+  ADMIN_LEVEL_DOWNLINE: '/admin/level-downline',
+  ADMIN_KYC_VERIFIED: '/admin/kyc/verified',
+  ADMIN_KYC_REJECTED: '/admin/kyc/rejected',
 });
 
 // Build a concrete path from a pattern: toPath(ROUTES.PRODUCT_DETAIL, { productId: 'p1' })

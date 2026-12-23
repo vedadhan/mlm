@@ -8,12 +8,11 @@ import EmptyState from '@/components/common/EmptyState/EmptyState';
 import { SelectField, TextAreaField, TextField } from '@/components/common/Form/Form';
 import Loader from '@/components/common/Loader/Loader';
 import Tabs from '@/components/common/Tabs/Tabs';
-import useApi from '@/hooks/useApi';
 import useAsyncAction from '@/hooks/useAsyncAction';
 import useAuth from '@/hooks/useAuth';
-import supportService from '@/services/supportService';
 import { formatDateTime } from '@/utils/format';
 import { validate } from '@/utils/validation';
+import { queryState, useCreateTicketMutation, useGetMyTicketsQuery } from '@/store/api';
 
 import styles from './Support.module.scss';
 
@@ -25,7 +24,8 @@ const RULES = {
 
 export default function Support() {
   const { user } = useAuth();
-  const { data, loading, reload } = useApi(() => supportService.getTickets(user.id), [user.id]);
+  const { data, loading } = queryState(useGetMyTicketsQuery(user.id));
+  const [createTicket] = useCreateTicketMutation();
   const { run, pending } = useAsyncAction();
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState({});
@@ -42,13 +42,10 @@ export default function Support() {
     setErrors(found);
     if (Object.keys(found).length) return;
     const ok = await run(
-      () => supportService.createTicket(user.id, form),
+      () => createTicket({ memberId: user.id, ticket: form }).unwrap(),
       form.kind === 'complaint' ? 'Complaint registered' : 'Thank you for your suggestion',
     );
-    if (ok) {
-      setForm(EMPTY);
-      reload();
-    }
+    if (ok) setForm(EMPTY);
   };
 
   const tickets = (data ?? []).filter((t) => filter === 'all' || t.kind === filter);

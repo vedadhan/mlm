@@ -6,21 +6,23 @@ import Button from '@/components/common/Button/Button';
 import Card from '@/components/common/Card/Card';
 import DataTable from '@/components/common/DataTable/DataTable';
 import Tabs from '@/components/common/Tabs/Tabs';
-import useApi from '@/hooks/useApi';
 import useAsyncAction from '@/hooks/useAsyncAction';
+import useRouteHandle from '@/hooks/useRouteHandle';
 import { KYC_DOCUMENTS } from '@/mocks/company';
-import adminService from '@/services/adminService';
 import { formatDate } from '@/utils/format';
+import { queryState, useGetKycRequestsQuery, useReviewKycMutation } from '@/store/api';
 
 export default function AdminKyc() {
-  const { data, loading, reload } = useApi(() => adminService.getKycRequests());
+  const { data, loading } = queryState(useGetKycRequestsQuery());
+  const [reviewKyc] = useReviewKycMutation();
   const { run, pending } = useAsyncAction();
-  const [filter, setFilter] = useState('pending');
+  // Pending / Verified / Rejected menu items open the matching tab
+  const { variant = 'pending' } = useRouteHandle();
+  const [filter, setFilter] = useState(variant);
   const rows = data ?? [];
 
   const review = async (member, status) => {
-    const ok = await run(() => adminService.reviewKyc(member.id, status), `KYC ${status} for ${member.name}`);
-    if (ok) reload();
+    await run(() => reviewKyc({ id: member.id, status }).unwrap(), `KYC ${status} for ${member.name}`);
   };
 
   const columns = [

@@ -8,10 +8,9 @@ import Modal from '@/components/common/Modal/Modal';
 import Tabs from '@/components/common/Tabs/Tabs';
 import OrderDetail from '@/components/order/OrderDetail/OrderDetail';
 import { ROUTES } from '@/config/constants';
-import useApi from '@/hooks/useApi';
 import useAuth from '@/hooks/useAuth';
-import shopService from '@/services/shopService';
 import { formatCurrency, formatDate } from '@/utils/format';
+import { queryState, useGetMyOrdersQuery } from '@/store/api';
 
 // "Undelivered" in the reference demo = processing + shipped
 const FILTERS = {
@@ -23,7 +22,7 @@ const FILTERS = {
 
 export default function Orders() {
   const { user } = useAuth();
-  const { data, loading } = useApi(() => shopService.getOrders(user.id), [user.id]);
+  const { data, loading } = queryState(useGetMyOrdersQuery(user.id));
   const [filter, setFilter] = useState('all');
   const [selected, setSelected] = useState(null);
   const rows = data ?? [];

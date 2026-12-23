@@ -1,11 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { Provider } from 'react-redux';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 
 import { ROUTES } from '@/config/constants';
-import AuthProvider from '@/context/AuthProvider';
-import ToastProvider from '@/context/ToastProvider';
 import { DEMO_MEMBER_ID, DEMO_MEMBER_PASSWORD } from '@/mocks/db';
+import { makeStore } from '@/store';
 
 import Login from './Login';
 
@@ -18,11 +18,9 @@ function renderLogin() {
     { initialEntries: [ROUTES.LOGIN] },
   );
   render(
-    <ToastProvider>
-      <AuthProvider>
-        <RouterProvider router={router} />
-      </AuthProvider>
-    </ToastProvider>,
+    <Provider store={makeStore()}>
+      <RouterProvider router={router} />
+    </Provider>,
   );
 }
 

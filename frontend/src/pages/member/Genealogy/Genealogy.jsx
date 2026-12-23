@@ -6,10 +6,9 @@ import Card from '@/components/common/Card/Card';
 import EmptyState from '@/components/common/EmptyState/EmptyState';
 import Loader from '@/components/common/Loader/Loader';
 import BinaryTree from '@/components/team/BinaryTree/BinaryTree';
-import useApi from '@/hooks/useApi';
 import useAuth from '@/hooks/useAuth';
 import useToast from '@/hooks/useToast';
-import teamService from '@/services/teamService';
+import { queryState, useGetTreeQuery, useLazyGetDownlineQuery } from '@/store/api';
 
 import styles from './Genealogy.module.scss';
 
@@ -22,7 +21,8 @@ export default function Genealogy() {
   const [path, setPath] = useState([user.id]);
   const [query, setQuery] = useState('');
   const rootId = path.at(-1);
-  const { data: tree, loading, error } = useApi(() => teamService.getTree(rootId, DEPTH), [rootId]);
+  const { data: tree, loading, error } = queryState(useGetTreeQuery({ rootId, depth: DEPTH }));
+  const [getDownline] = useLazyGetDownlineQuery();
 
   const select = (id) => {
     if (id !== rootId) setPath((p) => [...p, id]);
@@ -33,7 +33,7 @@ export default function Genealogy() {
     event.preventDefault();
     const id = query.trim().toUpperCase();
     if (!id) return;
-    const downline = await teamService.getDownline(user.id, 'all');
+    const downline = await getDownline({ memberId: user.id, side: 'all' }, true).unwrap();
     if (id === user.id || downline.some((m) => m.id === id)) {
       setPath([user.id, ...(id === user.id ? [] : [id])]);
       setQuery('');

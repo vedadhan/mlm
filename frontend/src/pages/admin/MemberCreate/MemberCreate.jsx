@@ -1,6 +1,6 @@
 import { UserPlus } from 'lucide-react';
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 
 import { CredentialFields, IssuedCredentials } from '@/components/admin/Credentials/Credentials';
 import { MemberProfileFields } from '@/components/admin/MemberForm/MemberForm';
@@ -12,9 +12,9 @@ import Modal from '@/components/common/Modal/Modal';
 import { ROUTES, toPath } from '@/config/constants';
 import useAsyncAction from '@/hooks/useAsyncAction';
 import useMemberLookup from '@/hooks/useMemberLookup';
-import adminService from '@/services/adminService';
 import { EMPTY_LOGIN, passwordError } from '@/utils/password';
 import { validate } from '@/utils/validation';
+import { useCreateMemberMutation } from '@/store/api';
 
 const EMPTY = { sponsorId: '', position: '', ...toMemberForm() };
 const RULES = {
@@ -26,7 +26,14 @@ const RULES = {
 export default function MemberCreate() {
   const navigate = useNavigate();
   const { run, pending } = useAsyncAction();
-  const [form, setForm] = useState(EMPTY);
+  const [createMember] = useCreateMemberMutation();
+  // The genealogy tree's empty slots link here with ?sponsor=&position= prefilled
+  const [params] = useSearchParams();
+  const [form, setForm] = useState(() => ({
+    ...EMPTY,
+    sponsorId: params.get('sponsor') ?? '',
+    position: ['left', 'right'].includes(params.get('position')) ? params.get('position') : '',
+  }));
   const [login, setLogin] = useState(EMPTY_LOGIN);
   const [errors, setErrors] = useState({});
   const [created, setCreated] = useState(null);
@@ -47,7 +54,7 @@ export default function MemberCreate() {
 
     const { sponsorId, position, ...profile } = form;
     const result = await run(
-      () => adminService.createMember({ ...fromMemberForm(profile), sponsorId, position }, login),
+      () => createMember({ profile: { ...fromMemberForm(profile), sponsorId, position }, login }).unwrap(),
       'Member created and login issued',
     );
     if (result) setCreated(result);

@@ -15,6 +15,7 @@ const STATUS = {
   not_uploaded: ['neutral', 'Not uploaded'],
   processing: ['info', 'Processing'],
   shipped: ['info', 'Shipped'],
+  dispatched: ['info', 'Dispatched'],
   delivered: ['success', 'Delivered'],
   cancelled: ['danger', 'Cancelled'],
   open: ['warning', 'Open'],

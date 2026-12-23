@@ -10,6 +10,7 @@ import useDocumentTitle from '@/hooks/useDocumentTitle';
 import { DEMO_MEMBER_ID, DEMO_MEMBER_PASSWORD } from '@/mocks/db';
 
 import styles from '../auth.module.scss';
+import LoginSwitch from '../LoginSwitch';
 
 export default function Login() {
   useDocumentTitle('Member Login');
@@ -43,6 +44,7 @@ export default function Login() {
 
   return (
     <>
+      <LoginSwitch />
       <div className={styles.head}>
         <Logo size={56} className={styles.logo} />
         <h1 className={styles.title}>Welcome back</h1>

@@ -6,7 +6,7 @@ import { TextField } from '@/components/common/Form/Form';
 import Logo from '@/components/common/Logo/Logo';
 import { ROUTES } from '@/config/constants';
 import useDocumentTitle from '@/hooks/useDocumentTitle';
-import authService from '@/services/authService';
+import { useForgotPasswordMutation } from '@/store/api';
 
 import styles from '../auth.module.scss';
 
@@ -16,13 +16,14 @@ export default function ForgotPassword() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
+  const [forgotPassword] = useForgotPasswordMutation();
 
   const handleSubmit = async (event) => {
     event.preventDefault();
     setPending(true);
     setError('');
     try {
-      const result = await authService.forgotPassword({ userId });
+      const result = await forgotPassword({ userId }).unwrap();
       setMessage(result.message);
     } catch (err) {
       setError(err.message);

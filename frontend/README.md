@@ -17,13 +17,51 @@ The UI currently runs entirely on mock data � no backend is needed.
 | Panel  | URL            | Login                    |
 | ------ | -------------- | ------------------------ |
 | Member | `/login`       | `AYU100245` / `demo@123` |
-| Admin  | `/admin/login` | `admin` / `admin@123`    |
+| Admin  | `/admin/login` | `ADMIN` / `12345`        |
 
 - `src/mocks/company.js` � company content, product categories, incentive types and the 15-rank plan from the business presentation.
 - `src/mocks/db.js` � a seeded in-memory database (binary tree, incomes, wallet ledger, orders�). Changes made in the UI are saved (see below).
 - `src/services/*Service.js` � every page talks to these. Each call returns a Promise shaped like an API response, so swapping in `apiClient` calls later doesn't touch the pages.
 
 Mock data changes are saved to `localStorage` (`mlm.mockDb`), so members and logins the admin creates survive a reload. Delete that key to reset the demo data.
+
+## State management (Redux Toolkit)
+
+All app state lives in one Redux store (`src/store/`):
+
+| Slice / API       | Holds                                                       |
+| ----------------- | ----------------------------------------------------------- |
+| `auth`            | the signed-in session (login, admin login, refresh, logout) |
+| `cart`            | cart lines; totals via the `selectCartSummary` selector     |
+| `toast`           | notifications, rendered by `<Toaster />`                    |
+| `ui`              | layout preferences (collapsed sidebar)                      |
+| `api` (RTK Query) | every server request — queries and mutations for all panels |
+
+- **Pages** read data with the generated hooks, e.g. `queryState(useGetMembersQuery())` → `{ data, loading, error, reload }`, and change it with mutation hooks, e.g. `const [reviewKyc] = useReviewKycMutation()`.
+- **Cache tags** keep screens in sync: each mutation invalidates the data it changes (approving a withdrawal refreshes the wallet, transactions and dashboard), so pages never reload by hand.
+- **Services** (`src/services/*`) stay the transport layer — the endpoints in `store/api.js` call them. Swapping the mock for the real backend means changing the services only.
+- `useAuth`, `useCart` and `useToast` are thin hooks over the store.
+- A listener middleware saves the session, cart and UI preferences to `localStorage`, and clears the API cache when the signed-in user changes.
+- Redux DevTools work out of the box in development.
+
+## Admin panel menu
+
+Grouped like a classic MLM back office:
+
+| Group      | Screens                                                                                                            |
+| ---------- | ------------------------------------------------------------------------------------------------------------------ |
+| Home       | Dashboard — 15 KPI tiles, turnover / orders / region charts, year-wise "Latest update", action queue               |
+| Achiever   | Reward Achievers, Deliver Reward (rank gifts)                                                                      |
+| Activation | Activate Member (ID top-up with a kit, BV credited up the tree), Activation Report, Wallet Approve, Fund Rejected  |
+| Company    | Manage Bank (shown to members on Fund Request), Country, State, City, Products                                     |
+| Income     | Income Detail and one page per incentive type (entry or member-wise view)                                          |
+| Member     | Add Member, Member Report, Edit Member Profile, Block Member, Join Requests, Member Genealogy, Level Wise Downline |
+| Payment    | Make Payment, Withdrawal Requests, Paid Payment, All Transaction, Running Income, Upcoming Payment View            |
+| Report     | Orders, Package Deliver Report (joining kits)                                                                      |
+| KYC        | Pending, Verified and Rejected KYC                                                                                 |
+| Support    | Complaints, Suggestions, View Enquiry (public Contact form)                                                        |
+
+Activation packages (`ACTIVATION_PACKAGES` in `src/mocks/company.js`) and the company bank accounts are placeholders to confirm.
 
 ## Roles & access control (RBAC)
 
@@ -65,7 +103,8 @@ A pre-commit hook (husky + lint-staged) lints and formats staged files.
 ```
 src/
 ├── components/common/   Reusable UI (Button, Loader, …) — Component.jsx + Component.module.scss
-├── config/              env.js (typed env access), constants.js
+├── config/              env.js (typed env access), constants.js, permissions.js
+├── store/               Redux store: slices (auth, cart, toast, ui) + RTK Query api
 ├── hooks/               Custom hooks
 ├── layouts/             Page shells (header/footer + <Outlet />)
 ├── pages/               Route-level components (lazy-loaded)

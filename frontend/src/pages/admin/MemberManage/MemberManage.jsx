@@ -14,10 +14,16 @@ import Loader from '@/components/common/Loader/Loader';
 import Modal from '@/components/common/Modal/Modal';
 import { ROUTES } from '@/config/constants';
 import { PERMISSIONS, RESTRICTIONS } from '@/config/permissions';
-import useApi from '@/hooks/useApi';
 import useAsyncAction from '@/hooks/useAsyncAction';
 import useAuth from '@/hooks/useAuth';
-import adminService from '@/services/adminService';
+import {
+  queryState,
+  useGetMemberQuery,
+  useResetPasswordMutation,
+  useSetMemberStatusMutation,
+  useSetRestrictionsMutation,
+  useUpdateMemberMutation,
+} from '@/store/api';
 import { formatDate } from '@/utils/format';
 import { EMPTY_LOGIN, passwordError } from '@/utils/password';
 import { validate } from '@/utils/validation';
@@ -26,7 +32,7 @@ import styles from './MemberManage.module.scss';
 
 export default function MemberManage() {
   const { memberId } = useParams();
-  const { data: member, loading, error, reload } = useApi(() => adminService.getMember(memberId), [memberId]);
+  const { data: member, loading, error } = queryState(useGetMemberQuery(memberId));
 
   if (loading) return <Loader />;
   if (error) {
@@ -40,20 +46,21 @@ export default function MemberManage() {
       </Card>
     );
   }
-  // Keyed so the forms re-initialise from fresh data after each save
-  return <ManageForms key={JSON.stringify(member)} member={member} onSaved={reload} />;
+  // Saves invalidate the member in the store, so `member` refreshes by itself. The forms are keyed by ID
+  // only: they keep what the admin just entered, and the one-time password dialog survives the refetch.
+  return <ManageForms key={member.id} member={member} />;
 }
 
-function ManageForms({ member, onSaved }) {
+function ManageForms({ member }) {
   const { can } = useAuth();
   return (
     <div className={styles.stack}>
       <Summary member={member} />
       <div className="grid-2">
-        {can(PERMISSIONS.MEMBERS_CREDENTIALS) && <LoginCard member={member} onSaved={onSaved} />}
-        {can(PERMISSIONS.MEMBERS_ACCESS) && <AccessCard member={member} onSaved={onSaved} />}
+        {can(PERMISSIONS.MEMBERS_CREDENTIALS) && <LoginCard member={member} />}
+        {can(PERMISSIONS.MEMBERS_ACCESS) && <AccessCard member={member} />}
       </div>
-      <ProfileCard member={member} onSaved={onSaved} />
+      <ProfileCard member={member} />
     </div>
   );
 }
@@ -89,8 +96,9 @@ function Summary({ member }) {
   );
 }
 
-function LoginCard({ member, onSaved }) {
+function LoginCard({ member }) {
   const { run, pending } = useAsyncAction();
+  const [resetPassword] = useResetPasswordMutation();
   const [login, setLogin] = useState(EMPTY_LOGIN);
   const [error, setError] = useState('');
   const [issued, setIssued] = useState(null);
@@ -101,7 +109,7 @@ function LoginCard({ member, onSaved }) {
     setError(invalid || '');
     if (invalid) return;
     const result = await run(
-      () => adminService.resetPassword(member.id, login),
+      () => resetPassword({ id: member.id, login }).unwrap(),
       member.hasLogin ? 'Password reset' : 'Login issued',
     );
     if (result) {
@@ -110,10 +118,7 @@ function LoginCard({ member, onSaved }) {
     }
   };
 
-  const closeIssued = () => {
-    setIssued(null);
-    onSaved();
-  };
+  const closeIssued = () => setIssued(null);
 
   return (
     <Card
@@ -159,22 +164,23 @@ function LoginCard({ member, onSaved }) {
   );
 }
 
-function AccessCard({ member, onSaved }) {
+function AccessCard({ member }) {
   const { run, pending } = useAsyncAction();
+  const [saveRestrictions] = useSetRestrictionsMutation();
+  const [setMemberStatus] = useSetMemberStatusMutation();
   const [restrictions, setRestrictions] = useState(member.restrictions);
 
   const save = async (event) => {
     event.preventDefault();
-    if (await run(() => adminService.setRestrictions(member.id, restrictions), 'Access updated')) onSaved();
+    await run(() => saveRestrictions({ id: member.id, restrictions }).unwrap(), 'Access updated');
   };
 
   const toggleStatus = async () => {
     const next = member.status === 'active' ? 'inactive' : 'active';
-    const ok = await run(
-      () => adminService.setMemberStatus(member.id, next),
+    await run(
+      () => setMemberStatus({ id: member.id, status: next }).unwrap(),
       next === 'active' ? 'Member ID activated' : 'Member ID deactivated',
     );
-    if (ok) onSaved();
   };
 
   return (
@@ -203,8 +209,9 @@ function AccessCard({ member, onSaved }) {
   );
 }
 
-function ProfileCard({ member, onSaved }) {
+function ProfileCard({ member }) {
   const { run, pending } = useAsyncAction();
+  const [updateMember] = useUpdateMemberMutation();
   const [form, setForm] = useState(() => toMemberForm(member));
   const [errors, setErrors] = useState({});
 
@@ -218,8 +225,7 @@ function ProfileCard({ member, onSaved }) {
     const found = validate(form, MEMBER_RULES);
     setErrors(found);
     if (Object.keys(found).length) return;
-    if (await run(() => adminService.updateMember(member.id, fromMemberForm(form)), 'Profile saved'))
-      onSaved();
+    await run(() => updateMember({ id: member.id, changes: fromMemberForm(form) }).unwrap(), 'Profile saved');
   };
 
   return (

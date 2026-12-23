@@ -1,9 +1,16 @@
-import { useContext } from 'react';
+import { useMemo } from 'react';
+import { useDispatch } from 'react-redux';
 
-import { ToastContext } from '@/context/contexts';
+import { showToast } from '@/store/slices/toastSlice';
 
+// toast.success(message) / toast.error(message) — toasts live in the Redux store, <Toaster /> renders them
 export default function useToast() {
-  const context = useContext(ToastContext);
-  if (!context) throw new Error('useToast must be used inside <ToastProvider>');
-  return context;
+  const dispatch = useDispatch();
+  return useMemo(
+    () => ({
+      success: (message) => dispatch(showToast(message, 'success')),
+      error: (message) => dispatch(showToast(message, 'error')),
+    }),
+    [dispatch],
+  );
 }

@@ -8,13 +8,17 @@ import DataTable from '@/components/common/DataTable/DataTable';
 import { FormGrid, SelectField, TextAreaField, TextField } from '@/components/common/Form/Form';
 import Modal from '@/components/common/Modal/Modal';
 import ProductImage from '@/components/product/ProductImage/ProductImage';
-import useApi from '@/hooks/useApi';
 import useAsyncAction from '@/hooks/useAsyncAction';
 import { CATEGORIES } from '@/mocks/company';
 import { retailMargin } from '@/mocks/products';
-import adminService from '@/services/adminService';
 import { formatCurrency } from '@/utils/format';
 import { validate } from '@/utils/validation';
+import {
+  queryState,
+  useGetAdminProductsQuery,
+  useSaveProductMutation,
+  useToggleProductMutation,
+} from '@/store/api';
 
 import styles from './Products.module.scss';
 
@@ -30,7 +34,9 @@ const RULES = {
 };
 
 export default function AdminProducts() {
-  const { data, loading, reload } = useApi(() => adminService.getProducts());
+  const { data, loading } = queryState(useGetAdminProductsQuery());
+  const [saveProduct] = useSaveProductMutation();
+  const [toggleProduct] = useToggleProductMutation();
   const { run, pending } = useAsyncAction();
   const [editing, setEditing] = useState(null);
   const [errors, setErrors] = useState({});
@@ -50,21 +56,19 @@ export default function AdminProducts() {
     setErrors(found);
     if (Object.keys(found).length) return;
     const ok = await run(
-      () => adminService.saveProduct(editing),
+      () => saveProduct(editing).unwrap(),
       editing.id ? 'Product updated' : 'Product added',
     );
     if (ok) {
       setEditing(null);
-      reload();
     }
   };
 
   const toggle = async (product) => {
-    const ok = await run(
-      () => adminService.toggleProduct(product.id),
+    await run(
+      () => toggleProduct(product.id).unwrap(),
       `${product.name} ${product.isActive ? 'hidden from shop' : 'published'}`,
     );
-    if (ok) reload();
   };
 
   const columns = [

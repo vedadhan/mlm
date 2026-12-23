@@ -7,8 +7,8 @@ import PageHero from '@/components/site/PageHero/PageHero';
 import useAsyncAction from '@/hooks/useAsyncAction';
 import useDocumentTitle from '@/hooks/useDocumentTitle';
 import { COMPANY } from '@/mocks/company';
-import supportService from '@/services/supportService';
 import { isEmail, isMobile, validate } from '@/utils/validation';
+import { useSendEnquiryMutation } from '@/store/api';
 
 import styles from './Contact.module.scss';
 
@@ -32,6 +32,7 @@ export default function Contact() {
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState({});
   const { run, pending } = useAsyncAction();
+  const [sendEnquiry] = useSendEnquiryMutation();
 
   const update = (field) => (e) => {
     setForm((f) => ({ ...f, [field]: e.target.value }));
@@ -44,7 +45,7 @@ export default function Contact() {
     setErrors(found);
     if (Object.keys(found).length) return;
     const ok = await run(
-      () => supportService.sendEnquiry(form),
+      () => sendEnquiry(form).unwrap(),
       'Thank you! Our team will get back to you shortly.',
     );
     if (ok) setForm(EMPTY);

@@ -1,9 +1,24 @@
-import { useContext } from 'react';
+import { useMemo } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 
-import { CartContext } from '@/context/contexts';
+import { addToCart, clearCart, selectCartLines, selectCartSummary, setQty } from '@/store/slices/cartSlice';
 
+// Cart state from the Redux store
 export default function useCart() {
-  const context = useContext(CartContext);
-  if (!context) throw new Error('useCart must be used inside <CartProvider>');
-  return context;
+  const lines = useSelector(selectCartLines);
+  const { count, totals } = useSelector(selectCartSummary);
+  const dispatch = useDispatch();
+
+  return useMemo(
+    () => ({
+      lines,
+      count,
+      totals,
+      add: (product, qty = 1) => dispatch(addToCart({ product, qty })),
+      setQty: (productId, qty) => dispatch(setQty({ productId, qty })),
+      remove: (productId) => dispatch(setQty({ productId, qty: 0 })),
+      clear: () => dispatch(clearCart()),
+    }),
+    [lines, count, totals, dispatch],
+  );
 }

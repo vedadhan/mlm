@@ -11,15 +11,21 @@ import { TextAreaField } from '@/components/common/Form/Form';
 import Modal from '@/components/common/Modal/Modal';
 import Tabs from '@/components/common/Tabs/Tabs';
 import { ROUTES, toPath } from '@/config/constants';
-import useApi from '@/hooks/useApi';
 import useAsyncAction from '@/hooks/useAsyncAction';
-import adminService from '@/services/adminService';
 import { formatDateTime } from '@/utils/format';
 import { EMPTY_LOGIN, passwordError } from '@/utils/password';
+import {
+  queryState,
+  useApproveJoinRequestMutation,
+  useGetJoinRequestsQuery,
+  useRejectJoinRequestMutation,
+} from '@/store/api';
 
 // Public sign-ups land here. Approving creates the member and issues their Member ID + password.
 export default function JoinRequests() {
-  const { data, loading, reload } = useApi(() => adminService.getJoinRequests());
+  const { data, loading } = queryState(useGetJoinRequestsQuery());
+  const [approveJoinRequest] = useApproveJoinRequestMutation();
+  const [rejectJoinRequest] = useRejectJoinRequestMutation();
   const { run, pending } = useAsyncAction();
   const [filter, setFilter] = useState('pending');
   const [approving, setApproving] = useState(null);
@@ -41,25 +47,23 @@ export default function JoinRequests() {
     setError(invalid || '');
     if (invalid) return;
     const result = await run(
-      () => adminService.approveJoinRequest(approving.id, login),
+      () => approveJoinRequest({ id: approving.id, login }).unwrap(),
       `${approving.name} approved`,
     );
     if (result) {
       setApproving(null);
       setIssued(result);
-      reload();
     }
   };
 
   const reject = async () => {
     const ok = await run(
-      () => adminService.rejectJoinRequest(rejecting.id, remark.trim() || null),
+      () => rejectJoinRequest({ id: rejecting.id, remark: remark.trim() || null }).unwrap(),
       `${rejecting.id} rejected`,
     );
     if (ok) {
       setRejecting(null);
       setRemark('');
-      reload();
     }
   };
 

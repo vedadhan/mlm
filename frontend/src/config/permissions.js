@@ -35,6 +35,12 @@ export const PERMISSIONS = Object.freeze({
   PAYOUTS_MANAGE: 'payouts:manage',
   RANKS_MANAGE: 'ranks:manage',
   SUPPORT_MANAGE: 'support:manage',
+  GENEALOGY_VIEW: 'genealogy:view',
+  ACTIVATIONS_MANAGE: 'activations:manage',
+  REWARDS_MANAGE: 'rewards:manage',
+  MASTERS_MANAGE: 'masters:manage',
+  TRANSACTIONS_VIEW: 'transactions:view',
+  ENQUIRIES_MANAGE: 'enquiries:manage',
 });
 
 const P = PERMISSIONS;
@@ -72,6 +78,12 @@ export const ROLE_PERMISSIONS = Object.freeze({
     P.PAYOUTS_MANAGE,
     P.RANKS_MANAGE,
     P.SUPPORT_MANAGE,
+    P.GENEALOGY_VIEW,
+    P.ACTIVATIONS_MANAGE,
+    P.REWARDS_MANAGE,
+    P.MASTERS_MANAGE,
+    P.TRANSACTIONS_VIEW,
+    P.ENQUIRIES_MANAGE,
   ]),
 });
 

@@ -5,12 +5,11 @@ import Button from '@/components/common/Button/Button';
 import Card from '@/components/common/Card/Card';
 import DataTable from '@/components/common/DataTable/DataTable';
 import { TextField } from '@/components/common/Form/Form';
-import useApi from '@/hooks/useApi';
 import useAsyncAction from '@/hooks/useAsyncAction';
 import useAuth from '@/hooks/useAuth';
 import useMemberLookup from '@/hooks/useMemberLookup';
-import walletService from '@/services/walletService';
 import { formatCurrency, formatDate } from '@/utils/format';
+import { queryState, useGetTransfersQuery, useGetWalletSummaryQuery, useTransferMutation } from '@/store/api';
 
 import styles from '../wallet.module.scss';
 
@@ -42,8 +41,9 @@ const COLUMNS = [
 
 export default function FundTransfer() {
   const { user } = useAuth();
-  const summary = useApi(() => walletService.getSummary(user.id), [user.id]);
-  const history = useApi(() => walletService.getTransfers(user.id), [user.id]);
+  const summary = queryState(useGetWalletSummaryQuery(user.id));
+  const history = queryState(useGetTransfersQuery(user.id));
+  const [transfer] = useTransferMutation();
   const { run, pending } = useAsyncAction();
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState({});
@@ -68,14 +68,10 @@ export default function FundTransfer() {
     if (Object.keys(found).length) return;
 
     const ok = await run(
-      () => walletService.transfer(user.id, form),
+      () => transfer({ memberId: user.id, form }).unwrap(),
       `${formatCurrency(amount)} transferred to ${receiver.name}`,
     );
-    if (ok) {
-      setForm(EMPTY);
-      summary.reload();
-      history.reload();
-    }
+    if (ok) setForm(EMPTY);
   };
 
   return (

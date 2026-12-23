@@ -5,14 +5,13 @@ import Card from '@/components/common/Card/Card';
 import DataTable from '@/components/common/DataTable/DataTable';
 import Loader from '@/components/common/Loader/Loader';
 import Modal from '@/components/common/Modal/Modal';
-import useApi from '@/hooks/useApi';
 import useAuth from '@/hooks/useAuth';
-import teamService from '@/services/teamService';
 import { formatDate } from '@/utils/format';
+import { queryState, useGetLevelWiseQuery } from '@/store/api';
 
 export default function LevelDownline() {
   const { user } = useAuth();
-  const { data: levels, loading } = useApi(() => teamService.getLevelWise(user.id), [user.id]);
+  const { data: levels, loading } = queryState(useGetLevelWiseQuery(user.id));
   const [open, setOpen] = useState(null);
 
   if (loading) return <Loader />;

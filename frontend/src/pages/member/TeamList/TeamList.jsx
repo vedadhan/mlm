@@ -6,12 +6,11 @@ import Card from '@/components/common/Card/Card';
 import DataTable from '@/components/common/DataTable/DataTable';
 import StatCard from '@/components/common/StatCard/StatCard';
 import Tabs from '@/components/common/Tabs/Tabs';
-import useApi from '@/hooks/useApi';
 import useAuth from '@/hooks/useAuth';
 import useRouteHandle from '@/hooks/useRouteHandle';
 import { rankByLevel } from '@/mocks/company';
-import teamService from '@/services/teamService';
 import { formatDate, formatNumber } from '@/utils/format';
+import { queryState, useGetDirectQuery, useGetDownlineQuery } from '@/store/api';
 
 const DESCRIPTIONS = {
   direct: 'Members you have personally sponsored.',
@@ -26,10 +25,12 @@ export default function TeamList() {
   const { variant = 'all', title } = useRouteHandle();
   const { user } = useAuth();
   const [status, setStatus] = useState('all');
-  const { data, loading } = useApi(
-    () => (variant === 'direct' ? teamService.getDirect(user.id) : teamService.getDownline(user.id, variant)),
-    [variant, user.id],
+  // Direct team and the left / right / all downline come from different endpoints; only one is fetched
+  const direct = queryState(useGetDirectQuery(user.id, { skip: variant !== 'direct' }));
+  const downline = queryState(
+    useGetDownlineQuery({ memberId: user.id, side: variant }, { skip: variant === 'direct' }),
   );
+  const { data, loading } = variant === 'direct' ? direct : downline;
 
   const rows = data ?? [];
   const active = rows.filter((m) => m.status === 'active');

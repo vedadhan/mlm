@@ -1,3 +1,227 @@
+// ---------- KPI cards (gradient tiles) ----------
+.kpis {
+  display: grid;
+  gap: space(4);
+
+  @include mq('sm') {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @include mq('xl') {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: space(6);
+  }
+}
+
+.kpi {
+  display: flex;
+  gap: space(4);
+  align-items: flex-start;
+  min-height: rem(120);
+  padding: space(5);
+  color: #fff;
+  border-radius: $radius-sm;
+  box-shadow: var(--shadow-sm);
+  transition:
+    transform $transition-fast,
+    box-shadow $transition-fast;
+
+  &:hover,
+  &:focus-visible {
+    color: #fff;
+  }
+
+  @include hover {
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
+  }
+
+  @include mq('md') {
+    min-height: rem(140);
+    padding: space(6);
+  }
+}
+
+// Text sits on the darker end of each gradient so white stays readable
+.teal {
+  background: linear-gradient(90deg, #087884 0%, #1cc3cf 100%);
+}
+
+.orange {
+  background: linear-gradient(90deg, #d4521c 0%, #f39a5e 100%);
+}
+
+.green {
+  background: linear-gradient(90deg, #0f805a 0%, #2bcf95 100%);
+}
+
+.kpiIcon {
+  flex-shrink: 0;
+  opacity: 0.95;
+}
+
+.kpiText {
+  display: flex;
+  flex-direction: column;
+  gap: space(3);
+  min-width: 0;
+}
+
+.kpiTitle {
+  font-family: $font-family-heading;
+  font-size: fs('xl');
+  line-height: $line-height-tight;
+
+  @include mq('md') {
+    font-size: fs('2xl');
+  }
+}
+
+.kpiValue {
+  font-size: fs('md');
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+// ---------- Charts ----------
+.sectionTitle {
+  margin-top: space(4);
+  font-size: fs('2xl');
+  text-align: center;
+
+  @include mq('md') {
+    font-size: fs('3xl');
+  }
+}
+
+.charts {
+  display: grid;
+  gap: space(5);
+
+  @include mq('md') {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @include mq('xl') {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: space(6);
+  }
+}
+
+.turnover {
+  @include mq('md') {
+    grid-column: 1 / -1;
+  }
+
+  @include mq('xl') {
+    grid-column: auto;
+  }
+}
+
+.headline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: space(3);
+  align-items: baseline;
+  margin-bottom: space(4);
+
+  strong {
+    font-family: $font-family-heading;
+    font-size: fs('3xl');
+    line-height: 1;
+  }
+}
+
+.change {
+  display: inline-flex;
+  gap: space(1);
+  align-items: center;
+  font-size: fs('xs');
+  font-weight: $font-weight-semibold;
+  color: var(--color-success);
+}
+
+.down {
+  color: var(--color-danger);
+}
+
+// ---------- Bottom row ----------
+.bottom {
+  display: grid;
+  gap: space(5);
+
+  @include mq('md') {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @include mq('xl') {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: space(6);
+  }
+}
+
+.yearSelect {
+  padding: space(1) space(2);
+  font-size: fs('sm');
+  font-weight: $font-weight-semibold;
+  color: var(--color-danger);
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: $radius-md;
+}
+
+.updates {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: space(3);
+    align-items: center;
+    padding: space(3) 0;
+    border-bottom: 1px solid var(--color-border-soft);
+
+    &:last-child {
+      border-bottom: 0;
+    }
+  }
+}
+
+.updateIcon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: rem(38);
+  height: rem(38);
+  color: #fff;
+  border-radius: $radius-full;
+}
+
+.updateText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+
+  strong {
+    font-size: fs('sm');
+  }
+
+  span {
+    font-size: fs('xs');
+    color: var(--color-text-muted);
+  }
+}
+
+.updateValue {
+  font-size: fs('sm');
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .queue {
   display: flex;
   flex-direction: column;
@@ -35,12 +259,6 @@
       background: var(--color-border);
     }
   }
-}
-
-.split {
-  padding-top: space(5);
-  margin-top: space(5);
-  border-top: 1px solid var(--color-border-soft);
 }
 
 .list {

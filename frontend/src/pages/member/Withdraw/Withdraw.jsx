@@ -8,13 +8,17 @@ import Card from '@/components/common/Card/Card';
 import DataTable from '@/components/common/DataTable/DataTable';
 import { TextField } from '@/components/common/Form/Form';
 import { ROUTES } from '@/config/constants';
-import useApi from '@/hooks/useApi';
 import useAsyncAction from '@/hooks/useAsyncAction';
 import useAuth from '@/hooks/useAuth';
 import { ADMIN_CHARGE_RATE, MIN_WITHDRAWAL } from '@/mocks/company';
-import memberService from '@/services/memberService';
-import walletService from '@/services/walletService';
 import { formatCurrency, formatDate, formatDateTime } from '@/utils/format';
+import {
+  queryState,
+  useGetMyWithdrawalsQuery,
+  useGetProfileQuery,
+  useGetWalletSummaryQuery,
+  useWithdrawMutation,
+} from '@/store/api';
 
 import styles from '../wallet.module.scss';
 
@@ -36,9 +40,10 @@ const COLUMNS = [
 
 export default function Withdraw() {
   const { user } = useAuth();
-  const summary = useApi(() => walletService.getSummary(user.id), [user.id]);
-  const history = useApi(() => walletService.getWithdrawals(user.id), [user.id]);
-  const profile = useApi(() => memberService.getProfile(user.id), [user.id]);
+  const summary = queryState(useGetWalletSummaryQuery(user.id));
+  const history = queryState(useGetMyWithdrawalsQuery(user.id));
+  const profile = queryState(useGetProfileQuery(user.id));
+  const [withdraw] = useWithdrawMutation();
   const { run, pending } = useAsyncAction();
   const [amount, setAmount] = useState('');
   const [error, setError] = useState('');
@@ -55,14 +60,10 @@ export default function Withdraw() {
     if (value > balance) return setError('Amount exceeds your wallet balance');
     setError('');
     const ok = await run(
-      () => walletService.withdraw(user.id, { amount: value }),
+      () => withdraw({ memberId: user.id, form: { amount: value } }).unwrap(),
       'Withdrawal request submitted',
     );
-    if (ok) {
-      setAmount('');
-      summary.reload();
-      history.reload();
-    }
+    if (ok) setAmount('');
     return undefined;
   };
 

@@ -6,20 +6,22 @@ import Button from '@/components/common/Button/Button';
 import Card from '@/components/common/Card/Card';
 import DataTable from '@/components/common/DataTable/DataTable';
 import Tabs from '@/components/common/Tabs/Tabs';
-import useApi from '@/hooks/useApi';
 import useAsyncAction from '@/hooks/useAsyncAction';
-import adminService from '@/services/adminService';
+import useRouteHandle from '@/hooks/useRouteHandle';
 import { formatCurrency, formatDateTime } from '@/utils/format';
+import { queryState, useGetFundRequestsQuery, useReviewFundRequestMutation } from '@/store/api';
 
 export default function AdminFundRequests() {
-  const { data, loading, reload } = useApi(() => adminService.getFundRequests());
+  const { data, loading } = queryState(useGetFundRequestsQuery());
+  const [reviewFundRequest] = useReviewFundRequestMutation();
   const { run, pending } = useAsyncAction();
-  const [filter, setFilter] = useState('pending');
+  // Wallet Approve opens pending requests, Fund Rejected the rejected ones
+  const { variant = 'pending' } = useRouteHandle();
+  const [filter, setFilter] = useState(variant);
   const rows = data ?? [];
 
   const review = async (request, status) => {
-    const ok = await run(() => adminService.reviewFundRequest(request.id, status), `${request.id} ${status}`);
-    if (ok) reload();
+    await run(() => reviewFundRequest({ id: request.id, status }).unwrap(), `${request.id} ${status}`);
   };
 
   const columns = [

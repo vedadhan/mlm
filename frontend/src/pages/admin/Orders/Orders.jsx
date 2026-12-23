@@ -6,28 +6,24 @@ import DataTable from '@/components/common/DataTable/DataTable';
 import Modal from '@/components/common/Modal/Modal';
 import Tabs from '@/components/common/Tabs/Tabs';
 import OrderDetail from '@/components/order/OrderDetail/OrderDetail';
-import useApi from '@/hooks/useApi';
 import useAsyncAction from '@/hooks/useAsyncAction';
-import adminService from '@/services/adminService';
 import { formatCurrency, formatDate } from '@/utils/format';
+import { queryState, useGetOrdersQuery, useUpdateOrderStatusMutation } from '@/store/api';
 
 import styles from './Orders.module.scss';
 
 const STATUSES = ['processing', 'shipped', 'delivered', 'cancelled'];
 
 export default function AdminOrders() {
-  const { data, loading, reload } = useApi(() => adminService.getOrders());
+  const { data, loading } = queryState(useGetOrdersQuery());
+  const [updateOrderStatus] = useUpdateOrderStatusMutation();
   const { run, pending } = useAsyncAction();
   const [filter, setFilter] = useState('all');
   const [selected, setSelected] = useState(null);
   const rows = data ?? [];
 
   const changeStatus = async (order, status) => {
-    const ok = await run(
-      () => adminService.updateOrderStatus(order.id, status),
-      `${order.id} marked ${status}`,
-    );
-    if (ok) reload();
+    await run(() => updateOrderStatus({ id: order.id, status }).unwrap(), `${order.id} marked ${status}`);
   };
 
   const columns = [

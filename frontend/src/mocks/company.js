@@ -91,3 +91,13 @@ export const MATCHING_INCOME_PER_BV = 1;
 export const MIN_WITHDRAWAL = 500;
 export const ADMIN_CHARGE_RATE = 0.05;
 export const TDS_RATE = 0.02;
+
+// ID activation (top-up) packages. Amounts follow the rank qualification DP above — placeholders until
+// the company confirms its joining kits.
+export const ACTIVATION_PACKAGES = Object.freeze([
+  { id: 'starter', name: 'Starter Wellness Kit', amount: 2500, bv: 500 },
+  { id: 'family', name: 'Family Care Kit', amount: 5000, bv: 1000 },
+  { id: 'premium', name: 'Premium Lifecare Kit', amount: 10000, bv: 1500 },
+]);
+
+export const packageById = (id) => ACTIVATION_PACKAGES.find((p) => p.id === id) ?? null;

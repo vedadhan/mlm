@@ -1,0 +1,19 @@
+.lookup {
+  display: flex;
+  flex-direction: column;
+  gap: space(3);
+  max-width: rem(560);
+
+  @include mq('sm') {
+    flex-direction: row;
+    align-items: flex-start;
+
+    > :first-child {
+      flex: 1;
+    }
+
+    button {
+      margin-top: rem(26);
+    }
+  }
+}

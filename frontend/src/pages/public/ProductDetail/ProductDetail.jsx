@@ -8,21 +8,20 @@ import EmptyState from '@/components/common/EmptyState/EmptyState';
 import Loader from '@/components/common/Loader/Loader';
 import ProductImage from '@/components/product/ProductImage/ProductImage';
 import { ROUTES } from '@/config/constants';
-import useApi from '@/hooks/useApi';
 import useAuth from '@/hooks/useAuth';
 import useCart from '@/hooks/useCart';
 import useDocumentTitle from '@/hooks/useDocumentTitle';
 import useToast from '@/hooks/useToast';
 import { CATEGORIES } from '@/mocks/company';
 import { retailMargin } from '@/mocks/products';
-import shopService from '@/services/shopService';
 import { formatCurrency } from '@/utils/format';
+import { queryState, useGetProductQuery } from '@/store/api';
 
 import styles from './ProductDetail.module.scss';
 
 export default function ProductDetail() {
   const { productId } = useParams();
-  const { data: product, loading, error } = useApi(() => shopService.getProduct(productId), [productId]);
+  const { data: product, loading, error } = queryState(useGetProductQuery(productId));
   const [qty, setQty] = useState(1);
   const { isMember } = useAuth();
   const cart = useCart();

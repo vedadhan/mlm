@@ -8,28 +8,30 @@ import DataTable from '@/components/common/DataTable/DataTable';
 import { TextAreaField } from '@/components/common/Form/Form';
 import Modal from '@/components/common/Modal/Modal';
 import Tabs from '@/components/common/Tabs/Tabs';
-import useApi from '@/hooks/useApi';
 import useAsyncAction from '@/hooks/useAsyncAction';
-import adminService from '@/services/adminService';
+import useRouteHandle from '@/hooks/useRouteHandle';
 import { formatCurrency, formatDateTime } from '@/utils/format';
+import { queryState, useGetWithdrawalsQuery, useReviewWithdrawalMutation } from '@/store/api';
 
 export default function AdminWithdrawals() {
-  const { data, loading, reload } = useApi(() => adminService.getWithdrawals());
+  const { data, loading } = queryState(useGetWithdrawalsQuery());
+  const [reviewWithdrawal] = useReviewWithdrawalMutation();
   const { run, pending } = useAsyncAction();
-  const [filter, setFilter] = useState('pending');
+  // Withdrawal Requests opens pending requests, Paid Payment the approved ones
+  const { variant = 'pending' } = useRouteHandle();
+  const [filter, setFilter] = useState(variant);
   const [rejecting, setRejecting] = useState(null);
   const [remark, setRemark] = useState('');
   const rows = data ?? [];
 
   const review = async (request, status, note = null) => {
     const ok = await run(
-      () => adminService.reviewWithdrawal(request.id, status, note),
+      () => reviewWithdrawal({ id: request.id, status, remark: note }).unwrap(),
       `${request.id} ${status === 'approved' ? 'approved & paid' : 'rejected'}`,
     );
     if (ok) {
       setRejecting(null);
       setRemark('');
-      reload();
     }
   };
 

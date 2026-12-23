@@ -6,7 +6,14 @@ import { STORAGE_KEYS } from '@/config/constants';
 import { NO_RESTRICTIONS } from '@/config/permissions';
 import storage from '@/utils/storage';
 
-import { ADMIN_CHARGE_RATE, MATCHING_INCOME_PER_BV, TDS_RATE } from './company';
+import {
+  ACTIVATION_PACKAGES,
+  ADMIN_CHARGE_RATE,
+  INCENTIVE_TYPES,
+  MATCHING_INCOME_PER_BV,
+  rankByLevel,
+  TDS_RATE,
+} from './company';
 import { PRODUCTS } from './products';
 
 // ---------- deterministic helpers ----------
@@ -125,7 +132,7 @@ const randomPerson = () => {
 // ---------- the logged-in demo member ----------
 export const DEMO_MEMBER_ID = 'AYU100245';
 export const DEMO_MEMBER_PASSWORD = 'demo@123';
-export const DEMO_ADMIN = Object.freeze({ username: 'admin', password: 'admin@123', name: 'Administrator' });
+export const DEMO_ADMIN = Object.freeze({ username: 'ADMIN', password: '12345', name: 'Administrator' });
 export const COMPANY_ID = 'AYU100001';
 export const COMPANY_NAME = 'Ayuvexa Lifecare';
 
@@ -440,7 +447,7 @@ const tickets = [
 function buildLedger() {
   const entries = [
     ...incomes
-      .filter((i) => i.status === 'paid' && i.net > 0)
+      .filter((i) => i.memberId === me.id && i.status === 'paid' && i.net > 0)
       .map((i) => ({
         date: i.date,
         description: i.description,
@@ -539,7 +546,137 @@ const otherMembers = Array.from({ length: 34 }, () => {
 
 // One store for everyone: the demo member's tree and the rest of the company
 otherMembers.forEach((m) => members.set(m.id, m));
-for (const m of members.values()) m.kycStatus = m.kyc?.status ?? m.kyc?.pan?.status ?? 'not_uploaded';
+for (const m of members.values()) {
+  m.kycStatus = m.kyc?.status ?? m.kyc?.pan?.status ?? 'not_uploaded';
+  if (m.status === 'active' && !m.activatedAt) m.activatedAt = m.joinedAt;
+}
+
+// ---------- incomes of the rest of the company (admin reports) ----------
+const ANCHOR_INCOME_TYPES = ['matching-bonus', 'matching-bonus', 'retail-profit', 'monthly-growth'];
+for (const m of members.values()) {
+  if (m.id === me.id || m.status !== 'active') continue;
+  for (let n = between(1, 4); n > 0; n--) {
+    const type = pick(ANCHOR_INCOME_TYPES);
+    const gross = type === 'monthly-growth' ? 1000 : between(2, 30) * 50;
+    const name = INCENTIVE_TYPES.find((t) => t.id === type).name;
+    addIncome(type, `${name} credit`, between(0, 90), gross, { memberId: m.id });
+  }
+}
+incomes.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+// ---------- activations (ID top-ups) with kit delivery ----------
+let activationSeq = 9000;
+const activations = [...members.values()]
+  .filter((m) => m.activatedAt)
+  .sort((a, b) => new Date(a.activatedAt) - new Date(b.activatedAt))
+  .map((m) => {
+    const pkg = m.id === me.id ? ACTIVATION_PACKAGES[1] : pick(ACTIVATION_PACKAGES);
+    const age = (today - new Date(m.activatedAt)) / DAY;
+    const deliveryStatus = age > 10 ? 'delivered' : pick(['pending', 'dispatched']);
+    return {
+      id: `ACT${++activationSeq}`,
+      memberId: m.id,
+      memberName: m.name,
+      packageId: pkg.id,
+      packageName: pkg.name,
+      amount: pkg.amount,
+      bv: pkg.bv,
+      mode: pick(['Wallet', 'Wallet', 'Admin', 'UPI']),
+      activatedAt: m.activatedAt,
+      deliveryStatus,
+      deliveredAt: deliveryStatus === 'delivered' ? daysAgo(Math.max(0, Math.floor(age) - 5)) : null,
+    };
+  })
+  .reverse();
+
+// ---------- rank rewards (gifts) waiting for delivery ----------
+let rewardSeq = 600;
+const rewards = [];
+for (const m of members.values()) {
+  for (let level = 1; level <= (m.rankLevel ?? 0); level++) {
+    const rank = rankByLevel(level);
+    const achievedDays = m.id === me.id ? 205 : between(1, 200);
+    const delivered = achievedDays > 25 || chance(0.3);
+    rewards.push({
+      id: `RWD${++rewardSeq}`,
+      memberId: m.id,
+      memberName: m.name,
+      rankLevel: level,
+      rankName: rank.name,
+      gift: rank.gift,
+      achievedAt: daysAgo(achievedDays),
+      status: delivered ? 'delivered' : 'pending',
+      deliveredAt: delivered ? daysAgo(Math.max(0, achievedDays - 7)) : null,
+      remark: delivered ? 'Handed over at branch' : null,
+    });
+  }
+}
+rewards.sort((a, b) => new Date(b.achievedAt) - new Date(a.achievedAt));
+
+// ---------- company masters ----------
+const masters = {
+  countries: [
+    { id: 'IN', name: 'India', code: '+91', active: true },
+    { id: 'NP', name: 'Nepal', code: '+977', active: true },
+  ],
+  states: [...new Set(PLACES.map(([, state]) => state))].map((name, index) => ({
+    id: `ST${101 + index}`,
+    name,
+    countryId: 'IN',
+    active: true,
+  })),
+  cities: [],
+  // Company accounts members pay into (fund requests, activations). Placeholder details.
+  banks: [
+    {
+      id: 'BNK1',
+      bankName: 'State Bank of India',
+      accountName: 'Ayuvexa Lifecare Pvt. Ltd.',
+      accountNumber: '39876543210',
+      ifsc: 'SBIN0001234',
+      branch: 'Hazratganj, Lucknow',
+      upi: 'ayuvexa@sbi',
+      active: true,
+    },
+    {
+      id: 'BNK2',
+      bankName: 'HDFC Bank',
+      accountName: 'Ayuvexa Lifecare Pvt. Ltd.',
+      accountNumber: '50200012345678',
+      ifsc: 'HDFC0000456',
+      branch: 'Gomti Nagar, Lucknow',
+      upi: '',
+      active: false,
+    },
+  ],
+};
+masters.cities = PLACES.map(([name, state], index) => ({
+  id: `CT${201 + index}`,
+  name,
+  stateId: masters.states.find((s) => s.name === state).id,
+  active: true,
+}));
+
+// ---------- website enquiries (public contact form) ----------
+const enquiries = [
+  ['Distributorship in Patna', 'I want to start the business in Patna. Please share joining details.', 1],
+  ['Bulk order for agriculture products', 'Need a quote for 50 units of the organic growth promoter.', 4],
+  ['Product availability', 'Is the herbal hair oil available for home delivery in Guwahati?', 9],
+  ['Business plan presentation', 'Can someone explain the matching bonus over a call?', 21],
+].map(([subject, message, days], index) => {
+  const person = randomPerson();
+  return {
+    id: `ENQ${3001 + index}`,
+    name: person.name,
+    email: person.email,
+    mobile: person.mobile,
+    subject,
+    message,
+    createdAt: daysAgo(days),
+    status: days > 7 ? 'resolved' : 'open',
+    reply: days > 7 ? 'Our team called and shared the details.' : null,
+  };
+});
 
 // ---------- login credentials (issued by the admin) ----------
 // memberId → { password, mustChangePassword, issuedAt }. Seeded members other than the demo member have
@@ -713,7 +850,7 @@ matching.reverse();
 // Member-side lists hold the same objects as the admin lists (an approval shows up on both sides), so the
 // snapshot stores them as IDs and re-links them on load. Arrays and maps are refilled in place because the
 // ledger builder and the store below hold references to them.
-const SNAPSHOT_VERSION = 1;
+const SNAPSHOT_VERSION = 2;
 const refill = (target, items) => target.splice(0, target.length, ...items);
 const ids = (list) => list.map((item) => item.id);
 const relink = (saved, source) => saved.map((id) => source.find((item) => item.id === id)).filter(Boolean);
@@ -729,6 +866,10 @@ function snapshot() {
     matching,
     products,
     transfers,
+    activations,
+    rewards,
+    masters,
+    enquiries,
     admin: {
       withdrawals: adminWithdrawals,
       fundRequests: adminFundRequests,
@@ -756,6 +897,10 @@ function hydrate(saved) {
   refill(matching, saved.matching);
   refill(products, saved.products);
   refill(transfers, saved.transfers);
+  refill(activations, saved.activations);
+  refill(rewards, saved.rewards);
+  refill(enquiries, saved.enquiries);
+  Object.keys(masters).forEach((kind) => refill(masters[kind], saved.masters[kind]));
   refill(adminWithdrawals, saved.admin.withdrawals);
   refill(adminFundRequests, saved.admin.fundRequests);
   refill(adminOrders, saved.admin.orders);
@@ -789,6 +934,10 @@ export const db = {
   transfers,
   tickets,
   products,
+  activations,
+  rewards,
+  masters,
+  enquiries,
   admin: {
     withdrawals: adminWithdrawals,
     fundRequests: adminFundRequests,

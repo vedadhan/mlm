@@ -57,7 +57,9 @@ const authService = {
 
   adminLogin: ({ username, password }) =>
     mockRequest(() => {
-      if (username.trim() !== DEMO_ADMIN.username || password !== DEMO_ADMIN.password) {
+      // Username is case-insensitive (ADMIN / admin); the password is not
+      const sameUser = username.trim().toUpperCase() === DEMO_ADMIN.username.toUpperCase();
+      if (!sameUser || password !== DEMO_ADMIN.password) {
         throw new ApiError('Invalid admin credentials', 401);
       }
       return ADMIN_SESSION;

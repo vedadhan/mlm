@@ -13,11 +13,10 @@ import {
 } from '@/components/common/Form/Form';
 import Loader from '@/components/common/Loader/Loader';
 import { ROUTES } from '@/config/constants';
-import useApi from '@/hooks/useApi';
 import useAsyncAction from '@/hooks/useAsyncAction';
 import useAuth from '@/hooks/useAuth';
-import memberService from '@/services/memberService';
 import { INDIAN_STATES, isEmail, isMobile, isPincode, validate } from '@/utils/validation';
+import { queryState, useGetProfileQuery, useUpdateProfileMutation } from '@/store/api';
 
 const RULES = {
   name: (v) => (v.trim().length < 3 ? 'Enter your full name' : ''),
@@ -47,7 +46,7 @@ const toForm = (m) => ({
 
 export default function EditProfile() {
   const { user } = useAuth();
-  const { data: member, loading } = useApi(() => memberService.getProfile(user.id), [user.id]);
+  const { data: member, loading } = queryState(useGetProfileQuery(user.id));
 
   if (loading) return <Loader />;
   return <ProfileForm member={member} />;
@@ -58,6 +57,7 @@ function ProfileForm({ member }) {
   const { user, updateUser } = useAuth();
   const navigate = useNavigate();
   const { run, pending } = useAsyncAction();
+  const [updateProfile] = useUpdateProfileMutation();
   const [form, setForm] = useState(() => toForm(member));
   const [errors, setErrors] = useState({});
 
@@ -78,10 +78,10 @@ function ProfileForm({ member }) {
     const personal = { name, email, mobile, dob, gender, address, city, state, pincode };
     const saved = await run(
       () =>
-        memberService.updateProfile(user.id, {
-          ...personal,
-          nominee: { name: nomineeName, relation: nomineeRelation },
-        }),
+        updateProfile({
+          id: user.id,
+          changes: { ...personal, nominee: { name: nomineeName, relation: nomineeRelation } },
+        }).unwrap(),
       'Profile updated successfully',
     );
     if (saved) {

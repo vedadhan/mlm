@@ -1,5 +1,6 @@
-import { ChevronDown, LogOut, Menu, ShieldAlert, ShoppingCart, X } from 'lucide-react';
-import { useState } from 'react';
+import { ChevronDown, LogOut, Maximize, Menu, Minimize, ShieldAlert, ShoppingCart, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useMatches, useNavigate } from 'react-router';
 
 import Avatar from '@/components/common/Avatar/Avatar';
@@ -14,6 +15,7 @@ import useDocumentTitle from '@/hooks/useDocumentTitle';
 import useLockBodyScroll from '@/hooks/useLockBodyScroll';
 import useOpenUntilNavigate from '@/hooks/useOpenUntilNavigate';
 import { filterNav } from '@/layouts/navigation';
+import { selectSidebarCollapsed, toggleSidebar } from '@/store/slices/uiSlice';
 import cx from '@/utils/cx';
 
 import styles from './PanelLayout.module.scss';
@@ -71,8 +73,25 @@ function AccessDenied({ homeRoute }) {
   );
 }
 
+function useFullscreen() {
+  const [active, setActive] = useState(() => Boolean(document.fullscreenElement));
+  useEffect(() => {
+    const sync = () => setActive(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', sync);
+    return () => document.removeEventListener('fullscreenchange', sync);
+  }, []);
+  const supported = Boolean(document.documentElement.requestFullscreen);
+  const toggle = () =>
+    (document.fullscreenElement
+      ? document.exitFullscreen()
+      : document.documentElement.requestFullscreen()
+    ).catch(() => {});
+  return { active, supported, toggle };
+}
+
 // Shared shell for the member and admin panels: collapsible sidebar + top bar + breadcrumb.
-export default function PanelLayout({ nav, homeRoute, roleLabel, showCart = false }) {
+// theme="admin" switches to the admin look (slate sidebar, gradient top bar).
+export default function PanelLayout({ nav, homeRoute, roleLabel, showCart = false, theme = 'member' }) {
   const { user, logout, can, mustChangePassword } = useAuth();
   const cart = useCart();
   const navigate = useNavigate();
@@ -80,6 +99,10 @@ export default function PanelLayout({ nav, homeRoute, roleLabel, showCart = fals
   const matches = useMatches();
   const [sidebarOpen, setSidebarOpen] = useOpenUntilNavigate();
   const [menuOpen, setMenuOpen] = useOpenUntilNavigate();
+  // Desktop only: the menu button hides the fixed sidebar to give tables the full width
+  const collapsed = useSelector(selectSidebarCollapsed);
+  const dispatch = useDispatch();
+  const fullscreen = useFullscreen();
   useLockBodyScroll(sidebarOpen);
 
   const title = [...matches].reverse().find((m) => m.handle?.title)?.handle.title ?? 'Dashboard';
@@ -97,7 +120,7 @@ export default function PanelLayout({ nav, homeRoute, roleLabel, showCart = fals
   };
 
   return (
-    <div className={styles.shell}>
+    <div className={cx(styles.shell, theme === 'admin' && styles.admin, collapsed && styles.collapsed)}>
       <a href="#panel-content" className={styles.skipLink}>
         Skip to content
       </a>
@@ -156,6 +179,25 @@ export default function PanelLayout({ nav, homeRoute, roleLabel, showCart = fals
           >
             <Menu size={22} />
           </button>
+          <button
+            type="button"
+            className={styles.collapseButton}
+            onClick={() => dispatch(toggleSidebar())}
+            aria-label={collapsed ? 'Show menu' : 'Hide menu'}
+            aria-pressed={collapsed}
+          >
+            <Menu size={22} />
+          </button>
+          {fullscreen.supported && (
+            <button
+              type="button"
+              className={styles.fullscreenButton}
+              onClick={fullscreen.toggle}
+              aria-label={fullscreen.active ? 'Exit full screen' : 'Full screen'}
+            >
+              {fullscreen.active ? <Minimize size={18} /> : <Maximize size={18} />}
+            </button>
+          )}
           <h1 className={styles.pageTitle}>{title}</h1>
 
           <div className={styles.topActions}>
@@ -206,11 +248,12 @@ export default function PanelLayout({ nav, homeRoute, roleLabel, showCart = fals
         </div>
 
         <main id="panel-content" className={styles.content}>
-          {allowed ? <Outlet /> : <AccessDenied homeRoute={homeRoute} />}
+          {/* Keyed by path: pages shared by several menu items (e.g. KYC pending / verified) start fresh */}
+          {allowed ? <Outlet key={pathname} /> : <AccessDenied homeRoute={homeRoute} />}
         </main>
 
         <footer className={styles.footer}>
-          © {CURRENT_YEAR} Ayuvexa Lifecare Pvt. Ltd. All rights reserved.
+          Copyright © {CURRENT_YEAR} <strong>Ayuvexa Lifecare Pvt. Ltd.</strong> All rights reserved.
         </footer>
       </div>
       <ScrollRestoration />

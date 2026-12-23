@@ -5,11 +5,10 @@ import Loader from '@/components/common/Loader/Loader';
 import ProgressBar from '@/components/common/ProgressBar/ProgressBar';
 import StatCard from '@/components/common/StatCard/StatCard';
 import RankCard from '@/components/site/RankCard/RankCard';
-import useApi from '@/hooks/useApi';
 import useAuth from '@/hooks/useAuth';
 import { RANKS } from '@/mocks/company';
-import memberService from '@/services/memberService';
 import { formatCurrency, formatNumber } from '@/utils/format';
+import { queryState, useGetRankProgressQuery } from '@/store/api';
 
 import styles from './Ranks.module.scss';
 
@@ -24,7 +23,7 @@ const stateFor = (level, currentLevel) =>
 
 export default function Ranks() {
   const { user } = useAuth();
-  const { data: progress, loading } = useApi(() => memberService.getRankProgress(user.id), [user.id]);
+  const { data: progress, loading } = queryState(useGetRankProgressQuery(user.id));
 
   if (loading) return <Loader />;
   const { current, next } = progress;

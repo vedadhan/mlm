@@ -1,17 +1,21 @@
+import { PERMISSIONS as P } from '@/config/permissions';
 import { db } from '@/mocks/db';
+import { authorize } from '@/services/authz';
 import { mockRequest } from '@/services/mock';
 import { getMember } from '@/services/memberService';
 
 const supportService = {
   getTickets: (memberId) =>
-    mockRequest(() =>
-      db.tickets
+    mockRequest(() => {
+      authorize(P.SUPPORT_USE, { memberId });
+      return db.tickets
         .filter((t) => t.memberId === memberId)
-        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)),
-    ),
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    }),
 
   createTicket: (memberId, { kind, subject, message }) =>
     mockRequest(() => {
+      authorize(P.SUPPORT_USE, { memberId });
       const ticket = {
         id: `TKT${1200 + db.admin.tickets.length}`,
         memberId,

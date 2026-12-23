@@ -3,6 +3,7 @@ export const STORAGE_KEYS = Object.freeze({
   SESSION: 'mlm.session',
   CART: 'mlm.cart',
   THEME: 'mlm.theme',
+  MOCK_DB: 'mlm.mockDb',
 });
 
 export const ROLES = Object.freeze({
@@ -57,6 +58,9 @@ export const ROUTES = Object.freeze({
   ADMIN: '/admin',
   ADMIN_DASHBOARD: '/admin/dashboard',
   ADMIN_MEMBERS: '/admin/members',
+  ADMIN_MEMBER_CREATE: '/admin/members/new',
+  ADMIN_MEMBER_MANAGE: '/admin/members/:memberId',
+  ADMIN_JOIN_REQUESTS: '/admin/join-requests',
   ADMIN_KYC: '/admin/kyc',
   ADMIN_WITHDRAWALS: '/admin/withdrawals',
   ADMIN_FUND_REQUESTS: '/admin/fund-requests',

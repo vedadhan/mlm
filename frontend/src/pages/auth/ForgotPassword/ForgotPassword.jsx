@@ -37,7 +37,8 @@ export default function ForgotPassword() {
         <Logo size={56} className={styles.logo} />
         <h1 className={styles.title}>Forgot password?</h1>
         <p className={styles.subtitle}>
-          Enter your Member ID or registered email and we will send you reset instructions.
+          Passwords are managed by the administrator. Enter your Member ID or registered email to request a
+          new one.
         </p>
       </div>
 
@@ -56,7 +57,7 @@ export default function ForgotPassword() {
             required
           />
           <Button type="submit" size="lg" fullWidth loading={pending} disabled={!userId}>
-            Send reset link
+            Request new password
           </Button>
         </form>
       )}

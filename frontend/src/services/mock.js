@@ -1,3 +1,5 @@
+import { db } from '@/mocks/db';
+
 // Simulates an API round-trip against the in-memory mock db.
 // Resolves with a deep copy (so components can't mutate the store) or rejects with the same
 // normalized error shape the real axios client produces: { status, message }.
@@ -14,7 +16,9 @@ export function mockRequest(handler) {
   return new Promise((resolve, reject) => {
     setTimeout(() => {
       try {
-        resolve(structuredClone(handler()));
+        const result = structuredClone(handler());
+        db.persist();
+        resolve(result);
       } catch (error) {
         reject({ status: error.status ?? 500, message: error.message || 'Something went wrong' });
       }

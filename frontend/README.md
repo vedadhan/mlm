@@ -20,8 +20,26 @@ The UI currently runs entirely on mock data � no backend is needed.
 | Admin  | `/admin/login` | `admin` / `admin@123`    |
 
 - `src/mocks/company.js` � company content, product categories, incentive types and the 15-rank plan from the business presentation.
-- `src/mocks/db.js` � a seeded in-memory database (binary tree, incomes, wallet ledger, orders�). Changes made in the UI persist until the page is reloaded.
+- `src/mocks/db.js` � a seeded in-memory database (binary tree, incomes, wallet ledger, orders�). Changes made in the UI are saved (see below).
 - `src/services/*Service.js` � every page talks to these. Each call returns a Promise shaped like an API response, so swapping in `apiClient` calls later doesn't touch the pages.
+
+Mock data changes are saved to `localStorage` (`mlm.mockDb`), so members and logins the admin creates survive a reload. Delete that key to reset the demo data.
+
+## Roles & access control (RBAC)
+
+There are two roles, **admin** and **member**. Members cannot sign themselves up: the admin creates every login.
+
+- **Admin → Members → Add Member** creates the member, places them in the binary tree and issues their login (Member ID + password, auto-generated if left blank). The password is shown once; afterwards it can only be reset from **Manage Member**.
+- **Public `/register`** submits a _join request_ (no password). The admin approves it under **Join Requests**, which creates the member and issues the login the same way.
+- Admin-issued passwords are temporary by default: the member is held on **Change Password** after their first sign-in.
+- **Manage Member** also edits the profile and bank details (members can't change bank details themselves), activates/deactivates the ID, and sets per-member restrictions: _login blocked_, _view payout blocked_, _withdrawal blocked_. These apply immediately, even to a signed-in member.
+- Seeded members other than the demo member have no login until the admin issues one (Members → "No login" tab).
+
+How it is enforced:
+
+- `src/config/permissions.js` — the single permission table (`PERMISSIONS`, `ROLE_PERMISSIONS`, `RESTRICTIONS`) and `can(subject, permission)`.
+- UI: sidebar items (`layouts/navigation.js`) and routes (`handle.permission` in `routes/index.jsx`) declare a permission; `PanelLayout` hides what the user can't use and shows "Access restricted" for a blocked route. `RequireRole` handles role and the temporary-password redirect. Components use `useAuth().can(...)`.
+- "Server": every protected service call starts with `authorize(permission, { memberId })` (`src/services/authz.js`), which resolves the caller from the bearer token, checks the same table and stops members from reading other members' data. The real backend must enforce the same rules — the UI checks are only for convenience.
 
 Values not in the presentation are placeholders to confirm: matching bonus (`MATCHING_INCOME_PER_BV`), TDS / admin charge rates, minimum withdrawal, phone number, address and company bank details.
 

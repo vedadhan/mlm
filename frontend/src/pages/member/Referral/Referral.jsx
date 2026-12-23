@@ -41,7 +41,7 @@ export default function Referral() {
     <>
       <Card
         title="Your referral links"
-        subtitle={`Anyone who registers with these links joins with ${user.id} as their sponsor, on the chosen side.`}
+        subtitle={`Anyone who applies with these links is placed under ${user.id}, on the chosen side, once the admin approves their join request.`}
       >
         <div className={styles.links}>
           {links.map(({ side, url }) => (

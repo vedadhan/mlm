@@ -17,14 +17,13 @@ import useApi from '@/hooks/useApi';
 import useAsyncAction from '@/hooks/useAsyncAction';
 import useAuth from '@/hooks/useAuth';
 import memberService from '@/services/memberService';
-import { INDIAN_STATES, isEmail, isIfsc, isMobile, isPincode, validate } from '@/utils/validation';
+import { INDIAN_STATES, isEmail, isMobile, isPincode, validate } from '@/utils/validation';
 
 const RULES = {
   name: (v) => (v.trim().length < 3 ? 'Enter your full name' : ''),
   email: (v) => (!isEmail(v) ? 'Enter a valid email' : ''),
   mobile: (v) => (!isMobile(v) ? 'Enter a valid mobile number' : ''),
   pincode: (v) => (v && !isPincode(v) ? 'Enter a valid PIN code' : ''),
-  ifsc: (v) => (v && !isIfsc(v) ? 'Enter a valid IFSC code' : ''),
 };
 
 const toForm = (m) => ({
@@ -73,13 +72,14 @@ function ProfileForm({ member }) {
     setErrors(found);
     if (Object.keys(found).length) return;
 
-    const { accountName, accountNumber, ifsc, bankName, branch, nomineeName, nomineeRelation, ...personal } =
+    // Bank fields are display-only here: payouts go to that account, so only the admin may change it
+    const { name, email, mobile, dob, gender, address, city, state, pincode, nomineeName, nomineeRelation } =
       form;
+    const personal = { name, email, mobile, dob, gender, address, city, state, pincode };
     const saved = await run(
       () =>
         memberService.updateProfile(user.id, {
           ...personal,
-          bank: { accountName, accountNumber, ifsc: ifsc.toUpperCase(), bankName, branch },
           nominee: { name: nomineeName, relation: nomineeRelation },
         }),
       'Profile updated successfully',
@@ -153,21 +153,15 @@ function ProfileForm({ member }) {
         </FormSection>
 
         <FormSection title="Bank details (for incentive payout)">
+          <p className="cell-sub">
+            Bank details are managed by the administrator. Raise a support ticket to add or change them.
+          </p>
           <FormGrid columns={3}>
-            <TextField
-              label="Account holder name"
-              value={form.accountName}
-              onChange={update('accountName')}
-            />
-            <TextField
-              label="Account number"
-              inputMode="numeric"
-              value={form.accountNumber}
-              onChange={update('accountNumber')}
-            />
-            <TextField label="IFSC code" value={form.ifsc} onChange={update('ifsc')} error={errors.ifsc} />
-            <TextField label="Bank name" value={form.bankName} onChange={update('bankName')} />
-            <TextField label="Branch" value={form.branch} onChange={update('branch')} />
+            <TextField label="Account holder name" value={form.accountName || '—'} readOnly />
+            <TextField label="Account number" value={form.accountNumber || '—'} readOnly />
+            <TextField label="IFSC code" value={form.ifsc || '—'} readOnly />
+            <TextField label="Bank name" value={form.bankName || '—'} readOnly />
+            <TextField label="Branch" value={form.branch || '—'} readOnly />
           </FormGrid>
         </FormSection>
 

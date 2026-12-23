@@ -1,4 +1,6 @@
+import { PERMISSIONS as P } from '@/config/permissions';
 import { db } from '@/mocks/db';
+import { authorize } from '@/services/authz';
 import { ApiError, mockRequest } from '@/services/mock';
 import { getMember, walletBalance } from '@/services/memberService';
 
@@ -23,13 +25,17 @@ const shopService = {
     }),
 
   getOrders: (memberId) =>
-    mockRequest(() =>
-      db.orders.filter((o) => o.memberId === memberId).sort((a, b) => new Date(b.date) - new Date(a.date)),
-    ),
+    mockRequest(() => {
+      authorize(P.SHOP_ORDER, { memberId });
+      return db.orders
+        .filter((o) => o.memberId === memberId)
+        .sort((a, b) => new Date(b.date) - new Date(a.date));
+    }),
 
   // items: [{ productId, qty }]
   placeOrder: (memberId, { items, paymentMode, address }) =>
     mockRequest(() => {
+      authorize(P.SHOP_ORDER, { memberId });
       if (!items.length) throw new ApiError('Your cart is empty', 422);
       const member = getMember(memberId);
       const lines = items.map(({ productId, qty }) => {

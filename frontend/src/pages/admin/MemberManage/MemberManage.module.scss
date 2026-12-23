@@ -1,0 +1,42 @@
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: space(5);
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: space(4);
+
+  dt {
+    font-size: fs('xs');
+    color: var(--color-text-label);
+  }
+
+  dd {
+    font-weight: $font-weight-bold;
+    overflow-wrap: anywhere;
+  }
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: space(4);
+}
+
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: space(2);
+  align-items: center;
+  font-size: fs('sm');
+  color: var(--color-text-label);
+}
+
+.hint {
+  padding-left: space(6);
+  font-size: fs('xs');
+  color: var(--color-text-label);
+}

@@ -77,8 +77,8 @@ export default function Withdraw() {
             </div>
             {!hasBank && (
               <p className={styles.notice}>
-                Add your bank details before requesting a withdrawal.{' '}
-                <Link to={ROUTES.MEMBER_EDIT_PROFILE}>Add now →</Link>
+                Your bank details have not been added yet. Bank accounts are set up by the administrator.{' '}
+                <Link to={ROUTES.MEMBER_SUPPORT}>Contact support →</Link>
               </p>
             )}
             <TextField
@@ -117,7 +117,7 @@ export default function Withdraw() {
           </form>
         </Card>
 
-        <Card title="Payout account" actions={<Link to={ROUTES.MEMBER_EDIT_PROFILE}>Edit</Link>}>
+        <Card title="Payout account" actions={<Link to={ROUTES.MEMBER_SUPPORT}>Request change</Link>}>
           {hasBank ? (
             <dl className={styles.summary}>
               <div>

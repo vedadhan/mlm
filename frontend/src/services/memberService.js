@@ -1,6 +1,14 @@
+import { can, PERMISSIONS } from '@/config/permissions';
 import { INCENTIVE_TYPES, rankByLevel } from '@/mocks/company';
 import { DEMO_MEMBER_ID, db } from '@/mocks/db';
+import { authorize } from '@/services/authz';
 import { ApiError, mockRequest } from '@/services/mock';
+
+const P = PERMISSIONS;
+
+// Fields a member may change on their own profile. Bank details, sponsor and placement are managed by
+// the admin (payouts go to the bank account, so members cannot redirect them).
+const SELF_EDITABLE = ['name', 'email', 'mobile', 'dob', 'gender', 'address', 'city', 'state', 'pincode'];
 
 export const getMember = (id) => {
   const member = db.members.get(id);
@@ -54,36 +62,48 @@ function monthlySeries(incomes, months = 6) {
 }
 
 const memberService = {
-  getProfile: (id) => mockRequest(() => getMember(id)),
+  getProfile: (id) =>
+    mockRequest(() => {
+      authorize(P.PROFILE_VIEW, { memberId: id });
+      return getMember(id);
+    }),
 
   updateProfile: (id, changes) =>
     mockRequest(() => {
+      authorize(P.PROFILE_EDIT, { memberId: id });
+      if (changes.bank) throw new ApiError('Bank details can only be changed by the administrator', 403);
       const member = getMember(id);
-      const { bank, nominee, ...rest } = changes;
-      Object.assign(member, rest);
-      if (bank) member.bank = { ...member.bank, ...bank };
-      if (nominee) member.nominee = { ...member.nominee, ...nominee };
+      SELF_EDITABLE.forEach((field) => {
+        if (changes[field] !== undefined) member[field] = changes[field];
+      });
+      if (changes.nominee) member.nominee = { ...member.nominee, ...changes.nominee };
       return member;
     }),
 
   uploadKyc: (id, documentId, fileName) =>
     mockRequest(() => {
+      authorize(P.KYC_UPLOAD, { memberId: id });
       const member = getMember(id);
       member.kyc[documentId] = { status: 'pending', fileName, updatedAt: new Date().toISOString() };
+      member.kycStatus = 'pending';
       return member.kyc;
     }),
 
   getDashboard: (id) =>
     mockRequest(() => {
+      const principal = authorize(P.PROFILE_VIEW, { memberId: id });
+      // Members whose payout view is blocked get the dashboard without any income figures
+      const canViewIncome = can(principal, P.INCOME_VIEW);
       const member = getMember(id);
       const team = db
         .subtreeIds(member.id)
         .slice(1)
         .map((mid) => db.members.get(mid));
-      const incomes = incomesFor(id);
+      const incomes = canViewIncome ? incomesFor(id) : [];
       const lastWeek = id === DEMO_MEMBER_ID ? db.matching[0] : null;
       return {
         member,
+        canViewIncome,
         totalEarnings: incomes.reduce((t, i) => t + i.net, 0),
         unpaidEarnings: incomes.filter((i) => i.status === 'unpaid').reduce((t, i) => t + i.net, 0),
         walletBalance: walletBalance(id),
@@ -113,7 +133,11 @@ const memberService = {
       };
     }),
 
-  getRankProgress: (id) => mockRequest(() => rankProgress(getMember(id))),
+  getRankProgress: (id) =>
+    mockRequest(() => {
+      authorize(P.RANKS_VIEW, { memberId: id });
+      return rankProgress(getMember(id));
+    }),
 };
 
 export default memberService;

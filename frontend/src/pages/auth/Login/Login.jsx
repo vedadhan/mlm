@@ -78,7 +78,8 @@ export default function Login() {
       </form>
 
       <p className={styles.alt}>
-        New to Ayuvexa? <Link to={ROUTES.REGISTER}>Create an account</Link>
+        Login details are issued by the Ayuvexa admin. New to Ayuvexa?{' '}
+        <Link to={ROUTES.REGISTER}>Request to join</Link>
       </p>
 
       <div className={styles.demo}>

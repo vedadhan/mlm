@@ -10,7 +10,7 @@ import { ROUTES } from '@/config/constants';
 import useAuth from '@/hooks/useAuth';
 import useDocumentTitle from '@/hooks/useDocumentTitle';
 import useMemberLookup from '@/hooks/useMemberLookup';
-import { KYC_DOCUMENTS } from '@/mocks/company';
+import authService from '@/services/authService';
 import { ageFrom, INDIAN_STATES, isEmail, isMobile, isPincode, validate } from '@/utils/validation';
 
 import styles from './Register.module.scss';
@@ -22,17 +22,17 @@ const RULES = {
   dob: (v) => (!v ? 'Select your date of birth' : ageFrom(v) < 18 ? 'You must be at least 18 years old' : ''),
   gender: (v) => (!v ? 'Select gender' : ''),
   position: (v) => (!v ? 'Select a placement side' : ''),
-  password: (v) => (v.length < 8 ? 'Password must be at least 8 characters' : ''),
-  confirmPassword: (v, all) => (v !== all.password ? 'Passwords do not match' : ''),
   pincode: (v) => (!isPincode(v) ? 'Enter a valid 6-digit PIN code' : ''),
   city: (v) => (!v.trim() ? 'Enter your city' : ''),
   state: (v) => (!v ? 'Select your state' : ''),
   agree: (v) => (!v ? 'Please accept the terms to continue' : ''),
 };
 
+// Public join form. It creates a join request, not a login: the admin verifies the applicant and issues
+// the Member ID and password (Admin → Join Requests). Members use it to refer someone into their downline.
 export default function Register() {
   useDocumentTitle('Join Ayuvexa');
-  const { register, isMember } = useAuth();
+  const { isMember } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [form, setForm] = useState({
@@ -43,8 +43,6 @@ export default function Register() {
     gender: '',
     sponsorId: params.get('sponsor') ?? '',
     position: params.get('position') ?? '',
-    password: '',
-    confirmPassword: '',
     pincode: '',
     city: '',
     state: '',
@@ -72,18 +70,17 @@ export default function Register() {
 
     setPending(true);
     try {
-      const result = await register(form, { signIn: !isMember });
-      // Remember who registered: the session changes after a visitor signs up
-      setCreated({ ...result, onBehalf: isMember });
+      const request = await authService.submitJoinRequest(form);
+      setCreated({ ...request, onBehalf: isMember });
     } catch (err) {
-      setErrors({ sponsorId: err.message });
+      setErrors(/sponsor/i.test(err.message) ? { sponsorId: err.message } : { email: err.message });
     } finally {
       setPending(false);
     }
   };
 
   const onBehalf = Boolean(created?.onBehalf);
-  const nextRoute = onBehalf ? ROUTES.MEMBER_GENEALOGY : ROUTES.MEMBER_DASHBOARD;
+  const nextRoute = onBehalf ? ROUTES.MEMBER_GENEALOGY : ROUTES.HOME;
   const firstName = form.name.split(' ')[0];
 
   return (
@@ -101,8 +98,11 @@ export default function Register() {
         <span className={styles.free}>
           <Gift size={16} aria-hidden="true" /> Free registration
         </span>
-        <h1>Create your Ayuvexa account</h1>
-        <p>Register as a member to get started. Complete your details below.</p>
+        <h1>Join Ayuvexa</h1>
+        <p>
+          Submit your details below. Once verified, the Ayuvexa team will create your account and share your
+          Member ID and password.
+        </p>
       </div>
 
       <form className={styles.card} onSubmit={handleSubmit} noValidate>
@@ -184,31 +184,6 @@ export default function Register() {
           </FormGrid>
         </FormSection>
 
-        <FormSection title="Login credentials">
-          <FormGrid columns={2}>
-            <TextField
-              label="Create password"
-              type="password"
-              placeholder="Minimum 8 characters"
-              value={form.password}
-              onChange={update('password')}
-              error={errors.password}
-              autoComplete="new-password"
-              required
-            />
-            <TextField
-              label="Confirm password"
-              type="password"
-              placeholder="Re-enter your password"
-              value={form.confirmPassword}
-              onChange={update('confirmPassword')}
-              error={errors.confirmPassword}
-              autoComplete="new-password"
-              required
-            />
-          </FormGrid>
-        </FormSection>
-
         <FormSection title="Address">
           <FormGrid columns={3}>
             <TextField
@@ -253,18 +228,18 @@ export default function Register() {
             {errors.agree && <p className={styles.error}>{errors.agree}</p>}
           </div>
           <Button type="submit" size="lg" loading={pending}>
-            Create account
+            Submit request
           </Button>
         </div>
       </form>
 
       <Modal
         open={Boolean(created)}
-        title="Registration successful"
+        title="Request submitted"
         onClose={() => navigate(nextRoute, { replace: true })}
         footer={
           <Button onClick={() => navigate(nextRoute, { replace: true })}>
-            {onBehalf ? 'Back to genealogy' : 'Go to dashboard'}
+            {onBehalf ? 'Back to genealogy' : 'Back to home'}
           </Button>
         }
       >
@@ -272,15 +247,15 @@ export default function Register() {
           <CircleCheck size={48} aria-hidden="true" />
           <p>
             {onBehalf
-              ? `${firstName} has been added to your team.`
-              : `Welcome to the Ayuvexa family, ${firstName}!`}
+              ? `${firstName}'s request to join your team has been sent to the admin.`
+              : `Thank you, ${firstName}! Your request has been received.`}
           </p>
           <p className={styles.memberId}>
-            Member ID: <strong>{created?.memberId}</strong>
+            Reference: <strong>{created?.id}</strong>
           </p>
           <p className={styles.note}>
-            Save this ID — it is used to sign in. Complete your KYC (
-            {KYC_DOCUMENTS.map((d) => d.name).join(', ')}) to start receiving incentives.
+            After verification, the Member ID and password will be shared on the registered mobile number and
+            email. Use them to sign in, then set your own password.
           </p>
         </div>
       </Modal>

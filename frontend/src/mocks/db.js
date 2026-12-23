@@ -1,6 +1,11 @@
 // In-memory mock database. Everything is generated from a fixed seed so the numbers stay consistent
-// across pages (team counts, BV totals, wallet balance), and mutations made through services persist
-// until the page is reloaded. Replace the services with real API calls when the backend is ready.
+// across pages (team counts, BV totals, wallet balance). Mutations made through services are saved to
+// localStorage, so members and credentials created by the admin survive a reload. Clear the
+// `mlm.mockDb` key to reset. Replace the services with real API calls when the backend is ready.
+import { STORAGE_KEYS } from '@/config/constants';
+import { NO_RESTRICTIONS } from '@/config/permissions';
+import storage from '@/utils/storage';
+
 import { ADMIN_CHARGE_RATE, MATCHING_INCOME_PER_BV, TDS_RATE } from './company';
 import { PRODUCTS } from './products';
 
@@ -121,9 +126,12 @@ const randomPerson = () => {
 export const DEMO_MEMBER_ID = 'AYU100245';
 export const DEMO_MEMBER_PASSWORD = 'demo@123';
 export const DEMO_ADMIN = Object.freeze({ username: 'admin', password: 'admin@123', name: 'Administrator' });
+export const COMPANY_ID = 'AYU100001';
+export const COMPANY_NAME = 'Ayuvexa Lifecare';
 
 const me = {
   id: DEMO_MEMBER_ID,
+  restrictions: { ...NO_RESTRICTIONS },
   name: 'Arjun Mehta',
   email: 'arjun.mehta@example.com',
   mobile: '9876500245',
@@ -187,6 +195,7 @@ function growTree(parent, depth) {
       leftId: null,
       rightId: null,
       kyc: { status: pick(['approved', 'approved', 'pending', 'not_uploaded']) },
+      restrictions: { ...NO_RESTRICTIONS },
     };
     members.set(node.id, node);
     parent[`${position}Id`] = node.id;
@@ -518,13 +527,83 @@ const otherMembers = Array.from({ length: 34 }, () => {
     rightBv: between(0, 400) * 50,
     kyc: { status: pick(['approved', 'approved', 'pending', 'pending', 'rejected', 'not_uploaded']) },
     wallet: between(0, 120) * 50,
+    parentId: null,
+    leftId: null,
+    rightId: null,
+    leftCount: 0,
+    rightCount: 0,
+    level: 0,
+    restrictions: { ...NO_RESTRICTIONS },
   };
 });
 
-const allMembersSeed = [...members.values(), ...otherMembers].map((m) => ({
-  ...m,
-  kycStatus: m.kyc?.status ?? m.kyc?.pan?.status ?? 'not_uploaded',
-}));
+// One store for everyone: the demo member's tree and the rest of the company
+otherMembers.forEach((m) => members.set(m.id, m));
+for (const m of members.values()) m.kycStatus = m.kyc?.status ?? m.kyc?.pan?.status ?? 'not_uploaded';
+
+// ---------- login credentials (issued by the admin) ----------
+// memberId → { password, mustChangePassword, issuedAt }. Seeded members other than the demo member have
+// no login yet: the admin issues one from Members → Manage. A real backend stores only password hashes.
+const credentials = new Map([
+  [DEMO_MEMBER_ID, { password: DEMO_MEMBER_PASSWORD, mustChangePassword: false, issuedAt: daysAgo(283) }],
+]);
+
+// Binary placement: walk down the chosen leg from the sponsor to the first free slot (extreme left/right),
+// then bump the left/right counts of every upline member.
+function placeInTree(member, sponsorId, side) {
+  let parent = members.get(sponsorId);
+  while (parent[`${side}Id`]) parent = members.get(parent[`${side}Id`]);
+  parent[`${side}Id`] = member.id;
+  Object.assign(member, { parentId: parent.id, position: side, level: (parent.level ?? 0) + 1 });
+
+  let child = member;
+  let upline = parent;
+  while (upline) {
+    const key = upline.leftId === child.id ? 'leftCount' : 'rightCount';
+    upline[key] = (upline[key] ?? 0) + 1;
+    child = upline;
+    upline = members.get(upline.parentId);
+  }
+}
+
+// Creates a new (inactive) member and places them in the binary tree under the sponsor.
+// Sponsors outside the tree (the company) get the member as a top-level ID.
+function addMember({ sponsorId, position, bank, nominee, ...profile }) {
+  const sponsor = members.get(sponsorId);
+  const member = {
+    id: nextId(),
+    address: '',
+    ...profile,
+    sponsorId: sponsor?.id ?? COMPANY_ID,
+    sponsorName: sponsor?.name ?? COMPANY_NAME,
+    position,
+    parentId: null,
+    leftId: null,
+    rightId: null,
+    leftCount: 0,
+    rightCount: 0,
+    leftBv: 0,
+    rightBv: 0,
+    level: 0,
+    joinedAt: new Date().toISOString(),
+    activatedAt: null,
+    status: 'inactive',
+    rankLevel: 0,
+    selfBv: 0,
+    kyc: {
+      aadhaar: { status: 'not_uploaded' },
+      pan: { status: 'not_uploaded' },
+      bank: { status: 'not_uploaded' },
+    },
+    kycStatus: 'not_uploaded',
+    bank: { ...bank },
+    nominee: { ...nominee },
+    restrictions: { ...NO_RESTRICTIONS },
+  };
+  members.set(member.id, member);
+  if (sponsor) placeInTree(member, sponsor.id, position);
+  return member;
+}
 
 const adminWithdrawals = [
   ...withdrawals,
@@ -604,19 +683,112 @@ const adminTickets = [
   })),
 ];
 
+// ---------- join requests (public sign-ups waiting for the admin to issue credentials) ----------
+const joinRequests = [
+  { days: 0, sponsorId: DEMO_MEMBER_ID, position: 'right' },
+  { days: 1, sponsorId: DEMO_MEMBER_ID, position: 'left' },
+  { days: 3, sponsorId: '', position: 'left' },
+].map((r, index) => {
+  const person = randomPerson();
+  return {
+    id: `JR${5001 + index}`,
+    ...person,
+    dob: `199${index}-0${index + 3}-1${index}`,
+    gender: index === 1 ? 'Female' : 'Male',
+    pincode: `22600${index + 1}`,
+    sponsorId: r.sponsorId || COMPANY_ID,
+    sponsorName: members.get(r.sponsorId)?.name ?? COMPANY_NAME,
+    position: r.position,
+    requestedAt: daysAgo(r.days),
+    status: 'pending',
+    memberId: null,
+    remark: null,
+  };
+});
+
+const products = PRODUCTS.map((p) => ({ ...p }));
+matching.reverse();
+
+// ---------- persistence ----------
+// Member-side lists hold the same objects as the admin lists (an approval shows up on both sides), so the
+// snapshot stores them as IDs and re-links them on load. Arrays and maps are refilled in place because the
+// ledger builder and the store below hold references to them.
+const SNAPSHOT_VERSION = 1;
+const refill = (target, items) => target.splice(0, target.length, ...items);
+const ids = (list) => list.map((item) => item.id);
+const relink = (saved, source) => saved.map((id) => source.find((item) => item.id === id)).filter(Boolean);
+
+function snapshot() {
+  return {
+    version: SNAPSHOT_VERSION,
+    idSeq,
+    members: [...members.values()],
+    credentials: [...credentials.entries()],
+    joinRequests,
+    incomes,
+    matching,
+    products,
+    transfers,
+    admin: {
+      withdrawals: adminWithdrawals,
+      fundRequests: adminFundRequests,
+      orders: adminOrders,
+      tickets: adminTickets,
+    },
+    mine: {
+      withdrawals: ids(withdrawals),
+      fundRequests: ids(fundRequests),
+      orders: ids(orders),
+      tickets: ids(tickets),
+    },
+  };
+}
+
+function hydrate(saved) {
+  if (saved?.version !== SNAPSHOT_VERSION) return;
+  idSeq = saved.idSeq;
+  members.clear();
+  saved.members.forEach((m) => members.set(m.id, m));
+  credentials.clear();
+  saved.credentials.forEach(([id, value]) => credentials.set(id, value));
+  refill(joinRequests, saved.joinRequests);
+  refill(incomes, saved.incomes);
+  refill(matching, saved.matching);
+  refill(products, saved.products);
+  refill(transfers, saved.transfers);
+  refill(adminWithdrawals, saved.admin.withdrawals);
+  refill(adminFundRequests, saved.admin.fundRequests);
+  refill(adminOrders, saved.admin.orders);
+  refill(adminTickets, saved.admin.tickets);
+  refill(withdrawals, relink(saved.mine.withdrawals, adminWithdrawals));
+  refill(fundRequests, relink(saved.mine.fundRequests, adminFundRequests));
+  refill(orders, relink(saved.mine.orders, adminOrders));
+  refill(tickets, relink(saved.mine.tickets, adminTickets));
+}
+
+try {
+  hydrate(storage.get(STORAGE_KEYS.MOCK_DB));
+} catch {
+  // Corrupt or outdated snapshot: fall back to the generated seed
+}
+
 // Single mutable store used by the mock services
 export const db = {
-  me: members.get(me.id),
   members,
-  allMembers: allMembersSeed,
+  // Everyone in the company, newest data included (same objects as `members`)
+  get allMembers() {
+    return [...members.values()];
+  },
+  credentials,
+  joinRequests,
   incomes,
-  matching: matching.reverse(),
+  matching,
   orders,
   withdrawals,
   fundRequests,
   transfers,
   tickets,
-  products: PRODUCTS.map((p) => ({ ...p })),
+  products,
   admin: {
     withdrawals: adminWithdrawals,
     fundRequests: adminFundRequests,
@@ -627,6 +799,10 @@ export const db = {
   rebuildLedger() {
     this.ledger = buildLedger();
   },
+  persist() {
+    storage.set(STORAGE_KEYS.MOCK_DB, snapshot());
+  },
+  addMember,
   subtreeIds,
   nextId,
   daysAgo,

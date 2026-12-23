@@ -22,6 +22,7 @@ export default function AdminDashboard() {
 
   const { members, sales, payouts, pending } = data;
   const queue = [
+    { label: 'Join requests', count: pending.joinRequests, to: ROUTES.ADMIN_JOIN_REQUESTS },
     { label: 'KYC verifications', count: pending.kyc, to: ROUTES.ADMIN_KYC },
     { label: 'Withdrawal requests', count: pending.withdrawals, to: ROUTES.ADMIN_WITHDRAWALS },
     { label: 'Fund requests', count: pending.fundRequests, to: ROUTES.ADMIN_FUND_REQUESTS },

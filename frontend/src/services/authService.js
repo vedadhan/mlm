@@ -1,43 +1,57 @@
 import { ROLES } from '@/config/constants';
-import { DEMO_ADMIN, DEMO_MEMBER_ID, DEMO_MEMBER_PASSWORD, db } from '@/mocks/db';
+import { PERMISSIONS } from '@/config/permissions';
+import { COMPANY_ID, COMPANY_NAME, DEMO_ADMIN, db } from '@/mocks/db';
+import {
+  ADMIN_TOKEN,
+  authorize,
+  currentPrincipal,
+  LOGIN_BLOCKED_MESSAGE,
+  memberToken,
+} from '@/services/authz';
 import { ApiError, mockRequest } from '@/services/mock';
+import { generatePassword, passwordError } from '@/utils/password';
+
+const ADMIN_SESSION = {
+  role: ROLES.ADMIN,
+  token: ADMIN_TOKEN,
+  user: { id: 'ADMIN', name: DEMO_ADMIN.name, email: 'admin@ayuvexa.com' },
+};
 
 const toSession = (member) => ({
   role: ROLES.MEMBER,
-  token: `mock-token-${member.id}`,
+  token: memberToken(member.id),
   user: { id: member.id, name: member.name, email: member.email },
+  restrictions: { ...member.restrictions },
+  mustChangePassword: Boolean(db.credentials.get(member.id)?.mustChangePassword),
 });
 
-// Binary placement: walk down the chosen leg from the sponsor to the first free slot (extreme left/right),
-// then bump the left/right counts of every upline member.
-function placeInTree(member, sponsorId, side) {
-  let parent = db.members.get(sponsorId);
-  while (parent[`${side}Id`]) parent = db.members.get(parent[`${side}Id`]);
-  parent[`${side}Id`] = member.id;
-  Object.assign(member, { parentId: parent.id, position: side, leftId: null, rightId: null });
+const findMember = (userId) => {
+  const value = userId.trim();
+  return (
+    db.members.get(value.toUpperCase()) ??
+    db.allMembers.find((m) => m.email && m.email === value.toLowerCase())
+  );
+};
 
-  let child = member;
-  let upline = parent;
-  while (upline) {
-    const key = upline.leftId === child.id ? 'leftCount' : 'rightCount';
-    upline[key] = (upline[key] ?? 0) + 1;
-    child = upline;
-    upline = db.members.get(upline.parentId);
-  }
+// Sets (or replaces) a member's login. Returns the plain password once so the admin can hand it over;
+// it is never readable again afterwards.
+export function issueCredentials(memberId, { password, mustChangePassword = true } = {}) {
+  const value = password || generatePassword();
+  const invalid = passwordError(value);
+  if (invalid) throw new ApiError(invalid, 422);
+  db.credentials.set(memberId, { password: value, mustChangePassword, issuedAt: new Date().toISOString() });
+  return { memberId, password: value, mustChangePassword };
 }
-
-// Newly registered members get a password of their own; the demo member uses DEMO_MEMBER_PASSWORD
-const passwords = new Map([[DEMO_MEMBER_ID, DEMO_MEMBER_PASSWORD]]);
 
 const authService = {
   login: ({ userId, password }) =>
     mockRequest(() => {
-      const id = userId.trim().toUpperCase();
-      const member =
-        db.members.get(id) ?? [...db.members.values()].find((m) => m.email === userId.trim().toLowerCase());
-      if (!member || passwords.get(member.id) !== password) {
+      const member = findMember(userId);
+      const login = member && db.credentials.get(member.id);
+      if (!login || login.password !== password) {
         throw new ApiError('Invalid Member ID or password', 401);
       }
+      if (member.restrictions?.login) throw new ApiError(LOGIN_BLOCKED_MESSAGE, 403);
       return toSession(member);
     }),
 
@@ -46,71 +60,86 @@ const authService = {
       if (username.trim() !== DEMO_ADMIN.username || password !== DEMO_ADMIN.password) {
         throw new ApiError('Invalid admin credentials', 401);
       }
-      return {
-        role: ROLES.ADMIN,
-        token: 'mock-admin-token',
-        user: { id: 'ADMIN', name: DEMO_ADMIN.name, email: 'admin@ayuvexa.com' },
-      };
+      return ADMIN_SESSION;
     }),
 
-  register: (form) =>
+  // Re-reads the signed-in user, so restrictions or a password reset by the admin apply without a re-login
+  getSession: () =>
+    mockRequest(() => {
+      const principal = currentPrincipal();
+      return principal.role === ROLES.ADMIN ? ADMIN_SESSION : toSession(db.members.get(principal.id));
+    }),
+
+  // Public sign-up. Creates no login: the admin reviews the request and issues the Member ID and password.
+  submitJoinRequest: (form) =>
     mockRequest(() => {
       const sponsorId = form.sponsorId.trim().toUpperCase();
       if (sponsorId && !db.members.has(sponsorId)) {
         throw new ApiError(`Sponsor ID ${sponsorId} was not found`, 422);
       }
-      const id = db.nextId();
-      const member = {
-        id,
+      const email = form.email.trim().toLowerCase();
+      const taken = [...db.allMembers, ...db.joinRequests.filter((r) => r.status === 'pending')].some(
+        (m) => m.email === email || m.mobile === form.mobile,
+      );
+      if (taken) {
+        throw new ApiError('This email or mobile number is already registered or awaiting approval', 422);
+      }
+      const request = {
+        id: `JR${5001 + db.joinRequests.length}`,
         name: form.name.trim(),
-        email: form.email.trim().toLowerCase(),
+        email,
         mobile: form.mobile,
         dob: form.dob,
         gender: form.gender,
-        city: form.city,
+        city: form.city.trim(),
         state: form.state,
         pincode: form.pincode,
-        address: '',
-        sponsorId: sponsorId || 'AYU100001',
-        sponsorName: db.members.get(sponsorId)?.name ?? 'Ayuvexa Lifecare',
+        sponsorId: sponsorId || COMPANY_ID,
+        sponsorName: db.members.get(sponsorId)?.name ?? COMPANY_NAME,
         position: form.position,
-        joinedAt: new Date().toISOString(),
-        status: 'inactive',
-        rankLevel: 0,
-        selfBv: 0,
-        leftBv: 0,
-        rightBv: 0,
-        leftCount: 0,
-        rightCount: 0,
-        level: 0,
-        kyc: {
-          aadhaar: { status: 'not_uploaded' },
-          pan: { status: 'not_uploaded' },
-          bank: { status: 'not_uploaded' },
-        },
-        bank: {},
-        nominee: {},
+        requestedAt: new Date().toISOString(),
+        status: 'pending',
+        memberId: null,
+        remark: null,
       };
-      db.members.set(id, member);
-      if (db.members.has(sponsorId)) placeInTree(member, sponsorId, form.position);
-      db.allMembers.unshift({ ...member, kycStatus: 'not_uploaded' });
-      passwords.set(id, form.password);
-      return { ...toSession(member), memberId: id };
+      db.joinRequests.unshift(request);
+      return request;
     }),
 
+  // Passwords are managed by the admin, so a reset request becomes a support ticket in the admin panel
   forgotPassword: ({ userId }) =>
     mockRequest(() => {
       if (!userId.trim()) throw new ApiError('Please enter your Member ID or email', 422);
+      const member = findMember(userId);
+      if (member && db.credentials.has(member.id)) {
+        const ticket = {
+          id: `TKT${1200 + db.admin.tickets.length}`,
+          memberId: member.id,
+          memberName: member.name,
+          kind: 'complaint',
+          subject: 'Password reset request',
+          message: 'Requested from the Forgot Password page. Please issue a new password.',
+          createdAt: new Date().toISOString(),
+          status: 'open',
+          reply: null,
+        };
+        db.tickets.push(ticket);
+        db.admin.tickets.push(ticket);
+      }
       return {
-        message: 'If the account exists, password reset instructions have been sent to the registered email.',
+        message:
+          'If the account exists, your request has been sent to the administrator, who will share a new password on your registered mobile or email.',
       };
     }),
 
   changePassword: ({ memberId, currentPassword, newPassword }) =>
     mockRequest(() => {
-      if (passwords.get(memberId) !== currentPassword)
-        throw new ApiError('Current password is incorrect', 422);
-      passwords.set(memberId, newPassword);
+      authorize(PERMISSIONS.PASSWORD_CHANGE, { memberId });
+      const login = db.credentials.get(memberId);
+      if (login?.password !== currentPassword) throw new ApiError('Current password is incorrect', 422);
+      const invalid = passwordError(newPassword);
+      if (invalid) throw new ApiError(invalid, 422);
+      issueCredentials(memberId, { password: newPassword, mustChangePassword: false });
       return { message: 'Password updated successfully' };
     }),
 };

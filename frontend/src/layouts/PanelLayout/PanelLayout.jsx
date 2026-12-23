@@ -1,15 +1,19 @@
-import { ChevronDown, LogOut, Menu, ShoppingCart, X } from 'lucide-react';
+import { ChevronDown, LogOut, Menu, ShieldAlert, ShoppingCart, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useMatches, useNavigate } from 'react-router';
 
 import Avatar from '@/components/common/Avatar/Avatar';
+import Card from '@/components/common/Card/Card';
+import EmptyState from '@/components/common/EmptyState/EmptyState';
 import Logo from '@/components/common/Logo/Logo';
 import { ROUTES } from '@/config/constants';
+import { PERMISSIONS } from '@/config/permissions';
 import useAuth from '@/hooks/useAuth';
 import useCart from '@/hooks/useCart';
 import useDocumentTitle from '@/hooks/useDocumentTitle';
 import useLockBodyScroll from '@/hooks/useLockBodyScroll';
 import useOpenUntilNavigate from '@/hooks/useOpenUntilNavigate';
+import { filterNav } from '@/layouts/navigation';
 import cx from '@/utils/cx';
 
 import styles from './PanelLayout.module.scss';
@@ -54,9 +58,22 @@ function NavGroup({ item, pathname }) {
   );
 }
 
+function AccessDenied({ homeRoute }) {
+  return (
+    <Card>
+      <EmptyState
+        icon={ShieldAlert}
+        title="Access restricted"
+        text="You don't have permission to open this page. If you think this is a mistake, contact the administrator."
+        action={<Link to={homeRoute}>Back to dashboard</Link>}
+      />
+    </Card>
+  );
+}
+
 // Shared shell for the member and admin panels: collapsible sidebar + top bar + breadcrumb.
 export default function PanelLayout({ nav, homeRoute, roleLabel, showCart = false }) {
-  const { user, logout } = useAuth();
+  const { user, logout, can, mustChangePassword } = useAuth();
   const cart = useCart();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -67,6 +84,12 @@ export default function PanelLayout({ nav, homeRoute, roleLabel, showCart = fals
 
   const title = [...matches].reverse().find((m) => m.handle?.title)?.handle.title ?? 'Dashboard';
   useDocumentTitle(title);
+
+  // RBAC: the sidebar shows only permitted items, and a route whose handle names a permission the user
+  // lacks renders "Access restricted" (the API refuses the data too). While a temporary password is
+  // pending, the menu is reduced to Change Password.
+  const visibleNav = mustChangePassword ? [] : filterNav(nav, can);
+  const allowed = matches.every((m) => !m.handle?.permission || can(m.handle.permission));
 
   const handleLogout = () => {
     logout();
@@ -95,7 +118,7 @@ export default function PanelLayout({ nav, homeRoute, roleLabel, showCart = fals
         </div>
         <nav className={styles.nav}>
           <ul>
-            {nav.map((item) =>
+            {visibleNav.map((item) =>
               item.children ? (
                 <NavGroup key={item.label} item={item} pathname={pathname} />
               ) : (
@@ -136,7 +159,7 @@ export default function PanelLayout({ nav, homeRoute, roleLabel, showCart = fals
           <h1 className={styles.pageTitle}>{title}</h1>
 
           <div className={styles.topActions}>
-            {showCart && (
+            {showCart && can(PERMISSIONS.SHOP_ORDER) && !mustChangePassword && (
               <Link to={ROUTES.MEMBER_CART} className={styles.cart} aria-label={`Cart, ${cart.count} items`}>
                 <ShoppingCart size={20} />
                 {cart.count > 0 && <span className={styles.cartCount}>{cart.count}</span>}
@@ -160,11 +183,11 @@ export default function PanelLayout({ nav, homeRoute, roleLabel, showCart = fals
               </button>
               {menuOpen && (
                 <div className={styles.dropdown}>
-                  {showCart && (
-                    <>
-                      <Link to={ROUTES.MEMBER_PROFILE}>My Profile</Link>
-                      <Link to={ROUTES.MEMBER_CHANGE_PASSWORD}>Change Password</Link>
-                    </>
+                  {showCart && can(PERMISSIONS.PROFILE_VIEW) && !mustChangePassword && (
+                    <Link to={ROUTES.MEMBER_PROFILE}>My Profile</Link>
+                  )}
+                  {showCart && can(PERMISSIONS.PASSWORD_CHANGE) && (
+                    <Link to={ROUTES.MEMBER_CHANGE_PASSWORD}>Change Password</Link>
                   )}
                   <Link to={ROUTES.HOME}>Visit Website</Link>
                   <button type="button" onClick={handleLogout}>
@@ -183,7 +206,7 @@ export default function PanelLayout({ nav, homeRoute, roleLabel, showCart = fals
         </div>
 
         <main id="panel-content" className={styles.content}>
-          <Outlet />
+          {allowed ? <Outlet /> : <AccessDenied homeRoute={homeRoute} />}
         </main>
 
         <footer className={styles.footer}>

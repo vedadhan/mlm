@@ -29,7 +29,7 @@ export default function Dashboard() {
 
   if (loading) return <Loader />;
 
-  const { member, team, bv, rank } = data;
+  const { member, team, bv, rank, canViewIncome } = data;
   const firstName = member.name.split(' ')[0];
 
   return (
@@ -64,13 +64,15 @@ export default function Dashboard() {
       )}
 
       <div className="grid-stats">
-        <StatCard
-          label="Total earnings"
-          value={formatCurrency(data.totalEarnings)}
-          hint={`${formatCurrency(data.unpaidEarnings)} unpaid this week`}
-          icon={IndianRupee}
-          to={ROUTES.MEMBER_INCOME_REPORT}
-        />
+        {canViewIncome && (
+          <StatCard
+            label="Total earnings"
+            value={formatCurrency(data.totalEarnings)}
+            hint={`${formatCurrency(data.unpaidEarnings)} unpaid this week`}
+            icon={IndianRupee}
+            to={ROUTES.MEMBER_INCOME_REPORT}
+          />
+        )}
         <StatCard
           label="Wallet balance"
           value={formatCurrency(data.walletBalance)}
@@ -97,9 +99,18 @@ export default function Dashboard() {
       </div>
 
       <div className="grid-main-side">
-        <Card title="Income overview" subtitle="Net income credited per month (last 6 months)">
-          <BarChart data={data.incomeSeries} format={formatCurrency} title="Monthly net income" />
-        </Card>
+        {canViewIncome ? (
+          <Card title="Income overview" subtitle="Net income credited per month (last 6 months)">
+            <BarChart data={data.incomeSeries} format={formatCurrency} title="Monthly net income" />
+          </Card>
+        ) : (
+          <Card title="Income overview">
+            <EmptyState
+              title="Payout view disabled"
+              text="Income details for your account have been hidden by the administrator. Contact support for help."
+            />
+          </Card>
+        )}
 
         <Card title="Team overview" actions={<Link to={ROUTES.MEMBER_GENEALOGY}>View tree</Link>}>
           <div className={styles.teamTotal}>
@@ -170,20 +181,25 @@ export default function Dashboard() {
           )}
         </Card>
 
-        <Card title="Income by type" actions={<Link to={ROUTES.MEMBER_INCOME_REPORT}>Report</Link>}>
-          <ul className={styles.incomeTypes}>
-            {data.incomeByType.map((type) => (
-              <li key={type.id}>
-                <span>{type.name}</span>
-                <strong className="num">{formatCurrency(type.total)}</strong>
-              </li>
-            ))}
-          </ul>
-        </Card>
+        {canViewIncome && (
+          <Card title="Income by type" actions={<Link to={ROUTES.MEMBER_INCOME_REPORT}>Report</Link>}>
+            <ul className={styles.incomeTypes}>
+              {data.incomeByType.map((type) => (
+                <li key={type.id}>
+                  <span>{type.name}</span>
+                  <strong className="num">{formatCurrency(type.total)}</strong>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
       </div>
 
       <div className="grid-2">
-        <Card title="Recent activity" actions={<Link to={ROUTES.MEMBER_INCOME_REPORT}>View all</Link>}>
+        <Card
+          title="Recent activity"
+          actions={canViewIncome && <Link to={ROUTES.MEMBER_INCOME_REPORT}>View all</Link>}
+        >
           {data.recentIncomes.length ? (
             <ul className={styles.activity}>
               {data.recentIncomes.map((income) => (

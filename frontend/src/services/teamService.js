@@ -1,5 +1,8 @@
+import { PERMISSIONS as P } from '@/config/permissions';
+import { ROLES } from '@/config/constants';
 import { db } from '@/mocks/db';
-import { mockRequest } from '@/services/mock';
+import { authorize } from '@/services/authz';
+import { ApiError, mockRequest } from '@/services/mock';
 import { getMember } from '@/services/memberService';
 
 const summary = (member) => ({
@@ -54,17 +57,31 @@ function downline(rootId, side) {
 
 const teamService = {
   // Binary tree rooted at `rootId`, `depth` levels deep (the UI lets members drill down further)
-  getTree: (rootId, depth = 3) => mockRequest(() => buildTree(rootId, depth)),
+  getTree: (rootId, depth = 3) =>
+    mockRequest(() => {
+      const principal = authorize(P.TEAM_VIEW);
+      // Members can browse their own downline only; the admin can open anyone's tree
+      if (principal.role === ROLES.MEMBER && !db.subtreeIds(principal.id).includes(rootId)) {
+        throw new ApiError('This member is not in your downline', 403);
+      }
+      return buildTree(rootId, depth);
+    }),
 
-  getDownline: (memberId, side = 'all') => mockRequest(() => downline(memberId, side)),
+  getDownline: (memberId, side = 'all') =>
+    mockRequest(() => {
+      authorize(P.TEAM_VIEW, { memberId });
+      return downline(memberId, side);
+    }),
 
   getDirect: (memberId) =>
-    mockRequest(() =>
-      [...db.members.values()].filter((m) => m.sponsorId === memberId).map((m) => summary(m)),
-    ),
+    mockRequest(() => {
+      authorize(P.TEAM_VIEW, { memberId });
+      return [...db.members.values()].filter((m) => m.sponsorId === memberId).map((m) => summary(m));
+    }),
 
   getLevelWise: (memberId) =>
     mockRequest(() => {
+      authorize(P.TEAM_VIEW, { memberId });
       const all = downline(memberId, 'all');
       const levels = new Map();
       all.forEach((m) => {
@@ -83,8 +100,12 @@ const teamService = {
       return [...levels.values()].sort((a, b) => a.level - b.level);
     }),
 
-  // Used by wallet transfer to confirm the receiver before sending money
-  lookupMember: (memberId) => mockRequest(() => summary(getMember(memberId.trim().toUpperCase()))),
+  // Public: confirms a sponsor (join form) or transfer receiver by name. Returns nothing personal.
+  lookupMember: (memberId) =>
+    mockRequest(() => {
+      const member = getMember(memberId.trim().toUpperCase());
+      return { id: member.id, name: member.name };
+    }),
 };
 
 export default teamService;

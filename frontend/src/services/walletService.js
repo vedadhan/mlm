@@ -1,5 +1,7 @@
+import { PERMISSIONS as P } from '@/config/permissions';
 import { ADMIN_CHARGE_RATE, MIN_WITHDRAWAL } from '@/mocks/company';
 import { DEMO_MEMBER_ID, db } from '@/mocks/db';
+import { authorize } from '@/services/authz';
 import { ApiError, mockRequest } from '@/services/mock';
 import { getMember, ledgerFor, walletBalance } from '@/services/memberService';
 
@@ -15,6 +17,7 @@ function assertFunds(memberId, amount) {
 const walletService = {
   getSummary: (memberId) =>
     mockRequest(() => {
+      authorize(P.WALLET_VIEW, { memberId });
       const ledger = ledgerFor(memberId);
       return {
         balance: walletBalance(memberId),
@@ -26,12 +29,21 @@ const walletService = {
       };
     }),
 
-  getLedger: (memberId) => mockRequest(() => ledgerFor(memberId)),
+  getLedger: (memberId) =>
+    mockRequest(() => {
+      authorize(P.WALLET_VIEW, { memberId });
+      return ledgerFor(memberId);
+    }),
 
-  getFundRequests: (memberId) => mockRequest(() => newest(own(db.fundRequests, memberId), 'requestedAt')),
+  getFundRequests: (memberId) =>
+    mockRequest(() => {
+      authorize(P.WALLET_VIEW, { memberId });
+      return newest(own(db.fundRequests, memberId), 'requestedAt');
+    }),
 
   requestFund: (memberId, { amount, mode, utr }) =>
     mockRequest(() => {
+      authorize(P.WALLET_FUND_REQUEST, { memberId });
       const member = getMember(memberId);
       const request = {
         id: `FR${2400 + db.admin.fundRequests.length}`,
@@ -50,15 +62,17 @@ const walletService = {
     }),
 
   getTransfers: (memberId) =>
-    mockRequest(() =>
-      newest(
+    mockRequest(() => {
+      authorize(P.WALLET_VIEW, { memberId });
+      return newest(
         db.transfers.filter((t) => t.fromId === memberId),
         'date',
-      ),
-    ),
+      );
+    }),
 
   transfer: (memberId, { toId, amount, remark }) =>
     mockRequest(() => {
+      authorize(P.WALLET_TRANSFER, { memberId });
       const receiver = getMember(toId.trim().toUpperCase());
       if (receiver.id === memberId) throw new ApiError('You cannot transfer to your own ID', 422);
       assertFunds(memberId, Number(amount));
@@ -76,10 +90,15 @@ const walletService = {
       return transfer;
     }),
 
-  getWithdrawals: (memberId) => mockRequest(() => newest(own(db.withdrawals, memberId), 'requestedAt')),
+  getWithdrawals: (memberId) =>
+    mockRequest(() => {
+      authorize(P.WALLET_VIEW, { memberId });
+      return newest(own(db.withdrawals, memberId), 'requestedAt');
+    }),
 
   withdraw: (memberId, { amount }) =>
     mockRequest(() => {
+      authorize(P.WALLET_WITHDRAW, { memberId });
       const value = Number(amount);
       const member = getMember(memberId);
       if (value < MIN_WITHDRAWAL) throw new ApiError(`Minimum withdrawal is ₹${MIN_WITHDRAWAL}`, 422);

@@ -1,0 +1,14 @@
+.avatar {
+  @include flex-center;
+
+  flex-shrink: 0;
+  font-weight: $font-weight-bold;
+  color: var(--color-primary-dark);
+  background: var(--color-accent);
+  border-radius: $radius-full;
+}
+
+.muted {
+  color: var(--color-text-muted);
+  background: var(--color-border);
+}

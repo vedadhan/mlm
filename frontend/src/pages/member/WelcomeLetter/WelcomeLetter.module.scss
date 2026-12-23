@@ -1,0 +1,123 @@
+.toolbar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.letter {
+  display: flex;
+  flex-direction: column;
+  gap: space(4);
+  width: 100%;
+  max-width: rem(840);
+  padding: space(6);
+  margin-inline: auto;
+  line-height: 1.8;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border-top: 8px solid var(--color-primary-dark);
+  border-radius: $radius-lg;
+  box-shadow: var(--shadow-md);
+
+  @include mq-down('sm') {
+    padding: space(5) space(4);
+    line-height: 1.7;
+  }
+
+  @include mq('md') {
+    padding: space(12);
+  }
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: space(4);
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: space(5);
+  border-bottom: 2px solid var(--color-accent);
+}
+
+.company {
+  display: flex;
+  flex-direction: column;
+  font-size: fs('sm');
+  color: var(--color-text-muted);
+
+  @include mq('sm') {
+    text-align: right;
+  }
+}
+
+.title {
+  margin-top: space(4);
+  font-family: $font-family-heading;
+  font-size: fs('2xl');
+  color: var(--color-primary-dark);
+  text-align: center;
+
+  @include mq('sm') {
+    font-size: fs('3xl');
+  }
+}
+
+.date {
+  font-size: fs('sm');
+  color: var(--color-text-muted);
+  text-align: right;
+}
+
+.table {
+  width: 100%;
+  font-size: fs('sm');
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: space(2) space(3);
+    text-align: left;
+    border: 1px solid var(--color-border);
+  }
+
+  th {
+    font-weight: $font-weight-semibold;
+    color: var(--color-text-label);
+    background: var(--color-primary-soft);
+  }
+
+  td {
+    overflow-wrap: anywhere;
+  }
+
+  // Each row holds two label/value pairs; split them onto separate lines on phones
+  @include mq-down('sm') {
+    tr {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    }
+
+    th,
+    td {
+      margin: 0 0 -1px -1px;
+    }
+  }
+}
+
+.sign {
+  display: flex;
+  flex-direction: column;
+  margin-top: space(6);
+}
+
+@media print {
+  .toolbar {
+    display: none;
+  }
+
+  .letter {
+    max-width: none;
+    padding: 0;
+    border-top: 0;
+    box-shadow: none;
+  }
+}

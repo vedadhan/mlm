@@ -1,0 +1,51 @@
+@use 'abstracts' as *;
+
+body {
+  font-family: $font-family-base;
+  font-size: $font-size-base;
+  font-weight: $font-weight-regular;
+  line-height: $line-height-base;
+  color: var(--color-text);
+  background-color: var(--color-bg);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-weight: $font-weight-bold;
+  line-height: $line-height-tight;
+}
+
+h1 {
+  font-size: fs('3xl');
+
+  @include mq('md') {
+    font-size: fs('4xl');
+  }
+}
+
+h2 {
+  font-size: fs('2xl');
+}
+
+h3 {
+  font-size: fs('xl');
+}
+
+a {
+  color: var(--color-primary);
+  text-decoration: none;
+  transition: color $transition-fast;
+
+  &:hover {
+    color: var(--color-primary-hover);
+  }
+}
+
+code,
+pre {
+  font-family: $font-family-mono;
+}

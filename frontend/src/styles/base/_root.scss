@@ -1,0 +1,65 @@
+// Runtime theme tokens. Components should use these (var(--color-*)) for colors so themes can switch.
+// Palette follows the Ayuvexa Lifecare brand (deep herbal green + lime accent).
+:root {
+  color-scheme: light;
+
+  --color-primary: #438f28;
+  --color-primary-hover: #2f7420;
+  --color-primary-dark: #174d2a;
+  --color-primary-contrast: #fff;
+  --color-primary-soft: #eff5e3;
+  --color-accent: #ddf0a2;
+  --color-secondary: #5f8f87;
+  --color-success: #2e8b3d;
+  --color-success-soft: #e5f4e3;
+  --color-warning: #b58a1d;
+  --color-warning-soft: #fbf1d6;
+  --color-danger: #c2412d;
+  --color-danger-soft: #fbe5e1;
+  --color-info: #2f6f9f;
+  --color-info-soft: #e2eef7;
+  --color-bg: #f6f7ef;
+  --color-surface: #fff;
+  --color-surface-alt: #f7f9f1;
+  --color-border: #dde5d7;
+  --color-border-soft: #e9eee3;
+  --color-text: #183f25;
+  --color-text-label: #526653;
+  --color-text-muted: #788878;
+  --color-sidebar: #174d2a;
+  --color-sidebar-text: #dde9d8;
+
+  // Chart series (validated for CVD separation on light/dark surfaces)
+  --chart-1: #438f28;
+  --chart-2: #3b6fb6;
+  --chart-track: #edf2e6;
+  --gradient-brand: linear-gradient(135deg, #174d2a 0%, #438f28 100%);
+  --shadow-sm: 0 1px 2px rgb(36 74 43 / 6%);
+  --shadow-md: 0 5px 20px rgb(36 74 43 / 9%);
+  --shadow-lg: 0 12px 40px rgb(36 74 43 / 16%);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-primary: #7cc55a;
+  --color-primary-hover: #95d677;
+  --color-primary-dark: #0f2d19;
+  --color-primary-contrast: #0b1a10;
+  --color-primary-soft: #1b3322;
+  --color-bg: #0e1a12;
+  --color-surface: #142319;
+  --color-surface-alt: #18291d;
+  --color-border: #24392a;
+  --color-border-soft: #1f3125;
+  --color-text: #e4eee0;
+  --color-text-label: #b8c9b5;
+  --color-text-muted: #8fa18c;
+  --color-sidebar: #0f2d19;
+  --chart-1: #529d36;
+  --chart-2: #5a8dd4;
+  --chart-track: #1f3125;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
+  --shadow-md: 0 4px 12px rgb(0 0 0 / 50%);
+  --shadow-lg: 0 12px 40px rgb(0 0 0 / 55%);
+}

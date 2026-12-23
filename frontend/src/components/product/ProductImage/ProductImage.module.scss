@@ -1,0 +1,53 @@
+.image {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 30% 20%, rgb(255 255 255 / 70%), transparent 60%),
+    color-mix(in srgb, var(--tone) 18%, #f7f9f1);
+  border-radius: $radius-lg;
+}
+
+.sm {
+  width: rem(56);
+  height: rem(56);
+  border-radius: $radius-md;
+}
+
+.md {
+  aspect-ratio: 4 / 3;
+}
+
+.lg {
+  aspect-ratio: 1;
+}
+
+.glyph {
+  @include flex-center;
+
+  width: 52%;
+  max-width: rem(140);
+  aspect-ratio: 1;
+  color: #fff;
+  background: color-mix(in srgb, var(--tone) 85%, #174d2a);
+  border-radius: $radius-full;
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--tone) 35%, transparent);
+
+  .sm & {
+    width: 70%;
+    box-shadow: none;
+  }
+}
+
+.size {
+  position: absolute;
+  right: space(3);
+  bottom: space(3);
+  padding: rem(2) space(2);
+  font-size: fs('xs');
+  font-weight: $font-weight-semibold;
+  color: var(--color-primary-dark);
+  background: rgb(255 255 255 / 85%);
+  border-radius: $radius-full;
+}

@@ -1,0 +1,12 @@
+.select {
+  padding: space(1) space(2);
+  font-size: fs('xs');
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: $radius-sm;
+
+  &:disabled {
+    opacity: 0.5;
+  }
+}

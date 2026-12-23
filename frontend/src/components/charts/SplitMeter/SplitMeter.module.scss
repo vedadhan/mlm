@@ -1,0 +1,61 @@
+.meter {
+  display: flex;
+  flex-direction: column;
+  gap: space(3);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: space(2) space(4);
+  justify-content: space-between;
+  font-size: fs('sm');
+  color: var(--color-text-label);
+
+  span {
+    display: inline-flex;
+    gap: space(2);
+    align-items: center;
+  }
+
+  strong {
+    color: var(--color-text);
+  }
+}
+
+.swatchLeft,
+.swatchRight {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.swatchLeft {
+  background: var(--chart-1);
+}
+
+.swatchRight {
+  background: var(--chart-2);
+}
+
+.track {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+}
+
+.left,
+.right {
+  min-width: 4px;
+  height: 100%;
+}
+
+.left {
+  background: var(--chart-1);
+  border-radius: 4px 0 0 4px;
+}
+
+.right {
+  background: var(--chart-2);
+  border-radius: 0 4px 4px 0;
+}

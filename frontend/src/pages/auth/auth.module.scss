@@ -1,0 +1,93 @@
+// Shared styles for the login / forgot password / admin login forms
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: space(2);
+  margin-bottom: space(6);
+
+  @include mq('md') {
+    margin-bottom: space(8);
+  }
+}
+
+.logo {
+  margin-bottom: space(4);
+}
+
+.title {
+  font-size: fs('2xl');
+
+  @include mq('sm') {
+    font-size: fs('3xl');
+  }
+}
+
+.subtitle {
+  color: var(--color-text-muted);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: space(5);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: space(3);
+  align-items: center;
+  justify-content: space-between;
+  font-size: fs('sm');
+
+  a {
+    font-weight: $font-weight-semibold;
+  }
+}
+
+.alt {
+  margin-top: space(6);
+  font-size: fs('sm');
+  color: var(--color-text-muted);
+
+  a {
+    font-weight: $font-weight-bold;
+  }
+}
+
+.demo {
+  padding: space(4);
+  margin-top: space(8);
+  font-size: fs('sm');
+  color: var(--color-text-label);
+  background: var(--color-primary-soft);
+  border: 1px dashed var(--color-primary);
+  border-radius: $radius-md;
+
+  strong {
+    color: var(--color-text);
+  }
+
+  button {
+    margin-top: space(2);
+    font-weight: $font-weight-semibold;
+    color: var(--color-primary);
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+.terms {
+  font-size: fs('xs');
+  color: var(--color-text-muted);
+}
+
+.success {
+  padding: space(4);
+  font-size: fs('sm');
+  color: var(--color-success);
+  background: var(--color-success-soft);
+  border-radius: $radius-md;
+}

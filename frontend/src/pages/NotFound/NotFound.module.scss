@@ -1,0 +1,18 @@
+.notFound {
+  @include flex($direction: column, $align: center, $gap: space(3));
+
+  padding: space(12) space(4);
+
+  @include mq('md') {
+    padding-block: space(16);
+  }
+
+  text-align: center;
+}
+
+.code {
+  font-size: rem(72);
+  font-weight: $font-weight-bold;
+  line-height: 1;
+  color: var(--color-primary);
+}

@@ -1,0 +1,61 @@
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: space(3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.search {
+  display: flex;
+  flex: 1 1 rem(200);
+  gap: space(2);
+  align-items: center;
+  max-width: 100%;
+  padding: 0 space(3);
+  color: var(--color-text-muted);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: $radius-md;
+
+  &:focus-within {
+    border-color: var(--color-primary);
+  }
+
+  @include mq('sm') {
+    max-width: rem(300);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    padding: space(3) 0;
+    font-size: fs('sm');
+    outline: none;
+    background: transparent;
+    border: 0;
+  }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(#{rem(230)}, 100%), 1fr));
+  gap: space(5);
+}
+
+.cartBar {
+  position: sticky;
+  bottom: calc(#{space(4)} + env(safe-area-inset-bottom));
+  z-index: z('dropdown');
+  display: flex;
+  flex-wrap: wrap;
+  gap: space(3);
+  align-items: center;
+  justify-content: space-between;
+  padding: space(3) space(3) space(3) space(5);
+  font-size: fs('sm');
+  color: #fff;
+  background: var(--color-primary-dark);
+  border-radius: $radius-lg;
+  box-shadow: var(--shadow-lg);
+}

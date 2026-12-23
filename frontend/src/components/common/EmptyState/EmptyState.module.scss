@@ -1,0 +1,28 @@
+.empty {
+  @include flex($direction: column, $align: center, $gap: space(2));
+
+  padding: space(10) space(4);
+  text-align: center;
+}
+
+.icon {
+  @include flex-center;
+
+  width: rem(56);
+  height: rem(56);
+  margin-bottom: space(2);
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
+  border-radius: $radius-full;
+}
+
+.title {
+  font-weight: $font-weight-semibold;
+  color: var(--color-text);
+}
+
+.text {
+  max-width: rem(380);
+  font-size: fs('sm');
+  color: var(--color-text-muted);
+}

@@ -1,0 +1,11 @@
+.product {
+  display: flex;
+  gap: space(3);
+  align-items: center;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: space(5);
+}

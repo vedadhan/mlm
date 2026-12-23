@@ -1,0 +1,25 @@
+.info {
+  display: flex;
+  gap: space(3);
+  align-items: flex-start;
+  padding: space(4);
+  margin-bottom: space(6);
+  font-size: fs('sm');
+  color: var(--color-info);
+  background: var(--color-info-soft);
+  border-radius: $radius-md;
+
+  svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+}
+
+.grid {
+  display: grid;
+  gap: space(5);
+
+  @include mq('md') {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

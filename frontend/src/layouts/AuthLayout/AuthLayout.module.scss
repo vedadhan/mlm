@@ -1,0 +1,146 @@
+.layout {
+  display: grid;
+  min-height: 100vh;
+  min-height: 100dvh;
+
+  @include mq('lg') {
+    grid-template-columns: minmax(0, 42%) 1fr;
+  }
+}
+
+.brandPanel {
+  position: relative;
+  display: none;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: space(12) space(10);
+  overflow: hidden;
+  color: #fff;
+  background: var(--gradient-brand);
+
+  &::before,
+  &::after {
+    position: absolute;
+    pointer-events: none;
+    content: '';
+    border-radius: $radius-full;
+  }
+
+  &::before {
+    top: -8%;
+    right: -18%;
+    width: rem(380);
+    height: rem(380);
+    background: rgb(255 255 255 / 6%);
+  }
+
+  &::after {
+    bottom: -14%;
+    left: -16%;
+    width: rem(460);
+    height: rem(460);
+    background: rgb(221 240 162 / 8%);
+  }
+
+  @include mq('lg') {
+    display: flex;
+  }
+}
+
+.pitch {
+  position: relative;
+  z-index: 1;
+
+  h1 {
+    max-width: rem(440);
+    font-size: rem(42);
+    line-height: 1.15;
+    color: #fff;
+
+    em {
+      font-style: normal;
+      color: var(--color-accent);
+    }
+  }
+
+  > p {
+    margin-top: space(4);
+    opacity: 0.9;
+  }
+}
+
+.card {
+  max-width: rem(420);
+  padding: space(6);
+  margin-top: space(10);
+  background: rgb(255 255 255 / 10%);
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: $radius-xl;
+
+  strong {
+    font-size: fs('lg');
+  }
+
+  ul {
+    display: flex;
+    flex-direction: column;
+    gap: space(3);
+    padding: 0;
+    margin-top: space(4);
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    gap: space(3);
+    align-items: center;
+    font-size: fs('sm');
+    opacity: 0.92;
+
+    svg {
+      flex-shrink: 0;
+      color: var(--color-accent);
+    }
+  }
+}
+
+.copy {
+  position: relative;
+  z-index: 1;
+  font-size: fs('xs');
+  opacity: 0.75;
+}
+
+.formPanel {
+  display: flex;
+  flex-direction: column;
+  padding: space(6) space(4);
+
+  @include mq('md') {
+    padding: space(8) space(12);
+  }
+}
+
+.back {
+  display: inline-flex;
+  gap: space(2);
+  align-items: center;
+  align-self: flex-start;
+  font-size: fs('sm');
+  font-weight: $font-weight-semibold;
+}
+
+.formInner {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  max-width: rem(470);
+  padding-block: space(6);
+  margin-inline: auto;
+
+  @include mq('md') {
+    padding-block: space(10);
+  }
+}

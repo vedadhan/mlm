@@ -1,0 +1,60 @@
+import {
+  AirVent,
+  Award,
+  Backpack,
+  CalendarCheck,
+  Circle,
+  Coffee,
+  CookingPot,
+  Droplets,
+  Flame,
+  HeartPulse,
+  House,
+  Mountain,
+  MountainSnow,
+  Palmtree,
+  PartyPopper,
+  Plane,
+  Refrigerator,
+  Scale,
+  Shirt,
+  Smile,
+  Sparkles,
+  Sprout,
+  Tag,
+  TrendingUp,
+  Wind,
+} from 'lucide-react';
+
+// Icons referenced by name from mock data (categories, incentives, rank gifts)
+const ICONS = {
+  AirVent,
+  Award,
+  Backpack,
+  CalendarCheck,
+  Coffee,
+  CookingPot,
+  Droplets,
+  Flame,
+  HeartPulse,
+  House,
+  Mountain,
+  MountainSnow,
+  Palmtree,
+  PartyPopper,
+  Plane,
+  Refrigerator,
+  Scale,
+  Shirt,
+  Smile,
+  Sparkles,
+  Sprout,
+  Tag,
+  TrendingUp,
+  Wind,
+};
+
+export default function Icon({ name, ...props }) {
+  const Component = ICONS[name] ?? Circle;
+  return <Component aria-hidden="true" {...props} />;
+}

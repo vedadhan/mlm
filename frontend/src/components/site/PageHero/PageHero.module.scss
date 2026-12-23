@@ -1,0 +1,40 @@
+.hero {
+  color: #fff;
+  background:
+    radial-gradient(circle at 90% 0%, rgb(221 240 162 / 18%), transparent 45%), var(--gradient-brand);
+}
+
+.inner {
+  @include container;
+
+  display: flex;
+  flex-direction: column;
+  gap: space(3);
+  padding-block: space(8);
+
+  @include mq('md') {
+    padding-block: space(12);
+  }
+
+  h1 {
+    font-family: $font-family-heading;
+    color: #fff;
+  }
+
+  p {
+    max-width: rem(640);
+    color: rgb(255 255 255 / 85%);
+  }
+}
+
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: space(2);
+  font-size: fs('sm');
+  color: rgb(255 255 255 / 75%);
+
+  a {
+    color: var(--color-accent);
+  }
+}

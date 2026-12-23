@@ -1,0 +1,127 @@
+.page {
+  @include container;
+
+  padding-block: space(6) space(10);
+
+  @include mq('md') {
+    padding-block: space(8) space(12);
+  }
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: space(4);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.already {
+  font-size: fs('sm');
+  color: var(--color-text-muted);
+
+  a {
+    font-weight: $font-weight-bold;
+  }
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: space(2);
+  align-items: flex-start;
+  margin: space(6) 0 space(5);
+
+  @include mq('md') {
+    margin: space(10) 0 space(6);
+  }
+
+  p {
+    color: var(--color-text-muted);
+  }
+}
+
+.free {
+  display: inline-flex;
+  gap: space(2);
+  align-items: center;
+  padding: space(1) space(3);
+  font-size: fs('xs');
+  font-weight: $font-weight-bold;
+  color: #fff;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  background: var(--color-danger);
+  border-radius: $radius-full;
+}
+
+.card {
+  padding: space(5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
+  border-radius: $radius-xl;
+  box-shadow: var(--shadow-md);
+
+  @include mq('md') {
+    padding: space(8);
+  }
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: space(5);
+  align-items: center;
+  justify-content: space-between;
+  padding-top: space(6);
+  margin-top: space(8);
+  border-top: 1px solid var(--color-border-soft);
+
+  > div {
+    flex: 1 1 min(#{rem(320)}, 100%);
+  }
+
+  @include mq-down('sm') {
+    > button,
+    > a {
+      width: 100%;
+    }
+  }
+}
+
+.error {
+  margin-top: space(1);
+  font-size: fs('xs');
+  color: var(--color-danger);
+}
+
+.success {
+  display: flex;
+  flex-direction: column;
+  gap: space(3);
+  align-items: center;
+  text-align: center;
+
+  svg {
+    color: var(--color-success);
+  }
+}
+
+.memberId {
+  max-width: 100%;
+  padding: space(3) space(5);
+  overflow-wrap: anywhere;
+  background: var(--color-primary-soft);
+  border-radius: $radius-md;
+
+  strong {
+    font-size: fs('xl');
+    color: var(--color-primary-dark);
+    letter-spacing: 0.05em;
+  }
+}
+
+.note {
+  font-size: fs('sm');
+  color: var(--color-text-muted);
+}

@@ -1,0 +1,196 @@
+import { ChevronDown, LogOut, Menu, ShoppingCart, X } from 'lucide-react';
+import { useState } from 'react';
+import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useMatches, useNavigate } from 'react-router';
+
+import Avatar from '@/components/common/Avatar/Avatar';
+import Logo from '@/components/common/Logo/Logo';
+import { ROUTES } from '@/config/constants';
+import useAuth from '@/hooks/useAuth';
+import useCart from '@/hooks/useCart';
+import useDocumentTitle from '@/hooks/useDocumentTitle';
+import useLockBodyScroll from '@/hooks/useLockBodyScroll';
+import useOpenUntilNavigate from '@/hooks/useOpenUntilNavigate';
+import cx from '@/utils/cx';
+
+import styles from './PanelLayout.module.scss';
+
+const CURRENT_YEAR = new Date().getFullYear();
+
+function NavGroup({ item, pathname }) {
+  const containsActive = item.children.some((child) => pathname.startsWith(child.to));
+  // Groups containing the current page start expanded until the member toggles them
+  const [toggled, setToggled] = useState(null);
+  const open = toggled ?? containsActive;
+
+  const Icon = item.icon;
+  return (
+    <li>
+      <button
+        type="button"
+        className={cx(styles.link, containsActive && styles.groupActive)}
+        aria-expanded={open}
+        onClick={() => setToggled(!open)}
+      >
+        <Icon size={18} aria-hidden="true" />
+        <span>{item.label}</span>
+        <ChevronDown size={16} className={cx(styles.chevron, open && styles.open)} aria-hidden="true" />
+      </button>
+      {open && (
+        <ul className={styles.subnav}>
+          {item.children.map((child) => (
+            <li key={child.to}>
+              <NavLink
+                to={child.to}
+                end={child.end}
+                className={({ isActive }) => cx(styles.sublink, isActive && styles.active)}
+              >
+                {child.label}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}
+
+// Shared shell for the member and admin panels: collapsible sidebar + top bar + breadcrumb.
+export default function PanelLayout({ nav, homeRoute, roleLabel, showCart = false }) {
+  const { user, logout } = useAuth();
+  const cart = useCart();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const matches = useMatches();
+  const [sidebarOpen, setSidebarOpen] = useOpenUntilNavigate();
+  const [menuOpen, setMenuOpen] = useOpenUntilNavigate();
+  useLockBodyScroll(sidebarOpen);
+
+  const title = [...matches].reverse().find((m) => m.handle?.title)?.handle.title ?? 'Dashboard';
+  useDocumentTitle(title);
+
+  const handleLogout = () => {
+    logout();
+    navigate(homeRoute === ROUTES.ADMIN_DASHBOARD ? ROUTES.ADMIN_LOGIN : ROUTES.LOGIN, { replace: true });
+  };
+
+  return (
+    <div className={styles.shell}>
+      <a href="#panel-content" className={styles.skipLink}>
+        Skip to content
+      </a>
+
+      <aside className={cx(styles.sidebar, sidebarOpen && styles.sidebarOpen)} aria-label="Main navigation">
+        <div className={styles.sidebarHead}>
+          <Link to={homeRoute} className={styles.brand}>
+            <Logo size={40} light />
+          </Link>
+          <button
+            type="button"
+            className={styles.closeSidebar}
+            onClick={() => setSidebarOpen(false)}
+            aria-label="Close menu"
+          >
+            <X size={20} />
+          </button>
+        </div>
+        <nav className={styles.nav}>
+          <ul>
+            {nav.map((item) =>
+              item.children ? (
+                <NavGroup key={item.label} item={item} pathname={pathname} />
+              ) : (
+                <li key={item.to}>
+                  <NavLink
+                    to={item.to}
+                    className={({ isActive }) => cx(styles.link, isActive && styles.active)}
+                  >
+                    <item.icon size={18} aria-hidden="true" />
+                    <span>{item.label}</span>
+                  </NavLink>
+                </li>
+              ),
+            )}
+            <li>
+              <button type="button" className={styles.link} onClick={handleLogout}>
+                <LogOut size={18} aria-hidden="true" />
+                <span>Logout</span>
+              </button>
+            </li>
+          </ul>
+        </nav>
+      </aside>
+      {sidebarOpen && (
+        <div className={styles.backdrop} onClick={() => setSidebarOpen(false)} aria-hidden="true" />
+      )}
+
+      <div className={styles.main}>
+        <header className={styles.topbar}>
+          <button
+            type="button"
+            className={styles.menuButton}
+            onClick={() => setSidebarOpen(true)}
+            aria-label="Open menu"
+          >
+            <Menu size={22} />
+          </button>
+          <h1 className={styles.pageTitle}>{title}</h1>
+
+          <div className={styles.topActions}>
+            {showCart && (
+              <Link to={ROUTES.MEMBER_CART} className={styles.cart} aria-label={`Cart, ${cart.count} items`}>
+                <ShoppingCart size={20} />
+                {cart.count > 0 && <span className={styles.cartCount}>{cart.count}</span>}
+              </Link>
+            )}
+            <div className={styles.userMenu}>
+              <button
+                type="button"
+                className={styles.userButton}
+                onClick={() => setMenuOpen((v) => !v)}
+                aria-expanded={menuOpen}
+              >
+                <Avatar name={user?.name} size={36} />
+                <span className={styles.userText}>
+                  <strong>{user?.name}</strong>
+                  <span>
+                    {roleLabel} · {user?.id}
+                  </span>
+                </span>
+                <ChevronDown size={16} aria-hidden="true" />
+              </button>
+              {menuOpen && (
+                <div className={styles.dropdown}>
+                  {showCart && (
+                    <>
+                      <Link to={ROUTES.MEMBER_PROFILE}>My Profile</Link>
+                      <Link to={ROUTES.MEMBER_CHANGE_PASSWORD}>Change Password</Link>
+                    </>
+                  )}
+                  <Link to={ROUTES.HOME}>Visit Website</Link>
+                  <button type="button" onClick={handleLogout}>
+                    Logout
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </header>
+
+        <div className={styles.breadcrumb}>
+          <Link to={homeRoute}>Home</Link>
+          <span aria-hidden="true">/</span>
+          <span>{title}</span>
+        </div>
+
+        <main id="panel-content" className={styles.content}>
+          <Outlet />
+        </main>
+
+        <footer className={styles.footer}>
+          © {CURRENT_YEAR} Ayuvexa Lifecare Pvt. Ltd. All rights reserved.
+        </footer>
+      </div>
+      <ScrollRestoration />
+    </div>
+  );
+}

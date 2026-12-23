@@ -1,0 +1,50 @@
+.logo {
+  display: inline-flex;
+  gap: space(3);
+  align-items: center;
+  color: var(--color-primary-dark);
+}
+
+.mark {
+  flex-shrink: 0;
+  overflow: hidden;
+  background: #fff;
+  border-radius: $radius-full;
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 70%);
+
+  // The source logo is a dark circle on a white square; zoom slightly to trim the white corners
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scale(1.16);
+  }
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.name {
+  font-size: fs('md');
+  font-weight: $font-weight-bold;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.sub {
+  font-size: rem(9);
+  color: var(--color-primary);
+  letter-spacing: 0.32em;
+  white-space: nowrap;
+}
+
+.light {
+  color: #fff;
+
+  .sub {
+    color: var(--color-accent);
+  }
+}

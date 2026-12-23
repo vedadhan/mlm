@@ -1,0 +1,7 @@
+.filter {
+  min-width: min(#{rem(220)}, 100%);
+
+  > div > div {
+    min-height: rem(40);
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(node -v)",
+      "PowerShell(npm -v)",
+      "PowerShell(npm create vite@latest frontend -- --template react --no-interactive)",
+      "PowerShell(npm install)",
+      "PowerShell(npm install react-router axios)",
+      "PowerShell(npm install -D sass-embedded prettier stylelint stylelint-config-standard-scss stylelint-config-recess-order vitest jsdom @testing-library/react @testing-library/jest-dom @testing-library/user-event husky lint-staged rollup-plugin-visualizer)",
+      "PowerShell(node -e \"import\\('react-router'\\).then\\(m=>console.log\\(['createBrowserRouter','RouterProvider','Link','NavLink','Outlet','useRouteError','isRouteErrorResponse'].map\\(k=>k+':'+typeof m[k]\\).join\\(' '\\)\\)\\)\"; Get-ChildItem node_modules/react-router/package.json | % { \\(Get-Content $_ | ConvertFrom-Json\\).exports.PSObject.Properties.Name })",
+      "PowerShell(npm uninstall rollup-plugin-visualizer)",
+      "PowerShell(git -C .. config core.hooksPath)",
+      "PowerShell(npm run format 2>&1)",
+      "PowerShell(npm run validate)",
+      "PowerShell(npm run lint:styles:fix)",
+      "PowerShell(npx prettier --write .oxlintrc.json)",
+      "PowerShell(npx prettier --write README.md)",
+      "PowerShell(npx prettier --check ../README.md --write)",
+      "PowerShell(git -C .. status --short)"
+    ],
+    "additionalDirectories": [
+      "C:\\mydrive\\react-js\\2026\\mlm\\frontend"
+    ]
+  }
+}

@@ -1,0 +1,635 @@
+// In-memory mock database. Everything is generated from a fixed seed so the numbers stay consistent
+// across pages (team counts, BV totals, wallet balance), and mutations made through services persist
+// until the page is reloaded. Replace the services with real API calls when the backend is ready.
+import { ADMIN_CHARGE_RATE, MATCHING_INCOME_PER_BV, TDS_RATE } from './company';
+import { PRODUCTS } from './products';
+
+// ---------- deterministic helpers ----------
+function mulberry32(seed) {
+  let a = seed;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const rand = mulberry32(20261222);
+const between = (min, max) => Math.floor(rand() * (max - min + 1)) + min;
+const pick = (list) => list[Math.floor(rand() * list.length)];
+const chance = (p) => rand() < p;
+
+const DAY = 24 * 60 * 60 * 1000;
+const today = new Date();
+today.setHours(10, 30, 0, 0);
+const daysAgo = (days) => new Date(today.getTime() - days * DAY).toISOString();
+
+const FIRST_NAMES = [
+  'Rahul',
+  'Priya',
+  'Amit',
+  'Neha',
+  'Sanjay',
+  'Pooja',
+  'Vikas',
+  'Anjali',
+  'Rohit',
+  'Kavita',
+  'Deepak',
+  'Sunita',
+  'Manish',
+  'Ritu',
+  'Ajay',
+  'Meena',
+  'Suresh',
+  'Komal',
+  'Nitin',
+  'Swati',
+  'Arvind',
+  'Preeti',
+  'Gaurav',
+  'Shalini',
+  'Rakesh',
+  'Divya',
+  'Alok',
+  'Nisha',
+  'Harish',
+  'Sapna',
+  'Mohit',
+  'Aarti',
+  'Sachin',
+  'Rekha',
+  'Pankaj',
+  'Jyoti',
+];
+const LAST_NAMES = [
+  'Kumar',
+  'Singh',
+  'Verma',
+  'Sharma',
+  'Das',
+  'Yadav',
+  'Gupta',
+  'Mishra',
+  'Pandey',
+  'Tiwari',
+  'Chauhan',
+  'Srivastava',
+  'Patel',
+  'Jaiswal',
+  'Maurya',
+  'Agarwal',
+  'Rai',
+  'Tripathi',
+  'Dubey',
+  'Saxena',
+];
+const PLACES = [
+  ['Lucknow', 'Uttar Pradesh'],
+  ['Gorakhpur', 'Uttar Pradesh'],
+  ['Varanasi', 'Uttar Pradesh'],
+  ['Patna', 'Bihar'],
+  ['Kolkata', 'West Bengal'],
+  ['Siliguri', 'West Bengal'],
+  ['Ranchi', 'Jharkhand'],
+  ['Bhopal', 'Madhya Pradesh'],
+  ['Jaipur', 'Rajasthan'],
+  ['Delhi', 'Delhi'],
+  ['Dehradun', 'Uttarakhand'],
+  ['Guwahati', 'Assam'],
+];
+
+let idSeq = 100245;
+const nextId = () => `AYU${++idSeq}`;
+
+const randomPerson = () => {
+  const first = pick(FIRST_NAMES);
+  const last = pick(LAST_NAMES);
+  const [city, state] = pick(PLACES);
+  return {
+    name: `${first} ${last}`,
+    email: `${first}.${last}${between(1, 99)}@example.com`.toLowerCase(),
+    mobile: `9${between(100000000, 999999999)}`,
+    city,
+    state,
+  };
+};
+
+// ---------- the logged-in demo member ----------
+export const DEMO_MEMBER_ID = 'AYU100245';
+export const DEMO_MEMBER_PASSWORD = 'demo@123';
+export const DEMO_ADMIN = Object.freeze({ username: 'admin', password: 'admin@123', name: 'Administrator' });
+
+const me = {
+  id: DEMO_MEMBER_ID,
+  name: 'Arjun Mehta',
+  email: 'arjun.mehta@example.com',
+  mobile: '9876500245',
+  dob: '1992-08-17',
+  gender: 'Male',
+  address: '24, Civil Lines',
+  city: 'Lucknow',
+  state: 'Uttar Pradesh',
+  pincode: '226001',
+  sponsorId: 'AYU100001',
+  sponsorName: 'Ayuvexa Lifecare',
+  position: 'left',
+  parentId: 'AYU100001',
+  joinedAt: daysAgo(283),
+  activatedAt: daysAgo(280),
+  status: 'active',
+  rankLevel: 1,
+  selfBv: 2650,
+  selfDp: 4100,
+  level: 0,
+  nominee: { name: 'Sneha Mehta', relation: 'Spouse' },
+  bank: {
+    accountName: 'Arjun Mehta',
+    accountNumber: '50100234567812',
+    ifsc: 'HDFC0001234',
+    bankName: 'HDFC Bank',
+    branch: 'Hazratganj, Lucknow',
+  },
+  pan: 'ABCPM1234K',
+  kyc: {
+    aadhaar: { status: 'approved', fileName: 'aadhaar-front.jpg', updatedAt: daysAgo(270) },
+    pan: { status: 'pending', fileName: 'pan-card.pdf', updatedAt: daysAgo(3) },
+    bank: { status: 'not_uploaded', fileName: null, updatedAt: null },
+  },
+};
+
+// ---------- binary tree under the demo member ----------
+const FILL_CHANCE = [1, 1, 0.92, 0.75, 0.55, 0.3];
+const members = new Map([[me.id, { ...me, leftId: null, rightId: null }]]);
+
+function growTree(parent, depth) {
+  if (depth >= FILL_CHANCE.length) return;
+  for (const position of ['left', 'right']) {
+    if (!chance(FILL_CHANCE[depth])) continue;
+    const ancestors = ancestorsOf(parent.id);
+    const joinedDaysAgo = Math.max(2, 270 - depth * 45 - between(0, 40));
+    const active = depth <= 2 ? chance(0.85) : chance(0.55);
+    const node = {
+      id: nextId(),
+      ...randomPerson(),
+      position,
+      parentId: parent.id,
+      // Directs are mostly sponsored by the demo member; deeper members are sponsored by someone above them
+      sponsorId: depth <= 1 || chance(0.3) ? me.id : pick([parent.id, ...ancestors.slice(0, 2)]),
+      joinedAt: daysAgo(joinedDaysAgo),
+      activatedAt: active ? daysAgo(joinedDaysAgo - 1) : null,
+      status: active ? 'active' : 'inactive',
+      level: depth + 1,
+      rankLevel: active && depth <= 2 && chance(0.4) ? 1 : 0,
+      selfBv: active ? between(3, 18) * 50 : 0,
+      leftId: null,
+      rightId: null,
+      kyc: { status: pick(['approved', 'approved', 'pending', 'not_uploaded']) },
+    };
+    members.set(node.id, node);
+    parent[`${position}Id`] = node.id;
+    growTree(node, depth + 1);
+  }
+}
+
+function ancestorsOf(id) {
+  const result = [];
+  let current = members.get(id);
+  while (current && members.has(current.parentId)) {
+    current = members.get(current.parentId);
+    result.push(current.id);
+  }
+  return result;
+}
+
+growTree(members.get(me.id), 0);
+
+// Group BV per subtree (each member's own purchases + everyone below)
+function subtreeIds(rootId) {
+  if (!rootId) return [];
+  const node = members.get(rootId);
+  return [rootId, ...subtreeIds(node.leftId), ...subtreeIds(node.rightId)];
+}
+
+const sumBv = (ids) => ids.reduce((total, id) => total + members.get(id).selfBv, 0);
+
+for (const node of members.values()) {
+  const left = subtreeIds(node.leftId);
+  const right = subtreeIds(node.rightId);
+  node.leftCount = left.length;
+  node.rightCount = right.length;
+  node.leftBv = sumBv(left);
+  node.rightBv = sumBv(right);
+}
+
+// ---------- incomes ----------
+const incomes = [];
+let incomeSeq = 5000;
+
+function addIncome(type, description, daysBack, gross, extra = {}) {
+  const tds = Math.round(gross * TDS_RATE);
+  const adminCharge = Math.round(gross * ADMIN_CHARGE_RATE);
+  incomes.push({
+    id: `INC${++incomeSeq}`,
+    type,
+    description,
+    date: daysAgo(daysBack),
+    gross,
+    tds,
+    adminCharge,
+    net: gross - tds - adminCharge,
+    memberId: me.id,
+    status: daysBack <= 6 ? 'unpaid' : 'paid',
+    ...extra,
+  });
+}
+
+// Weekly matching bonus with carry forward
+const matching = [];
+let carryLeft = 0;
+let carryRight = 0;
+for (let week = 26; week >= 1; week--) {
+  const newLeft = between(2, 14) * 50;
+  const newRight = between(1, 13) * 50;
+  const left = carryLeft + newLeft;
+  const right = carryRight + newRight;
+  const matched = Math.min(left, right);
+  carryLeft = left - matched;
+  carryRight = right - matched;
+  const amount = Math.round(matched * MATCHING_INCOME_PER_BV);
+  const row = {
+    id: `WK${week}`,
+    week: `Week ${27 - week}`,
+    from: daysAgo(week * 7 + 6),
+    to: daysAgo(week * 7),
+    newLeft,
+    newRight,
+    leftBv: left,
+    rightBv: right,
+    matchedBv: matched,
+    carryLeft,
+    carryRight,
+    amount,
+  };
+  matching.push(row);
+  if (amount > 0) {
+    addIncome('matching-bonus', `${row.week} matching (${matched} BV matched)`, week * 7 - 1, amount, {
+      matchedBv: matched,
+    });
+  }
+}
+
+const retailCustomers = ['Walk-in customer', 'Neighbourhood order', 'Office colleague', 'Family referral'];
+for (let i = 0; i < 9; i++) {
+  const item = pick(PRODUCTS);
+  const qty = between(1, 3);
+  addIncome(
+    'retail-profit',
+    `${item.name} × ${qty} — ${pick(retailCustomers)}`,
+    between(3, 240),
+    (item.mrp - item.dp) * qty,
+  );
+}
+
+addIncome('rank-award', 'AYU-Spark achieved — Coffee Mug (gift dispatched)', 205, 0, { gift: 'Coffee Mug' });
+addIncome('growth-bonus', 'One time growth bonus — AYU-Spark', 205, 1000);
+addIncome('monthly-growth', 'Monthly growth bonus — AYU-Spark maintained (Sep)', 92, 1000);
+addIncome('monthly-growth', 'Monthly growth bonus — AYU-Spark maintained (Oct)', 61, 1000);
+addIncome('monthly-growth', 'Monthly growth bonus — AYU-Spark maintained (Nov)', 30, 1000);
+addIncome('bonanza', 'Diwali Bonanza — top performer reward', 55, 1500);
+
+incomes.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+// ---------- orders ----------
+const orders = [];
+let orderSeq = 7100;
+const ORDER_STATUSES = ['delivered', 'delivered', 'delivered', 'shipped', 'processing', 'cancelled'];
+for (let i = 0; i < 9; i++) {
+  const items = Array.from({ length: between(1, 3) }, () => {
+    const item = pick(PRODUCTS);
+    return {
+      productId: item.id,
+      name: item.name,
+      qty: between(1, 3),
+      dp: item.dp,
+      mrp: item.mrp,
+      bv: item.bv,
+    };
+  });
+  const daysBack = between(4, 260);
+  orders.push({
+    id: `ORD${++orderSeq}`,
+    memberId: me.id,
+    memberName: me.name,
+    date: daysAgo(daysBack),
+    items,
+    totalDp: items.reduce((t, it) => t + it.dp * it.qty, 0),
+    totalBv: items.reduce((t, it) => t + it.bv * it.qty, 0),
+    paymentMode: pick(['Wallet', 'UPI', 'Wallet']),
+    status: daysBack < 6 ? pick(['processing', 'shipped']) : pick(ORDER_STATUSES),
+    address: `${me.address}, ${me.city}, ${me.state} - ${me.pincode}`,
+  });
+}
+orders.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+// ---------- withdrawals, fund requests, transfers ----------
+const withdrawals = [
+  { amount: 3000, days: 150, status: 'approved' },
+  { amount: 2500, days: 96, status: 'approved' },
+  { amount: 1500, days: 70, status: 'rejected', remark: 'Bank KYC not verified' },
+  { amount: 4000, days: 40, status: 'approved' },
+  { amount: 2000, days: 10, status: 'approved' },
+  { amount: 2000, days: 2, status: 'pending' },
+].map((w, index) => {
+  const charges = Math.round(w.amount * ADMIN_CHARGE_RATE);
+  return {
+    id: `WDR${3301 + index}`,
+    memberId: me.id,
+    memberName: me.name,
+    amount: w.amount,
+    charges,
+    net: w.amount - charges,
+    requestedAt: daysAgo(w.days),
+    processedAt: w.status === 'pending' ? null : daysAgo(w.days - 1),
+    status: w.status,
+    utr: w.status === 'approved' ? `UTR${between(10000000, 99999999)}` : null,
+    remark: w.remark ?? null,
+  };
+});
+
+const fundRequests = [
+  { amount: 5000, days: 230, status: 'approved', mode: 'UPI' },
+  { amount: 3000, days: 120, status: 'approved', mode: 'NEFT' },
+  { amount: 2000, days: 18, status: 'rejected', mode: 'UPI', remark: 'UTR not found' },
+  { amount: 2500, days: 1, status: 'pending', mode: 'UPI' },
+].map((f, index) => ({
+  id: `FR${2201 + index}`,
+  memberId: me.id,
+  memberName: me.name,
+  amount: f.amount,
+  mode: f.mode,
+  utr: `${f.mode === 'UPI' ? 'UPI' : 'NEFT'}${between(100000000, 999999999)}`,
+  requestedAt: daysAgo(f.days),
+  status: f.status,
+  remark: f.remark ?? null,
+}));
+
+const directIds = [...members.values()].filter((m) => m.sponsorId === me.id).map((m) => m.id);
+const transfers = [
+  { toId: directIds[0], amount: 1000, days: 140, remark: 'Activation support' },
+  { toId: directIds[1], amount: 500, days: 45, remark: 'Product purchase' },
+].map((t, index) => ({
+  id: `TRF${880 + index}`,
+  fromId: me.id,
+  toId: t.toId,
+  toName: members.get(t.toId)?.name ?? '—',
+  amount: t.amount,
+  date: daysAgo(t.days),
+  remark: t.remark,
+}));
+
+// ---------- support tickets ----------
+const tickets = [
+  {
+    id: 'TKT1042',
+    memberId: me.id,
+    memberName: me.name,
+    kind: 'complaint',
+    subject: 'Order ORD7103 delivered late',
+    message: 'My order took 12 days to arrive. Please check with the courier partner.',
+    createdAt: daysAgo(48),
+    status: 'resolved',
+    reply: 'Sorry for the delay. We have escalated this with our logistics partner.',
+  },
+  {
+    id: 'TKT1077',
+    memberId: me.id,
+    memberName: me.name,
+    kind: 'complaint',
+    subject: 'PAN KYC still pending',
+    message: 'I uploaded my PAN card three days ago, status still shows pending.',
+    createdAt: daysAgo(2),
+    status: 'open',
+    reply: null,
+  },
+  {
+    id: 'TKT1051',
+    memberId: me.id,
+    memberName: me.name,
+    kind: 'suggestion',
+    subject: 'Add combo packs',
+    message: 'Please introduce family wellness combo packs with extra BV.',
+    createdAt: daysAgo(33),
+    status: 'resolved',
+    reply: 'Thank you! Combo packs are planned for the next quarter.',
+  },
+];
+
+// ---------- wallet ledger (built from everything above) ----------
+function buildLedger() {
+  const entries = [
+    ...incomes
+      .filter((i) => i.status === 'paid' && i.net > 0)
+      .map((i) => ({
+        date: i.date,
+        description: i.description,
+        type: 'credit',
+        amount: i.net,
+        ref: i.id,
+        source: i.type,
+      })),
+    ...fundRequests
+      .filter((f) => f.status === 'approved')
+      .map((f) => ({
+        date: f.requestedAt,
+        description: `Fund added via ${f.mode}`,
+        type: 'credit',
+        amount: f.amount,
+        ref: f.id,
+        source: 'fund-request',
+      })),
+    ...withdrawals
+      .filter((w) => w.status !== 'rejected')
+      .map((w) => ({
+        date: w.requestedAt,
+        description: 'Withdrawal to bank account',
+        type: 'debit',
+        amount: w.amount,
+        ref: w.id,
+        source: 'withdrawal',
+      })),
+    ...transfers.map((t) => ({
+      date: t.date,
+      description: `Transfer to ${t.toName} (${t.toId})`,
+      type: 'debit',
+      amount: t.amount,
+      ref: t.id,
+      source: 'transfer',
+    })),
+    ...orders
+      .filter((o) => o.paymentMode === 'Wallet' && o.status !== 'cancelled')
+      .map((o) => ({
+        date: o.date,
+        description: `Product purchase ${o.id}`,
+        type: 'debit',
+        amount: o.totalDp,
+        ref: o.id,
+        source: 'order',
+      })),
+  ].sort((a, b) => new Date(a.date) - new Date(b.date));
+
+  // Opening balance keeps the running balance positive with the generated data
+  let balance = 8000;
+  const ledger = [
+    {
+      id: 'TXN0',
+      date: daysAgo(282),
+      description: 'Opening balance (joining bonus credit)',
+      type: 'credit',
+      amount: balance,
+      balance,
+      ref: '—',
+      source: 'opening',
+    },
+  ];
+  entries.forEach((entry, index) => {
+    balance += entry.type === 'credit' ? entry.amount : -entry.amount;
+    ledger.push({ id: `TXN${index + 1}`, ...entry, balance });
+  });
+  return ledger.reverse();
+}
+
+// ---------- admin-wide data (other members in the company) ----------
+const otherMembers = Array.from({ length: 34 }, () => {
+  const daysBack = between(1, 330);
+  const active = chance(0.65);
+  return {
+    id: nextId(),
+    ...randomPerson(),
+    position: pick(['left', 'right']),
+    sponsorId: 'AYU100001',
+    joinedAt: daysAgo(daysBack),
+    status: active ? 'active' : 'inactive',
+    rankLevel: active ? pick([0, 0, 1, 1, 2, 3]) : 0,
+    selfBv: active ? between(2, 30) * 50 : 0,
+    leftBv: between(0, 400) * 50,
+    rightBv: between(0, 400) * 50,
+    kyc: { status: pick(['approved', 'approved', 'pending', 'pending', 'rejected', 'not_uploaded']) },
+    wallet: between(0, 120) * 50,
+  };
+});
+
+const allMembersSeed = [...members.values(), ...otherMembers].map((m) => ({
+  ...m,
+  kycStatus: m.kyc?.status ?? m.kyc?.pan?.status ?? 'not_uploaded',
+}));
+
+const adminWithdrawals = [
+  ...withdrawals,
+  ...otherMembers.slice(0, 14).map((m, index) => {
+    const amount = between(10, 120) * 50;
+    const charges = Math.round(amount * ADMIN_CHARGE_RATE);
+    const status = pick(['pending', 'pending', 'approved', 'approved', 'rejected']);
+    return {
+      id: `WDR${3400 + index}`,
+      memberId: m.id,
+      memberName: m.name,
+      amount,
+      charges,
+      net: amount - charges,
+      requestedAt: daysAgo(between(0, 30)),
+      processedAt: status === 'pending' ? null : daysAgo(between(0, 3)),
+      status,
+      utr: status === 'approved' ? `UTR${between(10000000, 99999999)}` : null,
+      remark: status === 'rejected' ? 'Bank details mismatch' : null,
+    };
+  }),
+];
+
+const adminFundRequests = [
+  ...fundRequests,
+  ...otherMembers.slice(10, 20).map((m, index) => ({
+    id: `FR${2300 + index}`,
+    memberId: m.id,
+    memberName: m.name,
+    amount: between(10, 100) * 100,
+    mode: pick(['UPI', 'NEFT', 'IMPS']),
+    utr: `UPI${between(100000000, 999999999)}`,
+    requestedAt: daysAgo(between(0, 20)),
+    status: pick(['pending', 'pending', 'approved', 'rejected']),
+    remark: null,
+  })),
+];
+
+const adminOrders = [
+  ...orders,
+  ...otherMembers.slice(5, 25).map((m, index) => {
+    const item = pick(PRODUCTS);
+    const qty = between(1, 4);
+    return {
+      id: `ORD${7300 + index}`,
+      memberId: m.id,
+      memberName: m.name,
+      date: daysAgo(between(0, 60)),
+      items: [{ productId: item.id, name: item.name, qty, dp: item.dp, mrp: item.mrp, bv: item.bv }],
+      totalDp: item.dp * qty,
+      totalBv: item.bv * qty,
+      paymentMode: pick(['Wallet', 'UPI', 'Card']),
+      status: pick(['processing', 'shipped', 'delivered', 'delivered', 'cancelled']),
+      address: `${m.city}, ${m.state}`,
+    };
+  }),
+];
+
+const adminTickets = [
+  ...tickets,
+  ...otherMembers.slice(2, 9).map((m, index) => ({
+    id: `TKT${1100 + index}`,
+    memberId: m.id,
+    memberName: m.name,
+    kind: pick(['complaint', 'complaint', 'suggestion']),
+    subject: pick([
+      'Payout not received',
+      'Wrong product delivered',
+      'Unable to update bank details',
+      'Add more agriculture products',
+      'Genealogy not showing new member',
+    ]),
+    message: 'Please look into this at the earliest.',
+    createdAt: daysAgo(between(0, 25)),
+    status: pick(['open', 'open', 'resolved']),
+    reply: null,
+  })),
+];
+
+// Single mutable store used by the mock services
+export const db = {
+  me: members.get(me.id),
+  members,
+  allMembers: allMembersSeed,
+  incomes,
+  matching: matching.reverse(),
+  orders,
+  withdrawals,
+  fundRequests,
+  transfers,
+  tickets,
+  products: PRODUCTS.map((p) => ({ ...p })),
+  admin: {
+    withdrawals: adminWithdrawals,
+    fundRequests: adminFundRequests,
+    orders: adminOrders,
+    tickets: adminTickets,
+  },
+  ledger: buildLedger(),
+  rebuildLedger() {
+    this.ledger = buildLedger();
+  },
+  subtreeIds,
+  nextId,
+  daysAgo,
+};
+
+export default db;

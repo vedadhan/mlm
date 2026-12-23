@@ -1,0 +1,11 @@
+node_modules
+dist
+coverage
+.git
+.husky
+.vscode
+*.log
+.env.local
+.env.*.local
+Dockerfile
+.dockerignore

@@ -1,0 +1,35 @@
+@use 'sass:map';
+@use 'sass:math';
+@use 'variables' as *;
+
+// Convert px to rem: rem(24) => 1.5rem
+@function rem($px, $base: 16) {
+  @return math.div($px, $base) * 1rem;
+}
+
+// Spacing from the scale: space(4) => 1rem
+@function space($key) {
+  @if not map.has-key($spacers, $key) {
+    @error 'Unknown spacer `#{$key}`. Available: #{map.keys($spacers)}';
+  }
+
+  @return map.get($spacers, $key);
+}
+
+// Font size from the scale: font-size('lg')
+@function fs($key) {
+  @if not map.has-key($font-sizes, $key) {
+    @error 'Unknown font size `#{$key}`. Available: #{map.keys($font-sizes)}';
+  }
+
+  @return map.get($font-sizes, $key);
+}
+
+// Z-index layer: z('modal')
+@function z($layer) {
+  @if not map.has-key($z-layers, $layer) {
+    @error 'Unknown z-index layer `#{$layer}`. Available: #{map.keys($z-layers)}';
+  }
+
+  @return map.get($z-layers, $layer);
+}

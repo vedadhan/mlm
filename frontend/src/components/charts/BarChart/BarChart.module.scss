@@ -1,0 +1,117 @@
+.chart {
+  margin: 0;
+}
+
+.plot {
+  position: relative;
+  display: flex;
+  gap: space(1);
+  align-items: flex-end;
+  padding-top: space(10);
+  margin-left: rem(52);
+  border-bottom: 1px solid var(--color-border);
+
+  @include mq('sm') {
+    gap: space(3);
+  }
+}
+
+.grid {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: 1px dashed var(--color-border-soft);
+
+  span {
+    position: absolute;
+    left: rem(-52);
+    width: rem(46);
+    font-size: rem(11);
+    color: var(--color-text-muted);
+    text-align: right;
+    transform: translateY(-50%);
+  }
+}
+
+.column {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+  height: 100%;
+  outline: none;
+}
+
+.bar {
+  width: min(100%, rem(44));
+  background: var(--chart-1);
+  border-radius: 4px 4px 0 0;
+  opacity: 0.85;
+  transition: opacity $transition-fast;
+
+  &[data-active] {
+    opacity: 1;
+  }
+}
+
+.tooltip {
+  position: absolute;
+  left: 50%;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: space(1) space(2);
+  margin-bottom: space(2);
+  font-size: fs('xs');
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: $radius-sm;
+  box-shadow: var(--shadow-md);
+  transform: translateX(-50%);
+
+  // Keep edge tooltips inside the card on narrow screens
+  .column:first-child & {
+    left: 0;
+    transform: none;
+  }
+
+  .column:last-child & {
+    right: 0;
+    left: auto;
+    transform: none;
+  }
+
+  strong {
+    color: var(--color-text);
+  }
+
+  span {
+    color: var(--color-text-muted);
+  }
+}
+
+.labels {
+  display: flex;
+  gap: space(1);
+  margin-top: space(2);
+  margin-left: rem(52);
+
+  @include mq('sm') {
+    gap: space(3);
+  }
+
+  span {
+    @include truncate;
+
+    flex: 1;
+    min-width: 0;
+    font-size: fs('xs');
+    color: var(--color-text-muted);
+    text-align: center;
+  }
+}

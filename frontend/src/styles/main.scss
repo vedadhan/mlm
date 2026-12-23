@@ -1,0 +1,6 @@
+// Global stylesheet — imported once in main.jsx.
+// Component styles live next to their components as *.module.scss.
+@use 'base/root';
+@use 'base/reset';
+@use 'base/typography';
+@use 'base/utilities';

@@ -106,6 +106,26 @@ const router = createBrowserRouter([
                   permission: P.PROFILE_VIEW,
                 },
               ),
+              page(m(ROUTES.MEMBER_ID_CARD), () => import('@/pages/member/IdCard/IdCard'), {
+                title: 'ID Card',
+                permission: P.PROFILE_VIEW,
+              }),
+              page(m(ROUTES.MEMBER_ACTIVATE), () => import('@/pages/member/ActivateId/ActivateId'), {
+                title: 'Activate ID',
+                permission: P.ID_ACTIVATE,
+              }),
+              page(m(ROUTES.MEMBER_TOPUP_WALLET), () => import('@/pages/member/TopupWallet/TopupWallet'), {
+                title: 'Top-up Wallet',
+                permission: P.WALLET_VIEW,
+              }),
+              page(
+                m(ROUTES.MEMBER_INCOME_TO_TOPUP),
+                () => import('@/pages/member/IncomeToTopup/IncomeToTopup'),
+                {
+                  title: 'Income to Top-up',
+                  permission: P.WALLET_TRANSFER,
+                },
+              ),
               page(m(ROUTES.MEMBER_GENEALOGY), () => import('@/pages/member/Genealogy/Genealogy'), {
                 title: 'Genealogy Tree',
                 permission: P.TEAM_VIEW,
@@ -155,15 +175,15 @@ const router = createBrowserRouter([
                 permission: P.RANKS_VIEW,
               }),
               page(m(ROUTES.MEMBER_WALLET), () => import('@/pages/member/Wallet/Wallet'), {
-                title: 'Wallet Statement',
+                title: 'Income Wallet',
                 permission: P.WALLET_VIEW,
               }),
               page(m(ROUTES.MEMBER_FUND_REQUEST), () => import('@/pages/member/FundRequest/FundRequest'), {
-                title: 'Fund Request',
+                title: 'Top-up Request',
                 permission: P.WALLET_FUND_REQUEST,
               }),
               page(m(ROUTES.MEMBER_FUND_TRANSFER), () => import('@/pages/member/FundTransfer/FundTransfer'), {
-                title: 'Fund Transfer',
+                title: 'Top-up Transfer',
                 permission: P.WALLET_TRANSFER,
               }),
               page(m(ROUTES.MEMBER_WITHDRAW), () => import('@/pages/member/Withdraw/Withdraw'), {

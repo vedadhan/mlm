@@ -1,0 +1,133 @@
+.toolbar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.sheet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: space(6);
+  justify-content: center;
+}
+
+// Portrait card, roughly the CR80 (54 × 86 mm) ratio
+.card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: rem(320);
+  min-height: rem(500);
+  overflow: hidden;
+  color: var(--color-text);
+  print-color-adjust: exact;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: $radius-lg;
+  box-shadow: var(--shadow-md);
+}
+
+.band {
+  display: flex;
+  justify-content: center;
+  padding: space(4);
+  background: var(--gradient-brand);
+}
+
+.identity {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: space(2);
+  align-items: center;
+  justify-content: center;
+  padding: space(6) space(4);
+  text-align: center;
+}
+
+.name {
+  margin-top: space(2);
+  font-family: $font-family-heading;
+  font-size: fs('xl');
+  overflow-wrap: anywhere;
+}
+
+.role {
+  font-size: fs('xs');
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.memberId {
+  padding: space(1) space(4);
+  font-size: fs('lg');
+  color: var(--color-primary-dark);
+  letter-spacing: 0.06em;
+  background: var(--color-accent);
+  border-radius: $radius-full;
+}
+
+.active,
+.inactive {
+  font-size: fs('xs');
+  font-weight: $font-weight-semibold;
+}
+
+.active {
+  color: var(--color-success);
+}
+
+.inactive {
+  color: var(--color-danger);
+}
+
+.details {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: space(3);
+  padding: space(5);
+  margin: 0;
+  font-size: fs('sm');
+
+  dt {
+    font-size: fs('xs');
+    color: var(--color-text-muted);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: $font-weight-semibold;
+    overflow-wrap: anywhere;
+  }
+}
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: rem(2);
+  padding: space(4) space(5);
+  font-size: fs('xs');
+  color: #fff;
+  background: var(--gradient-brand);
+
+  strong {
+    font-size: fs('sm');
+  }
+}
+
+.note {
+  margin-top: space(2);
+  opacity: 0.8;
+}
+
+@media print {
+  .toolbar {
+    display: none;
+  }
+
+  .card {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+}

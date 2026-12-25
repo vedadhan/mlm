@@ -512,31 +512,7 @@ const adminService = {
       const pkg = packageById(packageId);
       if (!pkg) throw new ApiError('Select a package', 422);
       if (member.status === 'active') throw new ApiError(`${member.id} is already active`, 409);
-      const now = new Date().toISOString();
-      Object.assign(member, { status: 'active', activatedAt: now, selfBv: (member.selfBv ?? 0) + pkg.bv });
-      let child = member;
-      let upline = db.members.get(member.parentId);
-      while (upline) {
-        const key = upline.leftId === child.id ? 'leftBv' : 'rightBv';
-        upline[key] = (upline[key] ?? 0) + pkg.bv;
-        child = upline;
-        upline = db.members.get(upline.parentId);
-      }
-      const activation = {
-        id: `ACT${9001 + db.activations.length}`,
-        memberId: member.id,
-        memberName: member.name,
-        packageId: pkg.id,
-        packageName: pkg.name,
-        amount: pkg.amount,
-        bv: pkg.bv,
-        mode,
-        activatedAt: now,
-        deliveryStatus: 'pending',
-        deliveredAt: null,
-      };
-      db.activations.unshift(activation);
-      return activation;
+      return db.activateId(member, pkg, { mode });
     }),
 
   updateDelivery: (id, status) =>
@@ -704,14 +680,34 @@ const adminService = {
             type: 'debit',
             amount: o.totalDp,
           })),
+        ...db.conversions.flatMap((c) => [
+          {
+            ref: `${c.id}-D`,
+            date: c.date,
+            memberId: c.memberId,
+            category: 'Income to top-up',
+            description: 'Income wallet debit',
+            type: 'debit',
+            amount: c.amount,
+          },
+          {
+            ref: `${c.id}-C`,
+            date: c.date,
+            memberId: c.memberId,
+            category: 'Income to top-up',
+            description: 'Top-up wallet credit',
+            type: 'credit',
+            amount: c.amount,
+          },
+        ]),
         ...db.activations
-          .filter((a) => a.mode === 'Wallet')
+          .filter((a) => a.mode === 'Wallet' || a.paidBy)
           .map((a) => ({
             ref: a.id,
             date: a.activatedAt,
-            memberId: a.memberId,
+            memberId: a.paidBy ?? a.memberId,
             category: 'Activation',
-            description: a.packageName,
+            description: a.paidBy ? `${a.packageName} · paid by ${a.paidBy}` : a.packageName,
             type: 'debit',
             amount: a.amount,
           })),

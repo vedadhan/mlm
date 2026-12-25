@@ -1,4 +1,19 @@
-import { ArrowRight, IndianRupee, UserCheck, Users, Wallet } from 'lucide-react';
+import {
+  ArrowRight,
+  CalendarCheck,
+  CalendarDays,
+  GitMerge,
+  IndianRupee,
+  MoveLeft,
+  MoveRight,
+  Package,
+  UserCheck,
+  UserPlus,
+  Users,
+  UserX,
+  Wallet,
+  Zap,
+} from 'lucide-react';
 import { Link } from 'react-router';
 
 import BarChart from '@/components/charts/BarChart/BarChart';
@@ -8,19 +23,60 @@ import Badge, { StatusBadge } from '@/components/common/Badge/Badge';
 import Button from '@/components/common/Button/Button';
 import Card from '@/components/common/Card/Card';
 import EmptyState from '@/components/common/EmptyState/EmptyState';
+import Icon from '@/components/common/Icon/Icon';
 import Loader from '@/components/common/Loader/Loader';
 import PageHeader from '@/components/common/PageHeader/PageHeader';
 import ProgressBar from '@/components/common/ProgressBar/ProgressBar';
-import StatCard from '@/components/common/StatCard/StatCard';
-import { ROUTES } from '@/config/constants';
+import ReferralLinks from '@/components/team/ReferralLinks/ReferralLinks';
+import { ROUTES, toPath } from '@/config/constants';
 import useAuth from '@/hooks/useAuth';
-import { INCENTIVE_TYPES } from '@/mocks/company';
+import cx from '@/utils/cx';
 import { formatCurrency, formatDate, formatNumber } from '@/utils/format';
 import { queryState, useGetMemberDashboardQuery } from '@/store/api';
 
 import styles from './Dashboard.module.scss';
 
-const incomeName = (type) => INCENTIVE_TYPES.find((t) => t.id === type)?.name ?? type;
+// Bold gradient tile, like the classic binary-plan home page. `icon` is a component or an Icon name.
+function Tile({ label, value, sub, icon: IconComponent, tone, to }) {
+  const body = (
+    <>
+      <span className={styles.tileIcon}>
+        {typeof IconComponent === 'string' ? (
+          <Icon name={IconComponent} size={28} />
+        ) : (
+          <IconComponent size={28} aria-hidden="true" />
+        )}
+      </span>
+      <span className={styles.tileText}>
+        <span className={styles.tileLabel}>{label}</span>
+        <strong className={styles.tileValue}>{value}</strong>
+        {sub && <span className={styles.tileSub}>{sub}</span>}
+      </span>
+    </>
+  );
+  const className = cx(styles.tile, styles[tone]);
+  return to ? (
+    <Link to={to} className={cx(className, styles.tileLink)}>
+      {body}
+    </Link>
+  ) : (
+    <div className={className}>{body}</div>
+  );
+}
+
+function TileGroup({ title, action, children }) {
+  return (
+    <section className={styles.group} aria-label={title}>
+      <header className={styles.groupHead}>
+        <h2>{title}</h2>
+        {action}
+      </header>
+      <div className={styles.tiles}>{children}</div>
+    </section>
+  );
+}
+
+const incomePath = (id) => toPath(ROUTES.MEMBER_INCOME_TYPE, { incomeType: id });
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -30,6 +86,7 @@ export default function Dashboard() {
 
   const { member, team, bv, rank, canViewIncome } = data;
   const firstName = member.name.split(' ')[0];
+  const active = member.status === 'active';
 
   return (
     <>
@@ -39,6 +96,9 @@ export default function Dashboard() {
         subtitle="Here is your business overview at a glance."
         actions={
           <>
+            <Button to={ROUTES.MEMBER_ACTIVATE} variant="light" icon={Zap}>
+              Activate ID
+            </Button>
             <Button to={ROUTES.MEMBER_SHOP} variant="light">
               Order products
             </Button>
@@ -50,52 +110,136 @@ export default function Dashboard() {
           <strong>{member.id}</strong>
           <span>
             {rank.current ? rank.current.name : 'No rank yet'} ·{' '}
-            {member.status === 'active' ? 'Active' : 'Inactive'}
+            {active ? 'Active (paid)' : 'Inactive (free)'}
           </span>
         </div>
       </PageHeader>
 
-      {member.status !== 'active' && (
+      {!active && (
         <div className={styles.notice} role="status">
-          Your ID is inactive. Make your first product purchase to activate your account and start earning.
-          <Link to={ROUTES.MEMBER_SHOP}>Order now →</Link>
+          Your ID is not active yet. Activate it with a joining package from your top-up wallet to start
+          earning.
+          <Link to={ROUTES.MEMBER_ACTIVATE}>Activate now →</Link>
         </div>
       )}
 
-      <div className="grid-stats">
-        {canViewIncome && (
-          <StatCard
-            label="Total earnings"
-            value={formatCurrency(data.totalEarnings)}
-            hint={`${formatCurrency(data.unpaidEarnings)} unpaid this week`}
-            icon={IndianRupee}
-            to={ROUTES.MEMBER_INCOME_REPORT}
-          />
-        )}
-        <StatCard
-          label="Wallet balance"
+      <Card
+        title="Grow your team"
+        subtitle="Share a link — new members join on the side you choose."
+        actions={<Link to={ROUTES.MEMBER_REFERRAL}>Referral tips</Link>}
+      >
+        <ReferralLinks sponsorId={member.id} />
+      </Card>
+
+      <TileGroup title="My account">
+        <Tile label="Joining date" value={formatDate(member.joinedAt)} icon={CalendarDays} tone="teal" />
+        <Tile
+          label="Activation date"
+          value={active ? formatDate(member.activatedAt) : 'Not active'}
+          icon={CalendarCheck}
+          tone="green"
+        />
+        <Tile
+          label="My package"
+          value={data.package ? formatCurrency(data.package.amount) : '—'}
+          sub={data.package ? `${data.package.name} · ${formatNumber(data.package.bv)} BV` : 'No package yet'}
+          icon={Package}
+          tone="orange"
+          to={ROUTES.MEMBER_ACTIVATE}
+        />
+        <Tile
+          label="Top-up wallet"
+          value={formatCurrency(data.topupBalance)}
+          sub="For ID activations"
+          icon={Zap}
+          tone="teal"
+          to={ROUTES.MEMBER_TOPUP_WALLET}
+        />
+        <Tile
+          label="Income wallet"
           value={formatCurrency(data.walletBalance)}
-          hint="Available to withdraw"
+          sub="Available to withdraw"
           icon={Wallet}
-          tone="gold"
+          tone="green"
           to={ROUTES.MEMBER_WALLET}
         />
-        <StatCard
+      </TileGroup>
+
+      <TileGroup title="My team" action={<Link to={ROUTES.MEMBER_GENEALOGY}>View tree</Link>}>
+        <Tile
           label="Total team"
           value={formatNumber(team.total)}
-          hint={`${team.active} active · ${team.inactive} inactive`}
+          sub={`Left ${team.left} · Right ${team.right}`}
           icon={Users}
-          tone="blue"
+          tone="teal"
           to={ROUTES.MEMBER_ALL_DOWNLINE}
         />
-        <StatCard
-          label="Direct referrals"
+        <Tile label="Paid team" value={formatNumber(team.active)} icon={UserCheck} tone="green" />
+        <Tile label="Unpaid team" value={formatNumber(team.inactive)} icon={UserX} tone="orange" />
+        <Tile
+          label="Direct team"
           value={formatNumber(team.direct)}
-          hint="Sponsored by you"
-          icon={UserCheck}
+          sub="Sponsored by you"
+          icon={UserPlus}
+          tone="teal"
           to={ROUTES.MEMBER_DIRECT_TEAM}
         />
-      </div>
+        <Tile label="Paid direct" value={formatNumber(team.directActive)} icon={UserCheck} tone="green" />
+        <Tile
+          label="Free direct"
+          value={formatNumber(team.direct - team.directActive)}
+          icon={UserX}
+          tone="orange"
+        />
+      </TileGroup>
+
+      {canViewIncome && (
+        <TileGroup title="My earnings" action={<Link to={ROUTES.MEMBER_INCOME_REPORT}>Income report</Link>}>
+          {data.incomeByType
+            .filter((type) => type.total > 0)
+            .map((type, index) => (
+              <Tile
+                key={type.id}
+                label={type.name}
+                value={formatCurrency(type.total)}
+                sub={`Current (unpaid): ${formatCurrency(type.unpaid)}`}
+                icon={type.icon}
+                tone={['teal', 'green', 'orange'][index % 3]}
+                to={incomePath(type.id)}
+              />
+            ))}
+          <Tile
+            label="Net income"
+            value={formatCurrency(data.totalEarnings)}
+            sub={`Current (unpaid): ${formatCurrency(data.unpaidEarnings)}`}
+            icon={IndianRupee}
+            tone="blue"
+            to={ROUTES.MEMBER_INCOME_REPORT}
+          />
+        </TileGroup>
+      )}
+
+      <TileGroup
+        title="Binary business"
+        action={canViewIncome && <Link to={incomePath('matching-bonus')}>Matching closings</Link>}
+      >
+        <Tile label="Total left BV" value={formatNumber(bv.left)} icon={MoveLeft} tone="teal" />
+        <Tile label="Total right BV" value={formatNumber(bv.right)} icon={MoveRight} tone="teal" />
+        <Tile
+          label="Carry forward"
+          value={`${formatNumber(bv.carryLeft)} / ${formatNumber(bv.carryRight)}`}
+          sub="Unmatched left / right BV"
+          icon={GitMerge}
+          tone="orange"
+        />
+        <Tile
+          label="Matched BV"
+          value={formatNumber(bv.matched)}
+          sub="Paid in weekly closings"
+          icon={GitMerge}
+          tone="green"
+        />
+      </TileGroup>
 
       <div className="grid-main-side">
         {canViewIncome ? (
@@ -111,11 +255,7 @@ export default function Dashboard() {
           </Card>
         )}
 
-        <Card title="Team overview" actions={<Link to={ROUTES.MEMBER_GENEALOGY}>View tree</Link>}>
-          <div className={styles.teamTotal}>
-            <strong>{team.total}</strong>
-            <span>team members</span>
-          </div>
+        <Card title="Team balance" actions={<Link to={ROUTES.MEMBER_GENEALOGY}>View tree</Link>}>
           <div className={styles.stack}>
             <SplitMeter
               left={{ label: 'Left team', value: team.left }}
@@ -177,46 +317,6 @@ export default function Dashboard() {
             </div>
           ) : (
             <p>Congratulations — you have reached the highest rank.</p>
-          )}
-        </Card>
-
-        {canViewIncome && (
-          <Card title="Income by type" actions={<Link to={ROUTES.MEMBER_INCOME_REPORT}>Report</Link>}>
-            <ul className={styles.incomeTypes}>
-              {data.incomeByType.map((type) => (
-                <li key={type.id}>
-                  <span>{type.name}</span>
-                  <strong className="num">{formatCurrency(type.total)}</strong>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        )}
-      </div>
-
-      <div className="grid-2">
-        <Card
-          title="Recent activity"
-          actions={canViewIncome && <Link to={ROUTES.MEMBER_INCOME_REPORT}>View all</Link>}
-        >
-          {data.recentIncomes.length ? (
-            <ul className={styles.activity}>
-              {data.recentIncomes.map((income) => (
-                <li key={income.id}>
-                  <div>
-                    <strong>{incomeName(income.type)}</strong>
-                    <span>{formatDate(income.date)}</span>
-                  </div>
-                  <StatusBadge status={income.status} />
-                  <span className="amount-credit">+ {formatCurrency(income.net)}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <EmptyState
-              title="No income yet"
-              text="Incentives appear here once your team starts purchasing."
-            />
           )}
         </Card>
 

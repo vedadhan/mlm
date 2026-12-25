@@ -43,26 +43,6 @@
   gap: space(5);
 }
 
-.teamTotal {
-  display: flex;
-  gap: space(2);
-  align-items: baseline;
-  margin-bottom: space(5);
-
-  strong {
-    font-size: fs('3xl');
-    line-height: 1;
-
-    @include mq('md') {
-      font-size: fs('4xl');
-    }
-  }
-
-  span {
-    color: var(--color-text-muted);
-  }
-}
-
 .bvList {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -95,30 +75,6 @@
   color: var(--color-text-label);
   background: var(--color-primary-soft);
   border-radius: $radius-md;
-}
-
-.incomeTypes {
-  display: flex;
-  flex-direction: column;
-  padding: 0;
-  list-style: none;
-
-  li {
-    display: flex;
-    gap: space(3);
-    justify-content: space-between;
-    padding: space(3) 0;
-    font-size: fs('sm');
-    border-bottom: 1px solid var(--color-border-soft);
-
-    &:last-child {
-      border-bottom: 0;
-    }
-  }
-
-  span {
-    color: var(--color-text-label);
-  }
 }
 
 .activity {
@@ -156,4 +112,110 @@
       color: var(--color-text-muted);
     }
   }
+}
+
+// ---------- tile groups (account, team, earnings, binary) ----------
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: space(3);
+}
+
+.groupHead {
+  display: flex;
+  gap: space(3);
+  align-items: baseline;
+  justify-content: space-between;
+
+  h2 {
+    font-size: fs('lg');
+  }
+
+  a {
+    font-size: fs('sm');
+    font-weight: $font-weight-semibold;
+  }
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(#{rem(240)}, 100%), 1fr));
+  gap: space(4);
+}
+
+// Saturated gradients keep white text at 4.5:1 or better in light and dark themes
+.tile {
+  display: flex;
+  gap: space(4);
+  align-items: center;
+  min-width: 0;
+  padding: space(5);
+  color: #fff;
+  border-radius: $radius-lg;
+  box-shadow: var(--shadow-md);
+}
+
+.tileLink {
+  transition:
+    transform $transition-fast,
+    box-shadow $transition-fast;
+
+  &:hover {
+    color: #fff;
+  }
+
+  @include hover {
+    box-shadow: var(--shadow-lg);
+    transform: translateY(-2px);
+  }
+}
+
+.teal {
+  background: linear-gradient(135deg, #0b4f4a 0%, #0f766e 100%);
+}
+
+.green {
+  background: linear-gradient(135deg, #174d2a 0%, #2f7a1f 100%);
+}
+
+.orange {
+  background: linear-gradient(135deg, #8a2e0f 0%, #b9470b 100%);
+}
+
+.blue {
+  background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 100%);
+}
+
+.tileIcon {
+  @include flex-center;
+
+  flex-shrink: 0;
+  width: rem(52);
+  height: rem(52);
+  background: rgb(255 255 255 / 14%);
+  border-radius: $radius-md;
+}
+
+.tileText {
+  display: flex;
+  flex-direction: column;
+  gap: rem(2);
+  min-width: 0;
+}
+
+.tileLabel {
+  font-size: fs('sm');
+  opacity: 0.9;
+}
+
+.tileValue {
+  @include truncate;
+
+  font-size: fs('xl');
+  font-weight: $font-weight-bold;
+}
+
+.tileSub {
+  font-size: fs('xs');
+  opacity: 0.85;
 }

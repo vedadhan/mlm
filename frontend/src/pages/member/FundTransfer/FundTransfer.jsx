@@ -9,7 +9,7 @@ import useAsyncAction from '@/hooks/useAsyncAction';
 import useAuth from '@/hooks/useAuth';
 import useMemberLookup from '@/hooks/useMemberLookup';
 import { formatCurrency, formatDate } from '@/utils/format';
-import { queryState, useGetTransfersQuery, useGetWalletSummaryQuery, useTransferMutation } from '@/store/api';
+import { queryState, useGetTopupSummaryQuery, useGetTransfersQuery, useTransferMutation } from '@/store/api';
 
 import styles from '../wallet.module.scss';
 
@@ -41,7 +41,7 @@ const COLUMNS = [
 
 export default function FundTransfer() {
   const { user } = useAuth();
-  const summary = queryState(useGetWalletSummaryQuery(user.id));
+  const summary = queryState(useGetTopupSummaryQuery(user.id));
   const history = queryState(useGetTransfersQuery(user.id));
   const [transfer] = useTransferMutation();
   const { run, pending } = useAsyncAction();
@@ -63,7 +63,7 @@ export default function FundTransfer() {
     const found = {};
     if (!receiver.name) found.toId = receiver.error || 'Enter a valid member ID';
     if (!(amount > 0)) found.amount = 'Enter an amount';
-    else if (amount > balance) found.amount = 'Amount exceeds your wallet balance';
+    else if (amount > balance) found.amount = 'Amount exceeds your top-up wallet balance';
     setErrors(found);
     if (Object.keys(found).length) return;
 
@@ -76,10 +76,13 @@ export default function FundTransfer() {
 
   return (
     <>
-      <Card title="Transfer wallet funds" subtitle="Send money from your wallet to another member's wallet.">
+      <Card
+        title="Transfer top-up funds"
+        subtitle="Send top-up balance to another member — for example so your team member can activate their ID."
+      >
         <form className={styles.form} onSubmit={handleSubmit} noValidate>
           <div className={styles.balance}>
-            <span>Available balance</span>
+            <span>Top-up wallet balance</span>
             <strong>{formatCurrency(balance)}</strong>
           </div>
           <div className="grid-2">

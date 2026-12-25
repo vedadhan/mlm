@@ -130,11 +130,13 @@ export default function Cart() {
             value={paymentMode}
             onChange={(e) => setPaymentMode(e.target.value)}
             options={[
-              { value: 'Wallet', label: `Wallet (balance ${formatCurrency(balance)})` },
+              { value: 'Wallet', label: `Income wallet (balance ${formatCurrency(balance)})` },
               { value: 'UPI', label: 'UPI' },
               { value: 'Card', label: 'Debit / Credit card' },
             ]}
-            error={walletShort ? 'Insufficient wallet balance — add funds or choose another mode' : undefined}
+            error={
+              walletShort ? 'Insufficient income wallet balance — choose another payment mode' : undefined
+            }
           />
           <TextAreaField
             label="Delivery address"

@@ -44,6 +44,29 @@ All app state lives in one Redux store (`src/store/`):
 - A listener middleware saves the session, cart and UI preferences to `localStorage`, and clears the API cache when the signed-in user changes.
 - Redux DevTools work out of the box in development.
 
+## Member panel menu
+
+Modelled on a classic binary-plan member back office:
+
+| Group           | Screens                                                                                                |
+| --------------- | ------------------------------------------------------------------------------------------------------ |
+| Dashboard       | Referral links (left / right), account, team, earnings and binary-business tiles, income & rank charts |
+| Account         | My Profile, Edit Profile, ID Card (printable), Upload KYC, Change Password, Welcome Letter             |
+| Activation      | Activate ID, Top-up Request, Top-up Wallet, Top-up Transfer, Income to Top-up                          |
+| My Team         | Genealogy Tree, Direct / Left / Right / All downline (paid & unpaid tabs), Level Wise Downline, Link   |
+| Income          | Income Report and one page per incentive type (matching bonus shows the weekly closings)               |
+| Ranks & Rewards | Rank ladder, progress and gifts                                                                        |
+| Income Wallet   | Wallet Statement, Withdrawal                                                                           |
+| Shopping        | Order Now, My Cart, My Orders                                                                          |
+| Support         | Complaints and suggestions                                                                             |
+
+### Two wallets
+
+- **Top-up wallet** — filled by approved top-up (fund) requests, transfers from other members and **Income to Top-up**; spent on **Activate ID**. A member can activate their own free ID or any free ID in their downline; the package BV is credited up the tree, as with an admin activation.
+- **Income wallet** — incentives are credited here at payout; spent on withdrawals and wallet purchases.
+
+The mock data snapshot version changed with this split, so a previously saved `mlm.mockDb` is discarded and the demo data starts fresh.
+
 ## Admin panel menu
 
 Grouped like a classic MLM back office:

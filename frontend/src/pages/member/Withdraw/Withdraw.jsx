@@ -57,7 +57,7 @@ export default function Withdraw() {
   const handleSubmit = async (event) => {
     event.preventDefault();
     if (value < MIN_WITHDRAWAL) return setError(`Minimum withdrawal is ${formatCurrency(MIN_WITHDRAWAL)}`);
-    if (value > balance) return setError('Amount exceeds your wallet balance');
+    if (value > balance) return setError('Amount exceeds your income wallet balance');
     setError('');
     const ok = await run(
       () => withdraw({ memberId: user.id, form: { amount: value } }).unwrap(),

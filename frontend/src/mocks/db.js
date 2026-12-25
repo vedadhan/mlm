@@ -406,6 +406,14 @@ const transfers = [
   remark: t.remark,
 }));
 
+// Income wallet → top-up wallet moves (the member funds activations from their earnings)
+const conversions = [{ amount: 1000, days: 60 }].map((c, index) => ({
+  id: `CNV${401 + index}`,
+  memberId: me.id,
+  amount: c.amount,
+  date: daysAgo(c.days),
+}));
+
 // ---------- support tickets ----------
 const tickets = [
   {
@@ -443,78 +451,132 @@ const tickets = [
   },
 ];
 
-// ---------- wallet ledger (built from everything above) ----------
-function buildLedger() {
-  const entries = [
-    ...incomes
-      .filter((i) => i.memberId === me.id && i.status === 'paid' && i.net > 0)
-      .map((i) => ({
-        date: i.date,
-        description: i.description,
-        type: 'credit',
-        amount: i.net,
-        ref: i.id,
-        source: i.type,
-      })),
-    ...fundRequests
-      .filter((f) => f.status === 'approved')
-      .map((f) => ({
-        date: f.requestedAt,
-        description: `Fund added via ${f.mode}`,
-        type: 'credit',
-        amount: f.amount,
-        ref: f.id,
-        source: 'fund-request',
-      })),
-    ...withdrawals
-      .filter((w) => w.status !== 'rejected')
-      .map((w) => ({
-        date: w.requestedAt,
-        description: 'Withdrawal to bank account',
-        type: 'debit',
-        amount: w.amount,
-        ref: w.id,
-        source: 'withdrawal',
-      })),
-    ...transfers.map((t) => ({
-      date: t.date,
-      description: `Transfer to ${t.toName} (${t.toId})`,
-      type: 'debit',
-      amount: t.amount,
-      ref: t.id,
-      source: 'transfer',
-    })),
-    ...orders
-      .filter((o) => o.paymentMode === 'Wallet' && o.status !== 'cancelled')
-      .map((o) => ({
-        date: o.date,
-        description: `Product purchase ${o.id}`,
-        type: 'debit',
-        amount: o.totalDp,
-        ref: o.id,
-        source: 'order',
-      })),
-  ].sort((a, b) => new Date(a.date) - new Date(b.date));
+// ---------- wallets (built from everything above) ----------
+// Every member has two wallets, like a classic binary-plan back office:
+// - income wallet: incentives credited at payout, spent on withdrawals and wallet purchases
+// - top-up wallet: filled by approved fund requests, transfers and income conversions, spent on ID activations
+function runningBalance(entries) {
+  let balance = 0;
+  return [...entries]
+    .sort((a, b) => new Date(a.date) - new Date(b.date))
+    .map((entry) => {
+      balance += entry.type === 'credit' ? entry.amount : -entry.amount;
+      return { ...entry, balance };
+    })
+    .reverse();
+}
 
-  // Opening balance keeps the running balance positive with the generated data
-  let balance = 8000;
-  const ledger = [
+const numbered = (prefix, entries) =>
+  entries.map((entry, index) => ({ id: `${prefix}${index + 1}`, ...entry }));
+
+function buildLedger() {
+  return runningBalance([
+    // Opening balance keeps the running balance positive with the generated data
     {
       id: 'TXN0',
       date: daysAgo(282),
       description: 'Opening balance (joining bonus credit)',
       type: 'credit',
-      amount: balance,
-      balance,
+      amount: 15000,
       ref: '—',
       source: 'opening',
     },
-  ];
-  entries.forEach((entry, index) => {
-    balance += entry.type === 'credit' ? entry.amount : -entry.amount;
-    ledger.push({ id: `TXN${index + 1}`, ...entry, balance });
-  });
-  return ledger.reverse();
+    ...numbered('TXN', [
+      ...incomes
+        .filter((i) => i.memberId === me.id && i.status === 'paid' && i.net > 0)
+        .map((i) => ({
+          date: i.date,
+          description: i.description,
+          type: 'credit',
+          amount: i.net,
+          ref: i.id,
+          source: i.type,
+        })),
+      ...withdrawals
+        .filter((w) => w.status !== 'rejected')
+        .map((w) => ({
+          date: w.requestedAt,
+          description: 'Withdrawal to bank account',
+          type: 'debit',
+          amount: w.amount,
+          ref: w.id,
+          source: 'withdrawal',
+        })),
+      ...orders
+        .filter((o) => o.paymentMode === 'Wallet' && o.status !== 'cancelled')
+        .map((o) => ({
+          date: o.date,
+          description: `Product purchase ${o.id}`,
+          type: 'debit',
+          amount: o.totalDp,
+          ref: o.id,
+          source: 'order',
+        })),
+      ...conversions
+        .filter((c) => c.memberId === me.id)
+        .map((c) => ({
+          date: c.date,
+          description: 'Moved to top-up wallet',
+          type: 'debit',
+          amount: c.amount,
+          ref: c.id,
+          source: 'conversion',
+        })),
+    ]),
+  ]);
+}
+
+function buildTopupLedger() {
+  const memberName = (id) => members.get(id)?.name ?? id;
+  return runningBalance(
+    numbered('TOP', [
+      ...fundRequests
+        .filter((f) => f.status === 'approved')
+        .map((f) => ({
+          date: f.requestedAt,
+          description: `Fund added via ${f.mode} (${f.utr})`,
+          type: 'credit',
+          amount: f.amount,
+          ref: f.id,
+          source: 'fund-request',
+        })),
+      ...transfers
+        .filter((t) => t.fromId === me.id || t.toId === me.id)
+        .map((t) => {
+          const sent = t.fromId === me.id;
+          return {
+            date: t.date,
+            description: sent
+              ? `Transfer to ${t.toName} (${t.toId})`
+              : `Transfer from ${memberName(t.fromId)} (${t.fromId})`,
+            type: sent ? 'debit' : 'credit',
+            amount: t.amount,
+            ref: t.id,
+            source: 'transfer',
+          };
+        }),
+      ...conversions
+        .filter((c) => c.memberId === me.id)
+        .map((c) => ({
+          date: c.date,
+          description: 'Received from income wallet',
+          type: 'credit',
+          amount: c.amount,
+          ref: c.id,
+          source: 'conversion',
+        })),
+      ...activations
+        .filter((a) => a.paidBy === me.id)
+        .map((a) => ({
+          date: a.activatedAt,
+          description: `ID activation ${a.memberId} — ${a.packageName}`,
+          type: 'debit',
+          amount: a.amount,
+          ref: a.id,
+          source: 'activation',
+        })),
+    ]),
+  );
 }
 
 // ---------- admin-wide data (other members in the company) ----------
@@ -588,6 +650,55 @@ const activations = [...members.values()]
     };
   })
   .reverse();
+
+// One downline ID the demo member activated from their own top-up wallet
+const sponsoredActivation = activations.find((a) => {
+  const age = (today - new Date(a.activatedAt)) / DAY;
+  return a.memberId !== me.id && members.get(a.memberId)?.sponsorId === me.id && age > 30 && age < 110;
+});
+if (sponsoredActivation) {
+  const pkg = ACTIVATION_PACKAGES[0];
+  Object.assign(sponsoredActivation, {
+    packageId: pkg.id,
+    packageName: pkg.name,
+    amount: pkg.amount,
+    bv: pkg.bv,
+    mode: 'Top-up wallet',
+    paidBy: me.id,
+  });
+}
+
+// Activates a free ID with a package: credits the package BV to the member and every upline leg, and
+// records the activation (its joining kit waits for delivery). `paidBy` is the member whose top-up wallet
+// paid for it; admin activations have none.
+function activateId(member, pkg, { mode, paidBy = null }) {
+  const now = new Date().toISOString();
+  Object.assign(member, { status: 'active', activatedAt: now, selfBv: (member.selfBv ?? 0) + pkg.bv });
+  let child = member;
+  let upline = members.get(member.parentId);
+  while (upline) {
+    const key = upline.leftId === child.id ? 'leftBv' : 'rightBv';
+    upline[key] = (upline[key] ?? 0) + pkg.bv;
+    child = upline;
+    upline = members.get(upline.parentId);
+  }
+  const activation = {
+    id: `ACT${9001 + activations.length}`,
+    memberId: member.id,
+    memberName: member.name,
+    packageId: pkg.id,
+    packageName: pkg.name,
+    amount: pkg.amount,
+    bv: pkg.bv,
+    mode,
+    paidBy,
+    activatedAt: now,
+    deliveryStatus: 'pending',
+    deliveredAt: null,
+  };
+  activations.unshift(activation);
+  return activation;
+}
 
 // ---------- rank rewards (gifts) waiting for delivery ----------
 let rewardSeq = 600;
@@ -850,7 +961,7 @@ matching.reverse();
 // Member-side lists hold the same objects as the admin lists (an approval shows up on both sides), so the
 // snapshot stores them as IDs and re-links them on load. Arrays and maps are refilled in place because the
 // ledger builder and the store below hold references to them.
-const SNAPSHOT_VERSION = 2;
+const SNAPSHOT_VERSION = 3;
 const refill = (target, items) => target.splice(0, target.length, ...items);
 const ids = (list) => list.map((item) => item.id);
 const relink = (saved, source) => saved.map((id) => source.find((item) => item.id === id)).filter(Boolean);
@@ -866,6 +977,7 @@ function snapshot() {
     matching,
     products,
     transfers,
+    conversions,
     activations,
     rewards,
     masters,
@@ -897,6 +1009,7 @@ function hydrate(saved) {
   refill(matching, saved.matching);
   refill(products, saved.products);
   refill(transfers, saved.transfers);
+  refill(conversions, saved.conversions);
   refill(activations, saved.activations);
   refill(rewards, saved.rewards);
   refill(enquiries, saved.enquiries);
@@ -944,14 +1057,19 @@ export const db = {
     orders: adminOrders,
     tickets: adminTickets,
   },
+  conversions,
   ledger: buildLedger(),
+  topupLedger: buildTopupLedger(),
+  // Call after anything that moves money (approvals, transfers, activations…)
   rebuildLedger() {
     this.ledger = buildLedger();
+    this.topupLedger = buildTopupLedger();
   },
   persist() {
     storage.set(STORAGE_KEYS.MOCK_DB, snapshot());
   },
   addMember,
+  activateId,
   subtreeIds,
   nextId,
   daysAgo,

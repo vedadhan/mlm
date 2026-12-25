@@ -30,9 +30,22 @@ export const MEMBER_NAV = [
     children: [
       { label: 'My Profile', to: ROUTES.MEMBER_PROFILE, permission: P.PROFILE_VIEW },
       { label: 'Edit Profile', to: ROUTES.MEMBER_EDIT_PROFILE, permission: P.PROFILE_EDIT },
+      { label: 'ID Card', to: ROUTES.MEMBER_ID_CARD, permission: P.PROFILE_VIEW },
       { label: 'Upload KYC', to: ROUTES.MEMBER_KYC, permission: P.KYC_UPLOAD },
       { label: 'Change Password', to: ROUTES.MEMBER_CHANGE_PASSWORD, permission: P.PASSWORD_CHANGE },
       { label: 'Welcome Letter', to: ROUTES.MEMBER_WELCOME_LETTER, permission: P.PROFILE_VIEW },
+    ],
+  },
+  // Top-up (activation) wallet: filled by fund requests, spent on activating IDs
+  {
+    label: 'Activation',
+    icon: Zap,
+    children: [
+      { label: 'Activate ID', to: ROUTES.MEMBER_ACTIVATE, permission: P.ID_ACTIVATE },
+      { label: 'Top-up Request', to: ROUTES.MEMBER_FUND_REQUEST, permission: P.WALLET_FUND_REQUEST },
+      { label: 'Top-up Wallet', to: ROUTES.MEMBER_TOPUP_WALLET, permission: P.WALLET_VIEW },
+      { label: 'Top-up Transfer', to: ROUTES.MEMBER_FUND_TRANSFER, permission: P.WALLET_TRANSFER },
+      { label: 'Income to Top-up', to: ROUTES.MEMBER_INCOME_TO_TOPUP, permission: P.WALLET_TRANSFER },
     ],
   },
   {
@@ -62,12 +75,10 @@ export const MEMBER_NAV = [
   },
   { label: 'Ranks & Rewards', icon: Award, to: ROUTES.MEMBER_RANKS, permission: P.RANKS_VIEW },
   {
-    label: 'My Wallet',
+    label: 'Income Wallet',
     icon: Wallet,
     children: [
       { label: 'Wallet Statement', to: ROUTES.MEMBER_WALLET, end: true, permission: P.WALLET_VIEW },
-      { label: 'Fund Request', to: ROUTES.MEMBER_FUND_REQUEST, permission: P.WALLET_FUND_REQUEST },
-      { label: 'Fund Transfer', to: ROUTES.MEMBER_FUND_TRANSFER, permission: P.WALLET_TRANSFER },
       { label: 'Withdrawal', to: ROUTES.MEMBER_WITHDRAW, permission: P.WALLET_WITHDRAW },
     ],
   },

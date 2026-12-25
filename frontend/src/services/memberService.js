@@ -16,9 +16,12 @@ export const getMember = (id) => {
   return member;
 };
 
+// Only the demo member has wallet history in the mock data; everyone else starts at zero
 export const ledgerFor = (id) => (id === DEMO_MEMBER_ID ? db.ledger : []);
+export const topupLedgerFor = (id) => (id === DEMO_MEMBER_ID ? db.topupLedger : []);
 export const incomesFor = (id) => db.incomes.filter((income) => income.memberId === id);
 export const walletBalance = (id) => ledgerFor(id)[0]?.balance ?? 0;
+export const topupBalance = (id) => topupLedgerFor(id)[0]?.balance ?? 0;
 
 // Last 4 weeks of new BV per side — used to check monthly rank maintenance
 function monthlyBv(id) {
@@ -100,20 +103,26 @@ const memberService = {
         .slice(1)
         .map((mid) => db.members.get(mid));
       const incomes = canViewIncome ? incomesFor(id) : [];
-      const lastWeek = id === DEMO_MEMBER_ID ? db.matching[0] : null;
+      const isDemo = id === DEMO_MEMBER_ID;
+      const lastWeek = isDemo ? db.matching[0] : null;
+      const directs = [...db.members.values()].filter((m) => m.sponsorId === id);
+      const activation = db.activations.find((a) => a.memberId === id) ?? null;
       return {
         member,
         canViewIncome,
         totalEarnings: incomes.reduce((t, i) => t + i.net, 0),
         unpaidEarnings: incomes.filter((i) => i.status === 'unpaid').reduce((t, i) => t + i.net, 0),
         walletBalance: walletBalance(id),
+        topupBalance: topupBalance(id),
+        package: activation && { name: activation.packageName, amount: activation.amount, bv: activation.bv },
         team: {
           total: team.length,
           active: team.filter((m) => m.status === 'active').length,
           inactive: team.filter((m) => m.status !== 'active').length,
           left: member.leftCount ?? 0,
           right: member.rightCount ?? 0,
-          direct: [...db.members.values()].filter((m) => m.sponsorId === id).length,
+          direct: directs.length,
+          directActive: directs.filter((m) => m.status === 'active').length,
         },
         bv: {
           self: member.selfBv,
@@ -121,12 +130,17 @@ const memberService = {
           right: member.rightBv ?? 0,
           carryLeft: lastWeek?.carryLeft ?? 0,
           carryRight: lastWeek?.carryRight ?? 0,
+          // Lifetime BV paid out by the weekly matching (the demo's "paid pairs")
+          matched: isDemo ? db.matching.reduce((t, w) => t + w.matchedBv, 0) : 0,
         },
         rank: rankProgress(member),
         incomeSeries: monthlySeries(incomes),
         incomeByType: INCENTIVE_TYPES.map((type) => ({
           ...type,
           total: incomes.filter((i) => i.type === type.id).reduce((t, i) => t + i.net, 0),
+          unpaid: incomes
+            .filter((i) => i.type === type.id && i.status === 'unpaid')
+            .reduce((t, i) => t + i.net, 0),
         })),
         recentIncomes: incomes.slice(0, 5),
         recentJoinees: [...team].sort((a, b) => new Date(b.joinedAt) - new Date(a.joinedAt)).slice(0, 5),

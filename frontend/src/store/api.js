@@ -1,5 +1,6 @@
 import { createApi, fakeBaseQuery } from '@reduxjs/toolkit/query/react';
 
+import activationService from '@/services/activationService';
 import adminService from '@/services/adminService';
 import authService from '@/services/authService';
 import incomeService from '@/services/incomeService';
@@ -95,6 +96,14 @@ export const api = createApi({
     getLedger: build.query(query((id) => walletService.getLedger(id), ['Wallet'])),
     getMyFundRequests: build.query(query((id) => walletService.getFundRequests(id), ['FundRequests'])),
     getTransfers: build.query(query((id) => walletService.getTransfers(id), ['Wallet'])),
+    getTopupSummary: build.query(
+      query((id) => walletService.getTopupSummary(id), ['Wallet', 'FundRequests']),
+    ),
+    getTopupLedger: build.query(query((id) => walletService.getTopupLedger(id), ['Wallet'])),
+    getConversions: build.query(query((id) => walletService.getConversions(id), ['Wallet'])),
+    convertToTopup: build.mutation(
+      mutation(({ memberId, form }) => walletService.convertToTopup(memberId, form), ['Wallet']),
+    ),
     getMyWithdrawals: build.query(query((id) => walletService.getWithdrawals(id), ['Withdrawals'])),
     requestFund: build.mutation(
       mutation(({ memberId, form }) => walletService.requestFund(memberId, form), ['FundRequests']),
@@ -104,6 +113,15 @@ export const api = createApi({
     ),
     withdraw: build.mutation(
       mutation(({ memberId, form }) => walletService.withdraw(memberId, form), ['Withdrawals', 'Wallet']),
+    ),
+
+    getActivatable: build.query(query((id) => activationService.getActivatable(id), ['Members'])),
+    getMyActivations: build.query(query((id) => activationService.getMyActivations(id), ['Activations'])),
+    activateId: build.mutation(
+      mutation(
+        ({ memberId, form }) => activationService.activate(memberId, form),
+        ['Activations', 'Members', 'Wallet'],
+      ),
     ),
 
     getMyOrders: build.query(query((id) => shopService.getOrders(id), ['Orders'])),
@@ -252,10 +270,17 @@ export const {
   useGetLedgerQuery,
   useGetMyFundRequestsQuery,
   useGetTransfersQuery,
+  useGetTopupSummaryQuery,
+  useGetTopupLedgerQuery,
+  useGetConversionsQuery,
+  useConvertToTopupMutation,
   useGetMyWithdrawalsQuery,
   useRequestFundMutation,
   useTransferMutation,
   useWithdrawMutation,
+  useGetActivatableQuery,
+  useGetMyActivationsQuery,
+  useActivateIdMutation,
   useGetMyOrdersQuery,
   usePlaceOrderMutation,
   useGetMyTicketsQuery,

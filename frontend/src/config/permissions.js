@@ -16,6 +16,7 @@ export const PERMISSIONS = Object.freeze({
   WALLET_FUND_REQUEST: 'wallet:fund-request',
   WALLET_TRANSFER: 'wallet:transfer',
   WALLET_WITHDRAW: 'wallet:withdraw',
+  ID_ACTIVATE: 'id:activate',
   SHOP_ORDER: 'shop:order',
   SUPPORT_USE: 'support:use',
 
@@ -59,6 +60,7 @@ export const ROLE_PERMISSIONS = Object.freeze({
     P.WALLET_FUND_REQUEST,
     P.WALLET_TRANSFER,
     P.WALLET_WITHDRAW,
+    P.ID_ACTIVATE,
     P.SHOP_ORDER,
     P.SUPPORT_USE,
   ]),
@@ -99,7 +101,7 @@ export const RESTRICTIONS = Object.freeze([
   {
     id: 'withdrawal',
     label: 'Withdrawal blocked',
-    hint: 'The member cannot request withdrawals or transfer wallet funds.',
+    hint: 'The member cannot request withdrawals, transfer top-up funds or move income to top-up.',
   },
 ]);
 

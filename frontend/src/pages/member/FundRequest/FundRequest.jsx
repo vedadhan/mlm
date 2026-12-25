@@ -81,8 +81,8 @@ export default function FundRequest() {
     <>
       <div className="grid-2">
         <Card
-          title="Request wallet funds"
-          subtitle="Pay the company account, then submit the payment reference."
+          title="Request top-up funds"
+          subtitle="Pay the company account, then submit the payment reference. Top-up funds are used to activate IDs."
         >
           <form className={styles.form} onSubmit={handleSubmit} noValidate>
             <TextField
@@ -125,12 +125,12 @@ export default function FundRequest() {
             )}
           </dl>
           <p className="table-note">
-            Funds are credited to your wallet after the admin verifies the payment.
+            Funds are credited to your top-up wallet after the admin verifies the payment.
           </p>
         </Card>
       </div>
 
-      <Card title="Fund request history">
+      <Card title="Top-up request history">
         <DataTable
           columns={COLUMNS}
           rows={history.data}

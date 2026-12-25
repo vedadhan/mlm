@@ -1,4 +1,4 @@
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Clock, Plus } from 'lucide-react';
+import { ArrowDownLeft, ArrowRight, ArrowUpRight, Clock } from 'lucide-react';
 import { useState } from 'react';
 
 import { StatusBadge } from '@/components/common/Badge/Badge';
@@ -50,18 +50,16 @@ export default function Wallet() {
   return (
     <>
       <PageHeader
-        eyebrow="Available wallet balance"
+        eyebrow="Income wallet balance"
         title={s ? formatCurrency(s.balance) : '…'}
+        subtitle="Your incentives are credited here at every payout. Withdraw to your bank or use them for activations."
         actions={
           <>
-            <Button to={ROUTES.MEMBER_FUND_REQUEST} variant="light" icon={Plus}>
-              Add funds
-            </Button>
             <Button to={ROUTES.MEMBER_WITHDRAW} variant="light" icon={ArrowUpRight}>
               Withdraw
             </Button>
-            <Button to={ROUTES.MEMBER_FUND_TRANSFER} variant="light" icon={ArrowLeftRight}>
-              Transfer
+            <Button to={ROUTES.MEMBER_INCOME_TO_TOPUP} variant="light" icon={ArrowRight}>
+              Move to top-up
             </Button>
           </>
         }
@@ -84,7 +82,7 @@ export default function Wallet() {
         />
       </div>
 
-      <Card title="Transaction history">
+      <Card title="Income wallet statement">
         <DataTable
           columns={COLUMNS}
           rows={filtered}

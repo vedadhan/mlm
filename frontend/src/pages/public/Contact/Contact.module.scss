@@ -42,6 +42,10 @@
   > span:last-child {
     font-weight: $font-weight-semibold;
     overflow-wrap: anywhere;
+
+    @include mq-down('sm') {
+      font-size: fs('sm');
+    }
   }
 }
 

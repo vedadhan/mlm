@@ -88,6 +88,13 @@
   }
 }
 
+// Finger-friendly sizing on touch screens of any width
+@mixin touch {
+  @media (pointer: coarse) {
+    @content;
+  }
+}
+
 @mixin reduced-motion {
   @media (prefers-reduced-motion: reduce) {
     @content;

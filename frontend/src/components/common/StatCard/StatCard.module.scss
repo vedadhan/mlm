@@ -35,6 +35,13 @@
   gap: space(3);
   align-items: center;
   justify-content: space-between;
+
+  // Two cards per row on phones: icon above the label so neither is squeezed
+  @include mq-down('sm') {
+    flex-direction: column-reverse;
+    gap: space(2);
+    align-items: flex-start;
+  }
 }
 
 .label {
@@ -73,11 +80,16 @@
 }
 
 .value {
-  @include truncate;
-
-  font-size: fs('2xl');
+  font-size: fs('xl');
   font-weight: $font-weight-bold;
   color: var(--color-text);
+  overflow-wrap: anywhere;
+
+  @include mq('sm') {
+    @include truncate;
+
+    font-size: fs('2xl');
+  }
 }
 
 .hint {

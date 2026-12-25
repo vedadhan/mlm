@@ -63,6 +63,7 @@ $breakpoints: (
 $container-max-width: 1200px;
 $header-height: 72px;
 $sidebar-width: 264px;
+$panel-max-width: 1600px; // panel pages stay centred beyond this on very wide screens
 
 // Radius
 $radius-sm: 4px;

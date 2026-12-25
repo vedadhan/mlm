@@ -83,6 +83,10 @@
 .sm {
   padding: space(2) space(3);
   font-size: fs('sm');
+
+  @include touch {
+    min-height: rem(40);
+  }
 }
 
 .md {

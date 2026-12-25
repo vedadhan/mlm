@@ -96,11 +96,16 @@ function Branch({ node, parentId, position, levelsBelow, onSelect, addRoute, isR
   );
 }
 
+// The tree is wider than small screens: start centred on the root member instead of the far left
+const centreScroll = (el) => {
+  if (el) el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
+};
+
 // Renders a tree from teamService.getTree(rootId, depth). Clicking a member re-roots the tree on them.
 // Empty slots link to `addRoute` (the public join form by default, Add Member in the admin panel).
 export default function BinaryTree({ tree, depth, onSelect, addRoute = ROUTES.REGISTER }) {
   return (
-    <div className={styles.scroller}>
+    <div key={tree.id} className={styles.scroller} ref={centreScroll}>
       <ul className={styles.tree}>
         <Branch node={tree} levelsBelow={depth} onSelect={onSelect} addRoute={addRoute} isRoot />
       </ul>

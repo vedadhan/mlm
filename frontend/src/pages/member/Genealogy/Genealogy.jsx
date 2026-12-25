@@ -45,7 +45,7 @@ export default function Genealogy() {
   return (
     <Card
       title="Genealogy tree"
-      subtitle="Click a member to view their tree. Hover to see left/right counts and BV."
+      subtitle="Select a member to view their tree. Hover over a member, or tap the top one, to see left/right counts and BV."
       actions={
         <form className={styles.search} onSubmit={handleSearch}>
           <Search size={16} aria-hidden="true" />

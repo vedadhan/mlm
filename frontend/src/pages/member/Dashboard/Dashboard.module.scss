@@ -139,20 +139,39 @@
 
 .tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(#{rem(240)}, 100%), 1fr));
-  gap: space(4);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: space(3);
+
+  @include mq-down('sm') {
+    > :last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @include mq('sm') {
+    grid-template-columns: repeat(auto-fill, minmax(rem(240), 1fr));
+    gap: space(4);
+  }
 }
 
 // Saturated gradients keep white text at 4.5:1 or better in light and dark themes
 .tile {
   display: flex;
-  gap: space(4);
-  align-items: center;
+  flex-direction: column;
+  gap: space(3);
+  align-items: flex-start;
   min-width: 0;
-  padding: space(5);
+  padding: space(4);
   color: #fff;
   border-radius: $radius-lg;
   box-shadow: var(--shadow-md);
+
+  @include mq('sm') {
+    flex-direction: row;
+    gap: space(4);
+    align-items: center;
+    padding: space(5);
+  }
 }
 
 .tileLink {
@@ -190,10 +209,15 @@
   @include flex-center;
 
   flex-shrink: 0;
-  width: rem(52);
-  height: rem(52);
+  width: rem(40);
+  height: rem(40);
   background: rgb(255 255 255 / 14%);
   border-radius: $radius-md;
+
+  @include mq('sm') {
+    width: rem(52);
+    height: rem(52);
+  }
 }
 
 .tileText {
@@ -209,10 +233,15 @@
 }
 
 .tileValue {
-  @include truncate;
-
-  font-size: fs('xl');
+  font-size: fs('lg');
   font-weight: $font-weight-bold;
+  overflow-wrap: anywhere;
+
+  @include mq('sm') {
+    @include truncate;
+
+    font-size: fs('xl');
+  }
 }
 
 .tileSub {

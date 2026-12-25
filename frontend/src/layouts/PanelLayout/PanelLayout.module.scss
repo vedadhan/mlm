@@ -61,7 +61,7 @@
   gap: space(2);
   align-items: center;
   justify-content: space-between;
-  padding: space(5) space(4);
+  padding: space(5) space(3);
   border-bottom: 1px solid rgb(255 255 255 / 8%);
 }
 
@@ -71,6 +71,7 @@
 
 .closeSidebar {
   display: flex;
+  flex-shrink: 0;
   padding: space(2);
   margin-right: calc(-1 * #{space(2)});
   color: var(--color-sidebar-text);
@@ -243,7 +244,11 @@
 
   flex: 1;
   font-family: $font-family-base;
-  font-size: fs('lg');
+  font-size: fs('md');
+
+  @include mq('sm') {
+    font-size: fs('lg');
+  }
 
   @include mq('md') {
     font-size: fs('xl');
@@ -364,7 +369,10 @@
   display: flex;
   flex-wrap: wrap;
   gap: space(2);
+  width: 100%;
+  max-width: $panel-max-width;
   padding: space(4) space(4) 0;
+  margin-inline: auto;
   font-size: fs('xs');
   color: var(--color-text-muted);
 
@@ -387,8 +395,9 @@
   flex-direction: column;
   gap: space(5);
   width: 100%;
-  max-width: rem(1280);
+  max-width: $panel-max-width;
   padding: space(4);
+  margin-inline: auto;
 
   @include mq('md') {
     gap: space(6);

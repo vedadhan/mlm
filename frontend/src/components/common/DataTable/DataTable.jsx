@@ -23,6 +23,8 @@ function downloadCsv(filename, columns, rows) {
 }
 
 /**
+ * On phones each row is shown as a card (header label + value per line), so no column is off-screen.
+ *
  * columns: [{ key, header, render?(row, index), value?(row) (for search/export), align?, export? }]
  * searchKeys: row keys matched by the search box; omit to hide search
  */
@@ -117,8 +119,14 @@ export default function DataTable({
               {visible.map((row, index) => (
                 <tr key={row[rowKey] ?? index}>
                   {columns.map((column) => (
-                    <td key={column.key} className={cx(column.align && styles[column.align])}>
-                      {column.render ? column.render(row, start + index) : valueOf(row, column)}
+                    <td
+                      key={column.key}
+                      className={cx(column.align && styles[column.align])}
+                      data-label={column.header || undefined}
+                    >
+                      <div className={styles.cell}>
+                        {column.render ? column.render(row, start + index) : valueOf(row, column)}
+                      </div>
                     </td>
                   ))}
                 </tr>

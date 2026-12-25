@@ -15,8 +15,19 @@
 // Panel layout helpers
 .grid-stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(#{rem(220)}, 100%), 1fr));
-  gap: space(4);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: space(3);
+
+  @include mq-down('sm') {
+    > :last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @include mq('sm') {
+    grid-template-columns: repeat(auto-fit, minmax(rem(220), 1fr));
+    gap: space(4);
+  }
 
   @include mq('md') {
     gap: space(5);
@@ -79,6 +90,10 @@
 }
 
 .link-button {
+  @include touch {
+    min-height: rem(40);
+  }
+
   font-weight: $font-weight-semibold;
   color: var(--color-primary);
 

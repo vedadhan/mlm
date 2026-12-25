@@ -6,6 +6,10 @@
   border: 1px solid var(--color-border);
   border-radius: $radius-sm;
 
+  @include touch {
+    min-height: rem(40);
+  }
+
   &:disabled {
     opacity: 0.5;
   }

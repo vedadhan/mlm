@@ -18,6 +18,10 @@
   flex-wrap: wrap;
   gap: space(2);
   align-items: center;
+
+  // Lets a long tab strip scroll inside the toolbar instead of widening the page
+  min-width: 0;
+  max-width: 100%;
 }
 
 .search {
@@ -62,6 +66,10 @@
   color: var(--color-primary);
   border: 1px solid var(--color-border);
   border-radius: $radius-md;
+
+  @include touch {
+    min-height: rem(40);
+  }
 
   &:hover:not(:disabled) {
     background: var(--color-primary-soft);
@@ -110,8 +118,10 @@
     color: var(--color-text);
   }
 
-  tbody tr:last-child td {
-    border-bottom: 0;
+  @include mq('md') {
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
   }
 
   tbody tr:hover td {
@@ -124,6 +134,88 @@
 
   .center {
     text-align: center;
+  }
+}
+
+// Phones: every row becomes a card with one "label: value" line per column
+@include mq-down('md') {
+  .scroller {
+    overflow: visible;
+    border: 0;
+  }
+
+  .table {
+    &,
+    tbody,
+    tr {
+      display: block;
+    }
+
+    thead {
+      @include visually-hidden;
+    }
+
+    tr {
+      overflow: hidden;
+      border: 1px solid var(--color-border-soft);
+      border-radius: $radius-md;
+
+      & + tr {
+        margin-top: space(3);
+      }
+    }
+
+    td {
+      display: flex;
+      gap: space(4);
+      align-items: baseline;
+      justify-content: space-between;
+      padding: space(2) space(3);
+      white-space: normal;
+
+      &::before {
+        flex: 0 0 auto;
+        max-width: 45%;
+        font-size: fs('xs');
+        font-weight: $font-weight-semibold;
+        color: var(--color-text-label);
+        content: attr(data-label);
+      }
+
+      // Action columns have no header: give the buttons the whole line
+      &:not([data-label]) {
+        &::before {
+          content: none;
+        }
+
+        .cell {
+          flex: 1;
+        }
+      }
+
+      &:first-child {
+        background: var(--color-surface-alt);
+      }
+
+      &:last-child {
+        border-bottom: 0;
+      }
+    }
+
+    .cell {
+      min-width: 0;
+      text-align: right;
+      overflow-wrap: anywhere;
+    }
+
+    :global(.cell-wrap) {
+      min-width: 0;
+    }
+
+    :global(.row-actions) {
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
   }
 }
 
@@ -147,6 +239,12 @@
 
     width: rem(36);
     height: rem(36);
+
+    @include touch {
+      width: rem(44);
+      height: rem(44);
+    }
+
     color: var(--color-text);
     border: 1px solid var(--color-border);
     border-radius: $radius-md;

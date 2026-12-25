@@ -22,12 +22,30 @@ import styles from './PanelLayout.module.scss';
 
 const CURRENT_YEAR = new Date().getFullYear();
 
-function NavGroup({ item, pathname }) {
-  const containsActive = item.children.some((child) => pathname.startsWith(child.to));
-  // Groups containing the current page start expanded until the member toggles them
-  const [toggled, setToggled] = useState(null);
-  const open = toggled ?? containsActive;
+// Label of the group holding the current page. The longest matching path wins, because some pages sit under
+// another group's path (Activation → /member/wallet/fund-request vs Income Wallet → /member/wallet).
+function findActiveGroup(nav, pathname) {
+  let best = { label: null, length: 0 };
+  for (const { label, children = [] } of nav) {
+    for (const { to } of children) {
+      const matches = pathname === to || pathname.startsWith(`${to}/`);
+      if (matches && to.length > best.length) best = { label, length: to.length };
+    }
+  }
+  return best.label;
+}
 
+// Sidebar accordion: one group open at a time. The current page's group is open by default; a click
+// overrides that until the next navigation.
+function useNavAccordion(nav, pathname) {
+  const activeGroup = findActiveGroup(nav, pathname);
+  const [choice, setChoice] = useState(null);
+  const openGroup = choice?.pathname === pathname ? choice.label : activeGroup;
+  const toggleGroup = (label) => setChoice({ pathname, label: label === openGroup ? null : label });
+  return { activeGroup, openGroup, toggleGroup };
+}
+
+function NavGroup({ item, containsActive, open, onToggle }) {
   const Icon = item.icon;
   return (
     <li>
@@ -35,7 +53,7 @@ function NavGroup({ item, pathname }) {
         type="button"
         className={cx(styles.link, containsActive && styles.groupActive)}
         aria-expanded={open}
-        onClick={() => setToggled(!open)}
+        onClick={onToggle}
       >
         <Icon size={18} aria-hidden="true" />
         <span>{item.label}</span>
@@ -112,6 +130,7 @@ export default function PanelLayout({ nav, homeRoute, roleLabel, showCart = fals
   // lacks renders "Access restricted" (the API refuses the data too). While a temporary password is
   // pending, the menu is reduced to Change Password.
   const visibleNav = mustChangePassword ? [] : filterNav(nav, can);
+  const { activeGroup, openGroup, toggleGroup } = useNavAccordion(visibleNav, pathname);
   const allowed = matches.every((m) => !m.handle?.permission || can(m.handle.permission));
 
   const handleLogout = () => {
@@ -143,7 +162,13 @@ export default function PanelLayout({ nav, homeRoute, roleLabel, showCart = fals
           <ul>
             {visibleNav.map((item) =>
               item.children ? (
-                <NavGroup key={item.label} item={item} pathname={pathname} />
+                <NavGroup
+                  key={item.label}
+                  item={item}
+                  containsActive={item.label === activeGroup}
+                  open={item.label === openGroup}
+                  onToggle={() => toggleGroup(item.label)}
+                />
               ) : (
                 <li key={item.to}>
                   <NavLink

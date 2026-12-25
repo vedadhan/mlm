@@ -91,7 +91,7 @@ Activation packages (`ACTIVATION_PACKAGES` in `src/mocks/company.js`) and the co
 There are two roles, **admin** and **member**. Members cannot sign themselves up: the admin creates every login.
 
 - **Admin → Members → Add Member** creates the member, places them in the binary tree and issues their login (Member ID + password, auto-generated if left blank). The password is shown once; afterwards it can only be reset from **Manage Member**.
-- **Public `/register`** submits a _join request_ (no password). The admin approves it under **Join Requests**, which creates the member and issues the login the same way.
+- **Public `/register`** submits a _join request_ (no password). **Join by sponsor / referral** = Yes asks for the sponsor's ID and fills in their name; No places the applicant directly under the company. The admin approves it under **Join Requests**, which creates the member and issues the login the same way.
 - Admin-issued passwords are temporary by default: the member is held on **Change Password** after their first sign-in.
 - **Manage Member** also edits the profile and bank details (members can't change bank details themselves), activates/deactivates the ID, and sets per-member restrictions: _login blocked_, _view payout blocked_, _withdrawal blocked_. These apply immediately, even to a signed-in member.
 - Seeded members other than the demo member have no login until the admin issues one (Members → "No login" tab).

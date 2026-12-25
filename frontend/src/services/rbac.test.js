@@ -1,5 +1,5 @@
 import { STORAGE_KEYS } from '@/config/constants';
-import { DEMO_ADMIN, DEMO_MEMBER_ID, DEMO_MEMBER_PASSWORD } from '@/mocks/db';
+import { COMPANY_ID, DEMO_ADMIN, DEMO_MEMBER_ID, DEMO_MEMBER_PASSWORD } from '@/mocks/db';
 import adminService from '@/services/adminService';
 import authService from '@/services/authService';
 import incomeService from '@/services/incomeService';
@@ -95,6 +95,25 @@ describe('admin-issued credentials', () => {
       authService.login({ userId: profile.email, password: credentials.password }),
     ).resolves.toMatchObject({ user: { id: member.id } });
     await expect(adminService.approveJoinRequest(request.id, {})).rejects.toMatchObject({ status: 409 });
+  });
+});
+
+describe('joining under the company', () => {
+  it('approves a request without a sponsor as a top-level member', async () => {
+    const request = await authService.submitJoinRequest({
+      ...newProfile(),
+      sponsorId: '',
+      dob: '1990-01-01',
+      gender: 'Male',
+      city: 'Lucknow',
+      state: 'Uttar Pradesh',
+      pincode: '226001',
+    });
+    expect(request.sponsorId).toBe(COMPANY_ID);
+
+    await asAdmin();
+    const { member } = await adminService.approveJoinRequest(request.id, { password: 'Join@1234' });
+    expect(member).toMatchObject({ sponsorId: COMPANY_ID, parentId: null });
   });
 });
 

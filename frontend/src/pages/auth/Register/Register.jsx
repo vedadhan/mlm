@@ -16,6 +16,7 @@ import { useSubmitJoinRequestMutation } from '@/store/api';
 import styles from './Register.module.scss';
 
 const RULES = {
+  joinBy: (v) => (!v ? 'Select Yes or No' : ''),
   name: (v) => (v.trim().length < 3 ? 'Enter your full name' : ''),
   mobile: (v) => (!isMobile(v) ? 'Enter a valid 10-digit mobile number' : ''),
   email: (v) => (!isEmail(v) ? 'Enter a valid email address' : ''),
@@ -41,6 +42,8 @@ export default function Register() {
     email: '',
     dob: '',
     gender: '',
+    // Referral links carry ?sponsor=, so they open with the sponsor already chosen
+    joinBy: params.get('sponsor') ? 'yes' : '',
     sponsorId: params.get('sponsor') ?? '',
     position: params.get('position') ?? '',
     pincode: '',
@@ -54,7 +57,8 @@ export default function Register() {
   const [created, setCreated] = useState(null);
 
   // Look up the sponsor as the ID is typed so the member can confirm who referred them
-  const sponsor = useMemberLookup(form.sponsorId);
+  const hasSponsor = form.joinBy === 'yes';
+  const sponsor = useMemberLookup(hasSponsor ? form.sponsorId : '');
 
   const update = (field) => (event) => {
     const value = event.target.type === 'checkbox' ? event.target.checked : event.target.value;
@@ -65,13 +69,17 @@ export default function Register() {
   const handleSubmit = async (event) => {
     event.preventDefault();
     const found = validate(form, RULES);
-    if (sponsor.error) found.sponsorId = sponsor.error;
+    if (hasSponsor && !form.sponsorId.trim()) found.sponsorId = 'Enter the Sponsor / Referral ID';
+    else if (sponsor.error) found.sponsorId = sponsor.error;
     setErrors(found);
     if (Object.keys(found).length) return;
 
     setPending(true);
     try {
-      const request = await submitJoinRequest(form).unwrap();
+      const request = await submitJoinRequest({
+        ...form,
+        sponsorId: hasSponsor ? form.sponsorId : '',
+      }).unwrap();
       setCreated({ ...request, onBehalf: isMember });
     } catch (err) {
       setErrors(/sponsor/i.test(err.message) ? { sponsorId: err.message } : { email: err.message });
@@ -109,14 +117,37 @@ export default function Register() {
       <form className={styles.card} onSubmit={handleSubmit} noValidate>
         <FormSection title="Sponsor & placement">
           <FormGrid columns={3}>
-            <TextField
-              label="Sponsor / Referral ID"
-              placeholder="e.g. AYU100245 (optional)"
-              value={form.sponsorId}
-              onChange={update('sponsorId')}
-              error={errors.sponsorId || sponsor.error}
-              hint={sponsor.name ? `Sponsor: ${sponsor.name}` : 'Leave blank to join under the company'}
+            <SelectField
+              label="Join by sponsor / referral"
+              placeholder="Select Yes or No"
+              options={[
+                { value: 'yes', label: 'Yes' },
+                { value: 'no', label: 'No' },
+              ]}
+              value={form.joinBy}
+              onChange={update('joinBy')}
+              error={errors.joinBy}
+              hint={form.joinBy === 'no' ? 'You will join directly under the company' : undefined}
+              required
             />
+            {hasSponsor && (
+              <>
+                <TextField
+                  label="Sponsor / Referral ID"
+                  placeholder="e.g. AYU100245"
+                  value={form.sponsorId}
+                  onChange={update('sponsorId')}
+                  error={errors.sponsorId || sponsor.error}
+                  required
+                />
+                <TextField
+                  label="Sponsor name"
+                  placeholder="Filled in from the ID"
+                  value={sponsor.name}
+                  readOnly
+                />
+              </>
+            )}
             <SelectField
               label="Placement side"
               placeholder="Select side"

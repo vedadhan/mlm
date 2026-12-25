@@ -1,6 +1,6 @@
 import { PERMISSIONS } from '@/config/permissions';
 import { INCENTIVE_TYPES, packageById, RANKS } from '@/mocks/company';
-import { DEMO_MEMBER_ID, db } from '@/mocks/db';
+import { COMPANY_ID, DEMO_MEMBER_ID, db } from '@/mocks/db';
 import { issueCredentials } from '@/services/authService';
 import { authorize } from '@/services/authz';
 import { walletBalance } from '@/services/memberService';
@@ -64,7 +64,9 @@ function assertContactAvailable({ email = '', mobile = '' }, exceptId) {
 // Shared by "Add member" and join-request approval: creates the member and issues their login.
 // login: { password?, mustChangePassword } — an empty password is auto-generated.
 function createMemberWithLogin(profile, login) {
-  const sponsorId = (profile.sponsorId ?? '').trim().toUpperCase();
+  // The company is not a member: joining under it means having no sponsor in the tree
+  const enteredId = (profile.sponsorId ?? '').trim().toUpperCase();
+  const sponsorId = enteredId === COMPANY_ID ? '' : enteredId;
   if (sponsorId && !db.members.has(sponsorId))
     throw new ApiError(`Sponsor ID ${sponsorId} was not found`, 422);
   if (!['left', 'right'].includes(profile.position)) throw new ApiError('Select a placement side', 422);

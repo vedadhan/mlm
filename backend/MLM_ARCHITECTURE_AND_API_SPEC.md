@@ -1,6 +1,6 @@
 # Ayuvexa Lifecare: MLM Architecture and API Specification
 
-**Status:** revision 2. Phases 1 to 6 of the [build order](#11-suggested-build-order) are built in `mlm-services`.
+**Status:** revision 2. All seven phases of the [build order](#11-suggested-build-order) are built in `mlm-services`.
 **Changed in revision 2:** spillover placement, configurable pair matching with caps, direct referral bonus, BV summary endpoints, and the three-step Razorpay flow.
 **Target:** Spring Boot 4.2.1, Java 17, package `com.mlm.ecommerce` (the existing `backend/mlm-services` project).
 
@@ -2164,11 +2164,12 @@ Every endpoint from here on requires `ROLE_ADMIN`. Every write is recorded in th
 | `cards.spend` | Net amount of approved withdrawals |
 | `cards.requestedWithdrawal` | All withdrawals not rejected |
 | `cards.unrequestedWithdrawal` | Total of all income wallet balances |
-| `turnover.month` / `week` | Last 6 months / last 8 weeks, oldest first |
+| `turnover.month` / `week` | Last 6 months / last 8 weeks (Monday to Sunday), oldest first |
 | `regions` | Members by state: the top four, then "Other" |
 | `yearly` | Current year and the two before it. **All three keys must be present**, with zeros if empty. |
 | `recentMembers` | The six newest [Member](#member) rows |
-| ★ `cards.deductions` | TDS and admin charges, the demo's "TDS & Admin" tile |
+| `pending.orders` | Paid orders that have not been shipped |
+| ★ `cards.deductions` | `{ "total": 0, "today": 0 }`: TDS and admin charges taken from incomes, the demo's "TDS & Admin" tile |
 
 ### 8.11 Members, access and KYC
 
@@ -2492,7 +2493,7 @@ Permission: `support:manage`.
 | GET | `/admin/tickets` | `adminService.getTickets` |
 | POST | `/admin/tickets/{id}/reply` | `adminService.replyTicket` |
 
-**Reply**: body `{ "reply": "Approved today." }`. Marks the ticket resolved and returns the [Ticket](#ticket). The GET accepts optional ★ `kind` and `status`.
+**Reply**: body `{ "reply": "Approved today." }`. Marks the ticket resolved and returns the [Ticket](#ticket). A later reply replaces the first; a blank one is refused (`422`). The GET accepts optional ★ `kind` and `status`.
 
 #### 8.14.6 Enquiries
 
@@ -2503,7 +2504,7 @@ Permission: `enquiries:manage`.
 | GET | `/admin/enquiries` | `adminService.getEnquiries` |
 | POST | `/admin/enquiries/{id}/reply` | `adminService.replyEnquiry` |
 
-**Reply**: body `{ "reply": "Our team called and shared the details." }`. The reply may be blank to resolve without a note. Returns the [Enquiry](#enquiry).
+**Reply**: body `{ "reply": "Our team called and shared the details." }`. The reply may be blank to resolve without a note. It is a note for the office: **nothing is sent to the visitor.** Returns the [Enquiry](#enquiry).
 
 #### 8.14.7 Masters and settings
 
@@ -2532,15 +2533,15 @@ Permission: `masters:manage`. `{kind}` is `banks`, `countries`, `states` or `cit
 }
 ```
 
-Saving and toggling take and return one record of the matching shape, without `id` when creating. Errors (`422`): missing name; duplicate name within the same parent; invalid account number (9 to 18 digits) or IFSC. There is no delete: records are switched off, because members and orders may refer to them.
+Saving and toggling take and return one record of the matching shape, without `id` when creating (`201`). Saving does not change `active`; toggling does. Errors (`422`): missing name; duplicate name within the same parent; invalid account number (9 to 18 digits) or IFSC. There is no delete: records are switched off, because members and orders may refer to them.
 
-**GET / PUT settings** ★ use the keys in [5.12](#512-settings). PUT takes only the keys to change and returns all of them. A rate change applies from the next closing.
+**GET / PUT settings** ★ use the keys in [5.12](#512-settings). PUT takes only the keys to change, all or none, and returns all of them. A rate change applies from the next closing. Send numbers and booleans, not text; `null` removes a cap. Rates such as `income.tds_rate` are fractions from 0 to 0.5, percentages go from 0 to 100. Anything outside its range is refused with `422`.
 
 ```json
 { "plan.confirmed": true, "matching.percent": 10, "matching.frequency": "WEEKLY", "matching.weekly_cap": 5000, "direct.percent": 5, "income.tds_rate": 0.02, "withdrawal.min": 500 }
 ```
 
-**Packages** ★ use the shape in `/config` plus `pv` and `active`. The `id` is made from the name. A PUT changes only the fields it contains. **Audit log** ★ accepts `entity`, `user`, `from` and `to`:
+**Packages** ★ use the shape in `/config` plus `pv` and `active`. The `id` is made from the name. A PUT changes only the fields it contains. **Audit log** ★ accepts `entity`, `user`, `from` and `to`, and returns the newest 1,000 matches. Bank account numbers show only their last four digits:
 
 ```json
 [ { "id": 901, "user": "ADMIN", "action": "withdrawal.approve", "entity": "withdrawal", "entityId": "WDR3306", "before": { "status": "pending" }, "after": { "status": "approved" }, "at": "2026-12-26T05:00:00.000Z" } ]

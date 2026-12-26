@@ -107,6 +107,13 @@ public class MemberReader {
 			.toList();
 	}
 
+	/** The members who joined last, for administrators. */
+	public List<MemberView> newest(int limit) {
+		return load("ORDER BY m.joined_at DESC, m.id DESC LIMIT :limit", Map.of("limit", limit)).stream()
+			.map(AdminMember::member)
+			.toList();
+	}
+
 	/** Everyone who holds a rank. */
 	public List<MemberView> ranked() {
 		return load("WHERE m.rank_level > 0 ORDER BY m.joined_at DESC, m.id DESC", Map.of()).stream()

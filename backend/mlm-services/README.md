@@ -1,7 +1,7 @@
 # MLM backend
 
 Spring Boot API for the Ayuvexa Lifecare website. The design is in
-[`../MLM_ARCHITECTURE_AND_API_SPEC.md`](../MLM_ARCHITECTURE_AND_API_SPEC.md). Phases 1 (foundation), 2 (members and binary tree), 3 (wallets), 4 (catalogue, orders and payments), 5 (activation) and 6 (compensation) are built.
+[`../MLM_ARCHITECTURE_AND_API_SPEC.md`](../MLM_ARCHITECTURE_AND_API_SPEC.md). All seven phases of its build order are built.
 
 The API runs at `http://localhost:5000/api`, where the frontend's dev server expects it.
 
@@ -54,7 +54,7 @@ Tests start their own PostgreSQL 16. Docker is not needed.
 ## Before the first live order
 
 No matching, direct referral or monthly bonus is paid until `plan.confirmed` is `true`. Set the approved percentages and
-caps first. The week and month in which it is switched on are the first ones to be paid.
+caps first, with `PUT /api/admin/settings`. The week and month in which it is switched on are the first ones to be paid.
 
 ## Rules for new code
 
@@ -65,7 +65,7 @@ caps first. The week and month in which it is switched on are the first ones to 
 - **Move money only through** `WalletLedger`, inside a transaction. Call `lockAll` first when two wallets are involved.
   Wrap requests that move money in `Idempotency`.
 - **Create income only through** `Incomes`. Its `sourceKey` stops the same event from paying twice.
-- **Change plan settings with an SQL `UPDATE` or the API, never by replacing the row:** a trigger dates the changes of
+- **Change plan settings through the API,** which checks the values. If it must be SQL, use `UPDATE` and never replace the row: a trigger dates the changes of
   `plan.confirmed` and `matching.frequency`, and closings depend on those dates.
 - **Change stock only through** `Stock`, and an order's status only through `OrderLifecycle`.
 - **Take locks in this order:** order, products, wallets, tree. Never call Razorpay inside a transaction.

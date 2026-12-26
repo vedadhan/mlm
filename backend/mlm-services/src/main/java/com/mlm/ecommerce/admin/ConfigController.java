@@ -24,11 +24,13 @@ class ConfigController {
 	private final JdbcClient jdbc;
 	private final PlanSettings settings;
 	private final Ranks ranks;
+	private final Masters masters;
 
-	ConfigController(JdbcClient jdbc, PlanSettings settings, Ranks ranks) {
+	ConfigController(JdbcClient jdbc, PlanSettings settings, Ranks ranks, Masters masters) {
 		this.jdbc = jdbc;
 		this.settings = settings;
 		this.ranks = ranks;
+		this.masters = masters;
 	}
 
 	record Category(String id, String name, String icon, String tone) {
@@ -44,6 +46,12 @@ class ConfigController {
 			List<ActivationPackage> activationPackages, List<KycDocument> kycDocuments, BigDecimal matchingIncomePerBv,
 			String matchingFrequency, BigDecimal matchingWeeklyCap, BigDecimal directReferralPercent,
 			BigDecimal minWithdrawal, BigDecimal adminChargeRate, BigDecimal tdsRate) {
+	}
+
+	@PublicEndpoint
+	@GetMapping("/masters/locations")
+	Masters.Locations locations() {
+		return masters.locations();
 	}
 
 	@PublicEndpoint

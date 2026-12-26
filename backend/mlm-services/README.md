@@ -69,6 +69,12 @@ mvn test
 
 Tests start their own PostgreSQL 16. Docker is not needed.
 
+## Database scripts
+
+The application runs the scripts in `src/main/resources/db/migration` itself, once each and in order. Nothing has to be run by hand.
+To set up an empty server database yourself, use the single file [`database/setup_database.sql`](database/README.md).
+`db/local/R__demo_data.sql` is demo data for the `local` profile and must never reach production.
+
 ## Environment variables
 
 | Variable | Needed | Meaning |
@@ -111,4 +117,4 @@ caps first, with `PUT /api/admin/settings`. The week and month in which it is sw
 - **Add scheduled work as a task in** `Jobs`, never as another Cloud Scheduler job: three are free.
 - **Record every administrator change** with `AuditLog`. Never pass it a password, PAN or full account number.
 - **After a bulk import of members,** run `ANALYZE members`, or tree queries can be very slow until PostgreSQL catches up.
-- **Never edit a migration that has run.** Add the next number. New tables need `created_at`, `updated_at` and the `set_updated_at` trigger (see `V6`).
+- **Never edit a migration that has run.** Add the next number. Then write `database/setup_database.sql` again: `mvn test -Dtest=SetupScriptTest -Dsetup.write=true`. New tables need `created_at`, `updated_at` and the `set_updated_at` trigger (see `V6`).

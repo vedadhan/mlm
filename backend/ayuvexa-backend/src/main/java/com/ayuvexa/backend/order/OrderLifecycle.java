@@ -46,7 +46,7 @@ public class OrderLifecycle {
 	}
 
 	private record Order(long id, String code, long memberId, String status, BigDecimal totalDp, long totalBv,
-			BigDecimal totalPv, BigDecimal walletAmount, String paymentMethod, boolean activatedMember) {
+			BigDecimal totalPv, BigDecimal walletAmount, BigDecimal shoppingAmount, String paymentMethod, boolean activatedMember) {
 	}
 
 	private final JdbcClient jdbc;
@@ -90,7 +90,8 @@ public class OrderLifecycle {
 			return Outcome.REFUNDED;
 		}
 		stock.sell(order.id(), order.code());
-		String mode = paymentMode(order.paymentMethod(), paid == null ? "" : methodName(paid.method()));
+		String mode = paymentMode(order.paymentMethod(), paid == null ? "" : methodName(paid.method()),
+				order.shoppingAmount());
 		jdbc.sql("UPDATE orders SET status = 'CONFIRMED', payment_mode = :mode WHERE id = :id")
 			.param("mode", mode).param("id", order.id()).update();
 		recordStep(order.id(), "PENDING", "CONFIRMED", null, null);
@@ -176,6 +177,10 @@ public class OrderLifecycle {
 		}
 		if (order.walletAmount().signum() > 0) {
 			wallets.credit(order.memberId(), WalletType.INCOME, order.walletAmount(),
+					new WalletLedger.Event("order-refund", order.code(), "Refund for cancelled order " + order.code()));
+		}
+		if (order.shoppingAmount().signum() > 0) {
+			wallets.credit(order.memberId(), WalletType.SHOPPING, order.shoppingAmount(),
 					new WalletLedger.Event("order-refund", order.code(), "Refund for cancelled order " + order.code()));
 		}
 		jdbc.sql("""
@@ -271,7 +276,8 @@ public class OrderLifecycle {
 
 	private Order lock(String condition, Object key) {
 		return jdbc.sql("""
-				SELECT id, code, member_id, status, total_dp, total_bv, total_pv, wallet_amount, payment_method, activated_member
+				SELECT id, code, member_id, status, total_dp, total_bv, total_pv, wallet_amount, shopping_amount, payment_method,
+				       activated_member
 				FROM orders WHERE """ + " " + condition + " FOR UPDATE")
 			.param("key", key).query(Order.class).optional().orElseThrow(OrderReader::notFound);
 	}
@@ -283,9 +289,9 @@ public class OrderLifecycle {
 		}
 	}
 
-	/** Wallet, UPI, or Wallet + UPI. */
-	static String paymentMode(String paymentMethod, String online) {
-		return switch (paymentMethod) {
+	/** Wallet, UPI, or Shopping + Wallet + UPI. */
+	static String paymentMode(String paymentMethod, String online, BigDecimal shopping) {
+		return (shopping.signum() > 0 ? "Shopping + " : "") + switch (paymentMethod) {
 			case "WALLET" -> "Wallet";
 			case "RAZORPAY" -> online;
 			default -> "Wallet + " + online;

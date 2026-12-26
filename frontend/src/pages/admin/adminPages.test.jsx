@@ -8,6 +8,7 @@ import FundRequests from './FundRequests/FundRequests';
 import Genealogy from './Genealogy/Genealogy';
 import AdminKyc from './Kyc/Kyc';
 import LevelDownline from './LevelDownline/LevelDownline';
+import Packages from './Packages/Packages';
 import Withdrawals from './Withdrawals/Withdrawals';
 
 const bodyOf = (calls, endpoint) => calls.filter((c) => c.endpoint === endpoint).map((c) => c.body);
@@ -136,6 +137,31 @@ describe('admin pages', () => {
     await userEvent.click(screen.getByRole('button', { name: 'View' }));
     expect(await dialog().findByText(/approved.pdf/)).toBeInTheDocument();
     expect(dialog().queryByRole('button', { name: /^Approve/ })).toBeNull();
+  });
+
+  it('sets the contents and the weekly cap of a package', async () => {
+    const calls = fakeApi();
+    await renderPage(Packages, 'admin');
+    await userEvent.click((await screen.findAllByRole('button', { name: 'Edit' }))[0]);
+    const cap = dialog().getByLabelText(/Weekly matching cap/);
+    await userEvent.clear(cap);
+    await userEvent.type(cap, '6000');
+    await userEvent.click(dialog().getByRole('button', { name: 'Add product' }));
+    await userEvent.click(dialog().getByRole('button', { name: 'Save package' }));
+    expect(dialog().getByRole('alert')).toHaveTextContent('Choose a product');
+    await userEvent.selectOptions(dialog().getAllByLabelText('Product')[1], 'p101');
+    await userEvent.click(dialog().getByRole('button', { name: 'Save package' }));
+    await waitFor(() =>
+      expect(bodyOf(calls, 'PUT /admin/packages/{id}')[0]).toMatchObject({
+        amount: 2500,
+        weeklyCap: 6000,
+        active: true,
+        items: [
+          { productId: 'p102', qty: 2 },
+          { productId: 'p101', qty: 1 },
+        ],
+      }),
+    );
   });
 
   it('opens the largest tree and downline first', async () => {

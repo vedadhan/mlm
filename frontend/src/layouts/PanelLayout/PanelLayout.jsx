@@ -14,6 +14,7 @@ import useCart from '@/hooks/useCart';
 import useDocumentTitle from '@/hooks/useDocumentTitle';
 import useLockBodyScroll from '@/hooks/useLockBodyScroll';
 import useOpenUntilNavigate from '@/hooks/useOpenUntilNavigate';
+import usePlan from '@/hooks/usePlan';
 import { filterNav } from '@/layouts/navigation';
 import { selectSidebarCollapsed, toggleSidebar } from '@/store/slices/uiSlice';
 import cx from '@/utils/cx';
@@ -112,6 +113,7 @@ function useFullscreen() {
 export default function PanelLayout({ nav, homeRoute, roleLabel, showCart = false, theme = 'member' }) {
   const { user, logout, can, mustChangePassword } = useAuth();
   const cart = useCart();
+  const { incentives } = usePlan();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const matches = useMatches();
@@ -129,7 +131,9 @@ export default function PanelLayout({ nav, homeRoute, roleLabel, showCart = fals
   // RBAC: the sidebar shows only permitted items, and a route whose handle names a permission the user
   // lacks renders "Access restricted" (the API refuses the data too). While a temporary password is
   // pending, the menu is reduced to Change Password.
-  const visibleNav = mustChangePassword ? [] : filterNav(nav, can);
+  const visibleNav = mustChangePassword
+    ? []
+    : filterNav(nav, can, (id) => incentives.some((t) => t.id === id));
   const { activeGroup, openGroup, toggleGroup } = useNavAccordion(visibleNav, pathname);
   const allowed = matches.every((m) => !m.handle?.permission || can(m.handle.permission));
 

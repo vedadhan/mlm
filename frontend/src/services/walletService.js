@@ -7,6 +7,11 @@ const walletService = {
   // ---------- top-up (activation) wallet ----------
   getTopupSummary: (memberId) => get(path`/members/${memberId}/topup-wallet`),
   getTopupLedger: (memberId) => get(path`/members/${memberId}/topup-wallet/ledger`),
+
+  // ---------- shopping wallet: pays part of an own order ----------
+  getShoppingSummary: (memberId) => get(path`/members/${memberId}/shopping-wallet`),
+  getShoppingLedger: (memberId) => get(path`/members/${memberId}/shopping-wallet/ledger`),
+
   getConversions: (memberId) => get(path`/members/${memberId}/conversions`),
   // Moves earned income into the top-up wallet so it can pay for activations
   convertToTopup: (memberId, { amount }) => postOnce(path`/members/${memberId}/conversions`, { amount }),

@@ -35,7 +35,7 @@ public class BvSummaries {
 	}
 
 	private record Totals(long id, String code, boolean active, long leftBv, long rightBv, int leftCount,
-			int rightCount, long carryLeft, long carryRight, long newLeft, long newRight, BigDecimal paidThisWeek) {
+			int rightCount, long carryLeft, long carryRight, long newLeft, long newRight, BigDecimal paidThisWeek, BigDecimal packageCap) {
 	}
 
 	public BvSummary of(String memberCode, boolean showIncome) {
@@ -49,7 +49,9 @@ public class BvSummaries {
 				       m.carry_forward_left_bv AS carry_left, m.carry_forward_right_bv AS carry_right,
 				       COALESCE(p.left_bv, 0) AS new_left, COALESCE(p.right_bv, 0) AS new_right,
 				       (SELECT COALESCE(SUM(c.amount), 0) FROM matching_closings c JOIN closing_runs r ON r.id = c.run_id
-				        WHERE c.member_id = m.id AND r.period_start >= :week) AS paid_this_week
+				        WHERE c.member_id = m.id AND r.period_start >= :week) AS paid_this_week,
+				       COALESCE((SELECT k.weekly_cap FROM activations a JOIN activation_packages k ON k.code = a.package_code
+				                 WHERE a.member_id = m.id ORDER BY a.id DESC LIMIT 1), 0) AS package_cap
 				FROM members m
 				LEFT JOIN member_period_bv p ON p.member_id = m.id AND p.period_type = :type AND p.period_start = :from
 				WHERE m.code = :code
@@ -62,7 +64,7 @@ public class BvSummaries {
 			.optional()
 			.orElseThrow(() -> ApiException.notFound("Member not found"));
 
-		BigDecimal cap = PairMatching.cap(daily, plan, t.paidThisWeek());
+		BigDecimal cap = PairMatching.cap(daily, plan, t.packageCap(), t.paidThisWeek());
 		BigDecimal percent = plan.number("matching.percent");
 		var match = PairMatching.match(t.carryLeft() + t.newLeft(), t.carryRight() + t.newRight(), percent, cap);
 		BigDecimal estimate = !showIncome ? null : t.active() ? match.bonus() : BigDecimal.ZERO;

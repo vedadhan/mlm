@@ -71,7 +71,7 @@ class MemberApiTest {
 		Reply login = api.login(id, password);
 		assertThat(login.status()).isEqualTo(200);
 		assertThat(login.body().get("mustChangePassword").asBoolean()).isTrue();
-		assertThat(count("wallets w JOIN members m ON m.id = w.member_id WHERE m.code = '" + id + "'")).isEqualTo(2);
+		assertThat(count("wallets w JOIN members m ON m.id = w.member_id WHERE m.code = '" + id + "'")).isEqualTo(3);
 
 		Reply again = api.post("/admin/join-requests/" + sent.text("id") + "/approve", "{}", admin);
 		assertThat(again.status()).isEqualTo(409);
@@ -287,7 +287,7 @@ class MemberApiTest {
 		assertThat(body.get("totalEarnings").asInt()).isEqualTo(93);
 		assertThat(body.get("incomeSeries")).hasSize(6);
 		assertThat(body.at("/incomeSeries/5/value").asInt()).isEqualTo(93);
-		assertThat(body.get("incomeByType")).hasSize(7);
+		assertThat(body.get("incomeByType")).hasSize(10);
 		assertThat(body.at("/incomeByType/2/id").asString()).isEqualTo("matching-bonus");
 		assertThat(body.at("/recentIncomes/0/matchedBv").asInt()).isEqualTo(100);
 		assertThat(body.at("/recentIncomes/0").has("gift")).isFalse();

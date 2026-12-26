@@ -20,6 +20,12 @@ export default function OrderDetail({ order }) {
           <dt>Payment</dt>
           <dd>{order.paymentMode}</dd>
         </div>
+        {order.shoppingAmount > 0 && (
+          <div>
+            <dt>From shopping wallet</dt>
+            <dd>{formatCurrency(order.shoppingAmount)}</dd>
+          </div>
+        )}
         <div>
           <dt>Status</dt>
           <dd>

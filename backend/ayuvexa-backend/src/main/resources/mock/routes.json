@@ -44,6 +44,8 @@
   "GET /members/{memberId}/wallet/ledger": {"data": "wallet-ledger", "date": "date"},
   "GET /members/{memberId}/topup-wallet": {"data": "topup-wallet"},
   "GET /members/{memberId}/topup-wallet/ledger": {"data": "topup-ledger", "date": "date"},
+  "GET /members/{memberId}/shopping-wallet": {"data": "shopping-wallet"},
+  "GET /members/{memberId}/shopping-wallet/ledger": {"data": "shopping-ledger", "date": "date"},
   "GET /members/{memberId}/conversions": {"data": "conversions"},
   "POST /members/{memberId}/conversions": {"data": "conversions"},
   "GET /members/{memberId}/fund-requests": {"data": "fund-requests"},

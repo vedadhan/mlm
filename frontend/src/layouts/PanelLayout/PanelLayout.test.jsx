@@ -46,6 +46,12 @@ describe('panel sidebar', () => {
     expect(openGroups()).toEqual([]);
   });
 
+  it('hides a bonus that is switched off', async () => {
+    await renderMember(ROUTES.MEMBER_INCOME_REPORT);
+    expect(screen.getByRole('link', { name: 'Leadership Bonus' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Global Activation Bonus' })).toBeNull();
+  });
+
   it('does the same in the admin panel', async () => {
     await renderPanel(adminLogin(ADMIN), ADMIN_NAV, ROUTES.ADMIN_DASHBOARD, ROUTES.ADMIN_DASHBOARD);
     await userEvent.click(group('Member'));

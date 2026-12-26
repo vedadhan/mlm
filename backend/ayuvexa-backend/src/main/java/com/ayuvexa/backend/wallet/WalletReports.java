@@ -29,6 +29,9 @@ class WalletReports {
 	record TopupSummary(BigDecimal balance, BigDecimal credited, BigDecimal debited, BigDecimal pendingRequests) {
 	}
 
+	record ShoppingSummary(BigDecimal balance, BigDecimal credited, BigDecimal debited) {
+	}
+
 	record Entry(String id, Instant date, String description, String type, BigDecimal amount, String ref,
 			String source, BigDecimal balance) {
 	}
@@ -52,6 +55,11 @@ class WalletReports {
 	TopupSummary topup(String memberCode) {
 		Totals t = totals(memberCode, WalletType.TOPUP);
 		return new TopupSummary(t.balance(), t.credited(), t.debited(), pending("fund_requests", memberCode));
+	}
+
+	ShoppingSummary shopping(String memberCode) {
+		Totals t = totals(memberCode, WalletType.SHOPPING);
+		return new ShoppingSummary(t.balance(), t.credited(), t.debited());
 	}
 
 	private Totals totals(String memberCode, WalletType type) {
@@ -93,7 +101,7 @@ class WalletReports {
 	/** Every wallet movement in the company, newest first. */
 	List<Transaction> transactions(String category, String memberCode, LocalDate from, LocalDate to) {
 		return jdbc.sql("""
-				SELECT e.*, m.code AS member_code, m.name AS member_name
+				SELECT e.*, w.type AS wallet, m.code AS member_code, m.name AS member_name
 				FROM wallet_entries e JOIN wallets w ON w.id = e.wallet_id JOIN members m ON m.id = w.member_id
 				WHERE (:member = '' OR m.code = :member)""" + PERIOD + "ORDER BY e.id DESC")
 			.param("member", Json.blankIfNull(memberCode).trim().toUpperCase(Locale.ROOT))
@@ -102,7 +110,8 @@ class WalletReports {
 			.query((row, n) -> {
 				String source = row.getString("source");
 				String type = Json.lower(row.getString("type"));
-				String ref = row.getString("ref") + suffix(source, type, row.getString("code"));
+				String ref = row.getString("ref") + suffix(source, type, row.getString("code"))
+						+ (row.getString("wallet").equals("SHOPPING") ? "-S" : "");
 				return new Transaction(ref, ref, row.getTimestamp("entry_date").toInstant(),
 						row.getString("member_code"), row.getString("member_name"), category(source),
 						row.getString("description"), type, row.getBigDecimal("amount"));

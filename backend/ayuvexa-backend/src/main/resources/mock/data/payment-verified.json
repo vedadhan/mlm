@@ -21,6 +21,7 @@
   "totalPv": 0,
   "payable": 420,
   "walletAmount": 0,
+  "shoppingAmount": 0,
   "gatewayAmount": 420,
   "type": "repurchase",
   "invoiceNo": "AYU/26-27/007530",

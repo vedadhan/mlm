@@ -1,6 +1,7 @@
 package com.ayuvexa.backend.payout;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -8,8 +9,10 @@ import java.util.function.Function;
 import com.ayuvexa.backend.auth.CurrentUser;
 import com.ayuvexa.backend.common.AuditLog;
 import com.ayuvexa.backend.common.FieldEncryption;
+import com.ayuvexa.backend.compensation.IncentiveType;
 import com.ayuvexa.backend.compensation.Income;
 import com.ayuvexa.backend.compensation.IncomeReader;
+import com.ayuvexa.backend.compensation.PlanSettings;
 import com.ayuvexa.backend.wallet.WalletLedger;
 import com.ayuvexa.backend.wallet.WalletType;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -23,13 +26,16 @@ class Payouts {
 	private final JdbcClient jdbc;
 	private final IncomeReader incomes;
 	private final WalletLedger wallets;
+	private final PlanSettings settings;
 	private final FieldEncryption encryption;
 	private final AuditLog audit;
 
-	Payouts(JdbcClient jdbc, IncomeReader incomes, WalletLedger wallets, FieldEncryption encryption, AuditLog audit) {
+	Payouts(JdbcClient jdbc, IncomeReader incomes, WalletLedger wallets, PlanSettings settings,
+			FieldEncryption encryption, AuditLog audit) {
 		this.jdbc = jdbc;
 		this.incomes = incomes;
 		this.wallets = wallets;
+		this.settings = settings;
 		this.encryption = encryption;
 		this.audit = audit;
 	}
@@ -85,16 +91,30 @@ class Payouts {
 			.single();
 		jdbc.sql("UPDATE incomes SET status = 'PAID', payout_run_id = :run WHERE id = ANY(:ids)")
 			.param("run", run).param("ids", payable.stream().map(Due::id).toArray(Long[]::new)).update();
-		for (Due income : payable) {
-			// A rank award is a gift: there is nothing to credit
-			if (income.net().signum() > 0) {
-				wallets.credit(income.memberId(), WalletType.INCOME, income.net(),
-						new WalletLedger.Event(income.type(), income.code(), income.description()));
-			}
-		}
+		BigDecimal sharePercent = settings.load().number("shopping.income_share_pct");
+		// All income wallets before all shopping wallets, because that is the order of their IDs
+		credit(payable, WalletType.INCOME, income -> income.net().subtract(shoppingShare(income, sharePercent)));
+		credit(payable, WalletType.SHOPPING, income -> shoppingShare(income, sharePercent));
 		audit.record(admin, "payout.release", "payout-run", String.valueOf(run), null,
 				Map.of("released", payable.size(), "held", held, "netTotal", total));
 		return new Released(payable.size(), held);
+	}
+
+	private void credit(List<Due> payable, WalletType wallet, Function<Due, BigDecimal> part) {
+		for (Due income : payable) {
+			BigDecimal amount = part.apply(income);
+			// A rank award is a gift: there is nothing to credit
+			if (amount.signum() > 0) {
+				wallets.credit(income.memberId(), wallet, amount,
+						new WalletLedger.Event(income.type(), income.code(), income.description()));
+			}
+		}
+	}
+
+	/** Whole rupees, after the deductions. */
+	private static BigDecimal shoppingShare(Due income, BigDecimal percent) {
+		return !IncentiveType.sharedWithShopping(income.type()) ? BigDecimal.ZERO
+				: income.net().multiply(percent).movePointLeft(2).setScale(0, RoundingMode.DOWN);
 	}
 
 	/** What each member is still owed: income to release and withdrawals to pay. */

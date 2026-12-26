@@ -17,7 +17,7 @@ import ProductCard from '@/components/product/ProductCard/ProductCard';
 import SectionHeading from '@/components/site/SectionHeading/SectionHeading';
 import { ROUTES, toPath } from '@/config/constants';
 import useDocumentTitle from '@/hooks/useDocumentTitle';
-import { ABOUT_TEXT, COMPANY, INCENTIVE_TYPES, KYC_DOCUMENTS } from '@/config/company';
+import { ABOUT_TEXT, COMPANY, KYC_DOCUMENTS } from '@/config/company';
 import usePlan from '@/hooks/usePlan';
 import { formatIndianShort } from '@/utils/format';
 import { queryState, useGetProductsQuery } from '@/store/api';
@@ -44,7 +44,7 @@ const STEPS = [
 
 export default function Home() {
   useDocumentTitle('Home');
-  const { categories, ranks } = usePlan();
+  const { categories, ranks, incentives } = usePlan();
   const { data: bestSellers, loading } = queryState(useGetProductsQuery({ bestSeller: true }));
 
   return (
@@ -198,7 +198,7 @@ export default function Home() {
             text="Incentives are paid on the sales of products — never on joining."
           />
           <div className={styles.incentives}>
-            {INCENTIVE_TYPES.map((type, index) => (
+            {incentives.map((type, index) => (
               <div key={type.id} className={styles.incentive}>
                 <span className={styles.incentiveNo}>{index + 1}</span>
                 <Icon name={type.icon} size={26} />

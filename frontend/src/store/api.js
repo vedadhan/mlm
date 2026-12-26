@@ -98,6 +98,8 @@ export const api = createApi({
       query((id) => walletService.getTopupSummary(id), ['Wallet', 'FundRequests']),
     ),
     getTopupLedger: build.query(query((id) => walletService.getTopupLedger(id), ['Wallet'])),
+    getShoppingSummary: build.query(query((id) => walletService.getShoppingSummary(id), ['Wallet'])),
+    getShoppingLedger: build.query(query((id) => walletService.getShoppingLedger(id), ['Wallet'])),
     getConversions: build.query(query((id) => walletService.getConversions(id), ['Wallet'])),
     convertToTopup: build.mutation(
       mutation(({ memberId, form }) => walletService.convertToTopup(memberId, form), ['Wallet']),
@@ -192,6 +194,9 @@ export const api = createApi({
     saveProduct: build.mutation(mutation((product) => adminService.saveProduct(product), ['Products'])),
     toggleProduct: build.mutation(mutation((id) => adminService.toggleProduct(id), ['Products'])),
 
+    getPackages: build.query(query(() => adminService.getPackages(), ['Config'])),
+    savePackage: build.mutation(mutation((values) => adminService.savePackage(values), ['Config'])),
+
     getPayouts: build.query(query(() => adminService.getPayouts(), ['Incomes'])),
     releasePayouts: build.mutation(mutation(() => adminService.releasePayouts(), ['Incomes', 'Wallet'])),
     getAllIncomes: build.query(query(() => adminService.getIncomes(), ['Incomes'])),
@@ -273,6 +278,8 @@ export const {
   useGetTransfersQuery,
   useGetTopupSummaryQuery,
   useGetTopupLedgerQuery,
+  useGetShoppingSummaryQuery,
+  useGetShoppingLedgerQuery,
   useGetConversionsQuery,
   useConvertToTopupMutation,
   useGetMyWithdrawalsQuery,
@@ -309,6 +316,8 @@ export const {
   useGetAdminProductsQuery,
   useSaveProductMutation,
   useToggleProductMutation,
+  useGetPackagesQuery,
+  useSavePackageMutation,
   useGetPayoutsQuery,
   useReleasePayoutsMutation,
   useGetAllIncomesQuery,

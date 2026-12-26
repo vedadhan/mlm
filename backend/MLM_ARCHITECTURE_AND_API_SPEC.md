@@ -38,6 +38,11 @@ Already decided: the binary plan with spillover, a direct referral bonus, Razorp
 | 8 | **Rank rule.** The PDF says "2500 DP = AYU-Spark Qualified" *and* lists BV criteria. Are these joint or alternative? | All conditions must be met | Alternative paths would promote members much sooner. |
 | 9 | **When is retail profit paid?** The frontend credits MRP − DP to the wallet. | Only on orders where the company collected the full MRP | If a member buys at DP and resells, they already hold the margin. Crediting it again pays twice. |
 
+| 10 | **Direct referral amount per package.** The "My Veda" presentation pays ₹1,000 per activation. | 5% of the BV (₹25 on the starter kit) until an amount is set on the package | ₹1,000 is 40% of a ₹2,500 package. |
+| 11 | **Weekly matching cap per package.** | The general ₹5,000 until an amount is set on the package | |
+| 12 | **Most the company pays out per ₹100 of sales.** | No limit; the level, pool and royalty bonuses cannot be switched on without one | Without it the bonuses add up to more than a sale can carry. See [5.14](#514-additions-from-the-my-veda-presentation). |
+| 13 | **Who receives the last 25% of the buyback bonus?** The presentation explains only 75%. | Nobody; it stays with the company | |
+
 Placeholders the frontend README already flags as unconfirmed: TDS rate, admin charge, minimum withdrawal, activation packages, company bank accounts, phone and address. All of these are database settings or master data here, so they can change without a release.
 
 ---
@@ -50,6 +55,7 @@ Placeholders the frontend README already flags as unconfirmed: TDS rate, admin c
 | `frontend/docs/AYUVEXA LIFECARE PVT. LTD..pdf` | The company's business plan | **The compensation plan**: 6 incentives and 15 ranks |
 | `frontend/docs/ADMIN_SCREEN.docx` (31 screenshots) | A generic third-party "BinaryPlan" demo | Feature coverage and extra fields |
 | `frontend/docs/USER_SCREEN.docx` (28 screenshots) | The same demo's member panel | Feature coverage and extra fields |
+| "My Veda" presentation (29 slides, not in the repository) | Another company's plan that the client wants to follow for details | What the Ayuvexa PDF leaves open, and the additions in [5.14](#514-additions-from-the-my-veda-presentation) |
 
 The Word files are named `ADMIN_SCREEN.docx` and `USER_SCREEN.docx` (singular). The PDF is the client's own document and the only source for the real plan.
 
@@ -66,7 +72,7 @@ Where the demo and the real plan differ:
 | Matching unit | Pairs / PV (1 PV per ₹1,500 package), capped at ₹5,000 per closing | BV, at a percentage, capped at ₹5,000 a week by default |
 | Rewards | Cooler, laptop, car, by pair count | Gifts for the 15 ranks |
 | Direct income | Fixed amount per activation | Percentage of the purchase's BV |
-| Level income | Fixed amount per level | Not implemented; not requested and not in the PDF |
+| Level income | Fixed amount per level | Percentages of the package's PV, off by default; see 5.14 |
 | Manage Bank | List of bank names | Company collection accounts, as in the frontend |
 | Member password | Displayed in plain text on the profile | Never stored or displayed; hash only |
 
@@ -357,6 +363,7 @@ CREATE TABLE closing_runs (
   matched_bv BIGINT NOT NULL DEFAULT 0,
   capped_amount NUMERIC(14,2) NOT NULL DEFAULT 0,
   period_sales NUMERIC(14,2) NOT NULL DEFAULT 0,
+  payout_overrun NUMERIC(14,2) NOT NULL DEFAULT 0,        -- paid above payout.limit_pct, taken off the next closing
   started_at   TIMESTAMPTZ, finished_at TIMESTAMPTZ,
   UNIQUE (run_type, period_start)
 );
@@ -406,7 +413,8 @@ CREATE TABLE incomes (
   code         VARCHAR(14) NOT NULL UNIQUE,               -- INC5117
   member_id    BIGINT NOT NULL REFERENCES members(id),
   type         VARCHAR(20) NOT NULL CHECK (type IN
-                 ('retail-profit','direct-referral','matching-bonus','rank-award','growth-bonus','bonanza','monthly-growth')),
+                 ('retail-profit','direct-referral','matching-bonus','rank-award','growth-bonus','bonanza','monthly-growth',
+                  'leadership-bonus','repurchase-level','buyback-bonus','level-bonus','pool-bonus','royalty-bonus')),
   description  VARCHAR(255) NOT NULL,
   income_date  TIMESTAMPTZ NOT NULL,
   gross NUMERIC(14,2) NOT NULL, tds NUMERIC(14,2) NOT NULL,
@@ -434,7 +442,21 @@ CREATE TABLE activation_packages (
   code VARCHAR(20) PRIMARY KEY,                           -- starter, family, premium
   name VARCHAR(80) NOT NULL,
   amount NUMERIC(14,2) NOT NULL, bv BIGINT NOT NULL, pv NUMERIC(12,2) NOT NULL DEFAULT 0,
+  direct_bonus NUMERIC(14,2) NOT NULL DEFAULT 0,          -- 0: direct.percent of the BV
+  weekly_cap NUMERIC(14,2) NOT NULL DEFAULT 0,            -- 0: matching.weekly_cap
   active BOOLEAN NOT NULL DEFAULT TRUE
+);
+CREATE TABLE package_items (                              -- what one kit contains
+  package_code VARCHAR(20) NOT NULL REFERENCES activation_packages(code),
+  product_id BIGINT NOT NULL REFERENCES products(id),
+  qty INT NOT NULL CHECK (qty > 0),
+  PRIMARY KEY (package_code, product_id)
+);
+CREATE TABLE activation_items (                           -- copied at activation
+  activation_id BIGINT NOT NULL REFERENCES activations(id),
+  product_id BIGINT NOT NULL REFERENCES products(id),
+  name VARCHAR(160) NOT NULL, qty INT NOT NULL CHECK (qty > 0),
+  PRIMARY KEY (activation_id, product_id)
 );
 
 CREATE TABLE activations (
@@ -546,14 +568,15 @@ CREATE TABLE orders (
   wallet_amount NUMERIC(14,2) NOT NULL DEFAULT 0,
   gateway_amount NUMERIC(14,2) NOT NULL DEFAULT 0,
   payment_method VARCHAR(20) NOT NULL CHECK (payment_method IN ('RAZORPAY','WALLET','WALLET_PLUS_RAZORPAY')),
-  payment_mode VARCHAR(25) NOT NULL,                      -- display text, e.g. Wallet + UPI
+  payment_mode VARCHAR(40) NOT NULL,                      -- display text, e.g. Wallet + UPI
   status VARCHAR(12) NOT NULL CHECK (status IN ('PENDING','CONFIRMED','SHIPPED','DELIVERED','CANCELLED')),
   payment_due_at TIMESTAMPTZ,                             -- PENDING orders expire at this time
   ship_address VARCHAR(500) NOT NULL, ship_state VARCHAR(80), ship_pincode VARCHAR(6),
   courier VARCHAR(80), tracking_no VARCHAR(80),
   cancel_reason VARCHAR(255),
   activated_member BOOLEAN NOT NULL DEFAULT FALSE,        -- this order activated the ID
-  CHECK (wallet_amount + gateway_amount = payable)
+  shopping_amount NUMERIC(14,2) NOT NULL DEFAULT 0,       -- from the shopping wallet
+  CHECK (wallet_amount + shopping_amount + gateway_amount = payable)
 );
 CREATE INDEX ix_orders_member ON orders(member_id, placed_at DESC);
 
@@ -623,7 +646,7 @@ CREATE TABLE payment_events (                             -- every webhook; bloc
 CREATE TABLE wallets (
   id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   member_id BIGINT NOT NULL REFERENCES members(id),
-  type VARCHAR(6) NOT NULL CHECK (type IN ('INCOME','TOPUP')),
+  type VARCHAR(8) NOT NULL CHECK (type IN ('INCOME','TOPUP','SHOPPING')),
   balance NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK (balance >= 0),
   UNIQUE (member_id, type)
 );
@@ -758,7 +781,7 @@ Placement and BV posting both take one PostgreSQL advisory lock (`pg_advisory_xa
 
 - **BV drives everything**: matching, direct referral, ranks and maintenance.
 - Each member has four running totals: `leftBv` and `rightBv` (lifetime), and `carryForwardLeftBv` and `carryForwardRightBv` (unmatched after the last closing).
-- **PV** is stored on products and packages and totalled on orders, because you asked for it and the demo screens show it. No rule in the company plan uses it.
+- **PV** is stored on products and packages and totalled on orders, because you asked for it and the demo screens show it. Only the level, pool and royalty bonuses use the PV of packages (5.14).
 - BV is posted when an order is **paid** or an ID is **activated**. It is reversed when an order is cancelled.
 - **Ranks count an order only from its delivery**, in separate `rank_` totals. See [5.6](#56-ranks).
 
@@ -796,6 +819,8 @@ When the order is **delivered**, or at once for an activation:
 | One Time Growth Bonus (`growth-bonus`) | The rank's `growth_bonus`, once per rank | On promotion |
 | AYUVEXA Bonanza (`bonanza`) | Amount entered by the admin for an offer or contest | Manual |
 | Monthly Growth Bonus (`monthly-growth`) | The current rank's `maint_bonus`, if maintained | Monthly closing |
+
+Six more types are described in [5.14](#514-additions-from-the-my-veda-presentation).
 
 **Direct referral bonus**
 
@@ -917,25 +942,26 @@ Ranks are seeded from the PDF. BV figures are required on **each** side.
 - Activation debits the payer's top-up wallet, sets the ID active, posts the package BV and creates a kit delivery.
 - An already active ID returns `409`. This includes an ID that a product order activated: it cannot buy a package afterwards.
 - Packages can be changed or switched off at any time. Each activation keeps the name, price and BV it was sold with.
-- Not covered yet: kits are not taken from product stock, and no GST invoice is issued for a package. Ask the accountant whether packages need one.
+- A package can list its **contents**. They are taken from product stock at activation, from the batch that expires first; if one is out of stock, nothing is activated or charged. A package without contents takes no stock.
+- Not covered yet: no GST invoice is issued for a package. Ask the accountant whether packages need one.
 
 ### 5.8 Wallets
 
-| | Income wallet | Top-up wallet |
-| --- | --- | --- |
-| Money in | Released incomes, refunds | Approved fund requests, transfers in, income conversions |
-| Money out | Withdrawals, product orders, conversions | ID activations, transfers out |
+| | Income wallet | Top-up wallet | Shopping wallet |
+| --- | --- | --- | --- |
+| Money in | Released incomes, refunds | Approved fund requests, transfers in, income conversions | A share of the released team bonuses (5.14), refunds |
+| Money out | Withdrawals, product orders, conversions | ID activations, transfers out | Part of the member's own orders. It cannot be withdrawn or transferred. |
 
 - Every change locks the wallet row, checks the balance, writes a ledger entry and updates the balance in one transaction. When two wallets are involved, lock the lower ID first.
 - Ledger entries are never edited or deleted. Mistakes are corrected with an opposite entry.
 - **Amounts must be greater than zero.** The mock accepts a transfer of −100, which would move money *from* the receiver. The backend must reject this.
 - A nightly job checks that each balance equals the sum of its ledger.
 
-**Ledger `source` values:** the seven incentive types, `opening`, `withdrawal`, `order`, `conversion`, `fund-request`, `transfer`, `activation`, plus three new ones: `withdrawal-reversal`, `order-refund`, `adjustment`.
+**Ledger `source` values:** the incentive types, `opening`, `withdrawal`, `order`, `conversion`, `fund-request`, `transfer`, `activation`, plus three new ones: `withdrawal-reversal`, `order-refund`, `adjustment`.
 
 **Withdrawals**
 
-1. The member requests at least ₹500. KYC must be approved, a bank account must exist, and the balance must cover it.
+1. The member requests at least ₹100. KYC must be approved, a bank account must exist, and the balance must cover it.
 2. The full amount is debited immediately. `charges = round(amount × 0.05)`, `net = amount − charges`.
 3. The admin **approves** after paying the bank transfer and enters its UTR, or **rejects** with a remark. Rejection credits the full amount back.
 4. Only a `pending` request can be reviewed.
@@ -1074,10 +1100,21 @@ Ask members for a **masked Aadhaar** (last four digits visible). Files are store
 | `matching.company_cap_pct` | none | Percent of the period's sales |
 | `direct.percent` | 5 | Percent of the purchase's BV. **Placeholder** |
 | `direct.on_activation` | `true` | Also pay on activation packages |
+| `payout.limit_pct` | none | Most that is paid out, in percent of sales. **Set it before going live** |
+| `leadership.percent` | 10 | Percent of the directs' matching bonus |
+| `repurchase.level_pct`, `repurchase.levels` | 50, 10 | Percent of the amount redeemed from the shopping wallet, and the number of sponsors who share it |
+| `buyback.first_pct`, `buyback.next_pct` | 50, 25 | Percent of a repurchase's BV for the sponsor, and shared by sponsors 2 to 5 |
+| `level.enabled`, `level.percents` | `false`, `[100, 50, 25, 50, 25, 25, 25, 25, 50]` | Percent of the package's PV for sponsors 2 to 10 |
+| `pool.enabled`, `pool.percent`, `pool.cap_multiple` | `false`, 150, 25 | Global Activation Bonus; a member can receive 25 × their own PV in total |
+| `royalty.enabled` | `false` | Leadership Royalty |
+| `royalty.star_directs`, `royalty.star_percent` | 10, 25 | |
+| `royalty.crown_directs`, `royalty.crown_percent` | 20, 50 | |
+| `shopping.max_order_pct` | 50 | Most of an order's DP that the shopping wallet can pay |
+| `shopping.income_share_pct` | 10 | Percent of the released team bonuses that goes to the shopping wallet |
 | `income.tds_rate` | 0.02 | |
 | `income.tds_rate_no_pan` | 0.02 | Raise after tax advice |
 | `income.admin_rate` | 0.05 | |
-| `withdrawal.min` | 500 | ₹ |
+| `withdrawal.min` | 100 | ₹ |
 | `withdrawal.charge_rate` | 0.05 | |
 | `withdrawal.kyc_policy` | `ALL` | `ALL` or `ANY` |
 | `activation.min_order_dp` | 0 | Smallest order that activates an ID |
@@ -1113,6 +1150,39 @@ Both endpoints return a short report. `count` is how many items the task dealt w
 ```
 
 ---
+
+### 5.14 Additions from the "My Veda" presentation
+
+The Ayuvexa PDF stays the plan: its ranks, growth bonuses, bonanza, retail profit and weekly matching are unchanged. The client's second presentation fills its gaps and adds the bonuses below. As with every other bonus, nothing is paid before `plan.confirmed`.
+
+| Bonus (`type`) | Rule | When |
+| --- | --- | --- |
+| Leadership Bonus (`leadership-bonus`) | 10% of the matching bonus of the members someone sponsored | With each matching closing |
+| Repurchase Level Bonus (`repurchase-level`) | 50% of what the buyer paid from the shopping wallet, shared equally by 10 sponsors above (5% each) | Order delivered |
+| Repurchase Buyback Bonus (`buyback-bonus`) | 50% of the order's BV to the sponsor, 25% shared by sponsors 2 to 5 | Order delivered |
+| Level Bonus (`level-bonus`), **off** | 100, 50, 25, 50, 25, 25, 25, 25 and 50% of the package's PV to sponsors 2 to 10. Level 1 is the direct referral bonus | ID activated |
+| Global Activation Bonus (`pool-bonus`), **off** | 150% of the PV of the club's new packages, shared equally by its active members | With each matching closing |
+| Leadership Royalty (`royalty-bonus`), **off** | 25% of that PV shared by the Stars (10 active directs with the same package), 50% shared by the Crowns (20 directs) | With each matching closing |
+
+- **Levels follow the sponsor line**, not the tree. An inactive sponsor counts as a level but earns nothing, and nobody takes their place.
+- A **repurchase** is an own order by a member whose ID was already active. The order that activates an ID and retail orders are not repurchases.
+- A **club** is everyone who joined with the same package. A closing pays the members who were in the club before the period began, so nobody earns from their own package. A Crown is not paid as a Star too.
+- Shares are rounded **down** to whole rupees, so they never add up to more than the pool.
+- Packages have a PV of 100, 200 and 400; they can also have their own `directBonus` (instead of `direct.percent`) and `weeklyCap` (instead of `matching.weekly_cap`). Zero means the general rule.
+
+**Shopping wallet.** When payouts are released, 10% of the net amount of these six bonuses goes to the shopping wallet and the rest to the income wallet. The incomes of the Ayuvexa PDF are paid to the income wallet in full. The wallet pays up to half of the DP of an own order, with any payment method for the rest. BV is counted in full. A cancelled order puts the amount back.
+
+**Payout limit.** With `payout.limit_pct` at 40, at most ₹40 per ₹100 of sales is paid out:
+
+1. The bonuses on one sale are reduced in proportion if together they exceed 40% of its DP or package price.
+2. A matching closing starts with 40% of the period's sales, subtracts everything else paid in the period (rank bonuses and bonanza included, retail profit not), and reduces matching, leadership, pool and royalty in proportion to what is left.
+3. If the other bonuses alone were above the limit, the difference (`closing_runs.payout_overrun`) is subtracted from the next closing.
+
+Rank, growth and bonanza amounts themselves are never reduced, so a period can exceed the limit until the next closings have made up for it.
+
+*Why it matters:* an average product order of ₹420 DP has about 200 BV. With half of it redeemed, the default rates pay ₹10 direct, ₹150 buyback and ₹105 repurchase level: **63% of the DP before any matching bonus**.
+
+**Left out until a lawyer has approved them,** because they pay for joining and not for the sale of products: ₹250 per sign-up, the ₹500 Super Fastrack entry and the Circle Guaranteed Cashback. Also not built: the ₹500 joining credit, package upgrades, the LEADER rank with Leader Matching, awards by income level, and the rule that a withdrawal needs active directs.
 
 ## 6. API conventions
 
@@ -1354,7 +1424,7 @@ A **MemberSummary** plus child nodes. At the deepest level returned, `left` and 
 }
 ```
 
-★ `totalPv`, `payable` (the MRP total for retail orders, otherwise the DP total), `walletAmount`, `gatewayAmount`, `type` (`repurchase` or `retail`), `invoiceNo`, `courier`, `trackingNo`, `cancelReason`, `paymentMethod`, `orderStatus` (the database status, for example `CONFIRMED`)
+★ `totalPv`, `payable` (the MRP total for retail orders, otherwise the DP total), `walletAmount`, `shoppingAmount`, `gatewayAmount`, `type` (`repurchase` or `retail`), `invoiceNo`, `courier`, `trackingNo`, `cancelReason`, `paymentMethod`, `orderStatus` (the database status, for example `CONFIRMED`)
 
 ### RankProgress
 
@@ -1478,7 +1548,7 @@ A **MemberSummary** plus child nodes. At the deepest level returned, `left` and 
 }
 ```
 
-`paidBy` is null for admin activations. ★ `sponsorId`, `city`, `mobile` and `joinedAt` of the activated member, for the delivery report.
+`paidBy` is null for admin activations. ★ `sponsorId`, `city`, `mobile` and `joinedAt` of the activated member, for the delivery report, and `items` (`[{ "name", "qty" }]`), the contents of the kit.
 
 ### JoinRequest
 
@@ -1654,7 +1724,7 @@ Returns `201` and a [JoinRequest](#joinrequest). Errors (`422`): unknown sponsor
 
 **GET `/company-banks`** returns active accounts only, as `[`[CompanyBank](#companybank)`]`.
 
-**GET `/config`** ★ supplies the plan values that are hard-coded in the frontend, so that admin changes reach the UI. `ranks` lists all 15.
+**GET `/config`** ★ supplies the plan values that are hard-coded in the frontend, so that admin changes reach the UI. `ranks` lists all 15. `incentiveTypes` leaves out the bonuses that are switched off. Each package also has `pv`, its `weeklyCap` and `contents` (`["2 × Liver Care Enzyme Tonic"]`), and there are `shoppingMaxOrderPercent` and `shoppingIncomeSharePercent`.
 
 ```json
 {
@@ -1667,13 +1737,13 @@ Returns `201` and a [JoinRequest](#joinrequest). Errors (`422`): unknown sponsor
   "matchingFrequency": "weekly",
   "matchingWeeklyCap": 5000,
   "directReferralPercent": 5,
-  "minWithdrawal": 500,
+  "minWithdrawal": 100,
   "adminChargeRate": 0.05,
   "tdsRate": 0.02
 }
 ```
 
-`matchingIncomePerBv` is `matching.percent / 100`, the form the UI already displays. `incentiveTypes` lists all seven, including `{ "id": "direct-referral", "name": "Direct Referral Bonus", "short": "On purchases by members you sponsor", "icon": "UserPlus" }`.
+`matchingIncomePerBv` is `matching.percent / 100`, the form the UI already displays. `incentiveTypes` includes `{ "id": "direct-referral", "name": "Direct Referral Bonus", "short": "On purchases by members you sponsor", "icon": "UserPlus" }`.
 
 **GET `/masters/locations`** ★ returns active countries, states and cities in the shape used by [`/admin/masters`](#8147-masters-and-settings), without `banks`.
 
@@ -1723,7 +1793,7 @@ Returns `201` and a [JoinRequest](#joinrequest). Errors (`422`): unknown sponsor
 }
 ```
 
-- `incomeSeries` has six months, oldest first. `incomeByType` always has all seven types.
+- `incomeSeries` has six months, oldest first. `incomeByType` has every bonus type that is switched on.
 - `bv.carryLeft` and `bv.carryRight` are `carryForwardLeftBv` and `carryForwardRightBv` under the names the dashboard already uses.
 - `package` is null if the ID has no activation.
 - With the `payout` restriction, `canViewIncome` is false, totals are 0 and `recentIncomes` is empty.
@@ -1958,6 +2028,7 @@ Permission for the USER endpoints: `shop:order`. With the `/api` base these are 
 | `items` | No | Omit to order the saved cart |
 | `paymentMethod` | Yes | `RAZORPAY`, `WALLET` or `WALLET_PLUS_RAZORPAY` |
 | `walletAmount` | No | Split payments only |
+| `shoppingAmount` | No | Paid from the shopping wallet, with any payment method for the rest. At most `shopping.max_order_pct` of the DP; not for `RETAIL` |
 | `address` | Yes | |
 | `shipping` | No | `{ name, mobile, line1, city, state, pincode }`. Without it, the member's own state is used to calculate GST. |
 | `orderType` | No | `REPURCHASE` (default, priced at DP) or `RETAIL` (sold to a customer at MRP) |
@@ -2059,6 +2130,8 @@ Returns the same fields as `create-order`. Use it to check a payment after a `20
 | GET | `/members/{memberId}/wallet/ledger` | `wallet:view` | `walletService.getLedger` |
 | GET | `/members/{memberId}/topup-wallet` | `wallet:view` | `walletService.getTopupSummary` |
 | GET | `/members/{memberId}/topup-wallet/ledger` | `wallet:view` | `walletService.getTopupLedger` |
+| GET | `/members/{memberId}/shopping-wallet` | `wallet:view` | `walletService.getShoppingSummary` |
+| GET | `/members/{memberId}/shopping-wallet/ledger` | `wallet:view` | `walletService.getShoppingLedger` |
 | GET | `/members/{memberId}/conversions` | `wallet:view` | `walletService.getConversions` |
 | POST | `/members/{memberId}/conversions` | `wallet:transfer` | `walletService.convertToTopup` |
 | GET | `/members/{memberId}/fund-requests` | `wallet:view` | `walletService.getFundRequests` |
@@ -2553,8 +2626,8 @@ Permission: `masters:manage`. `{kind}` is `banks`, `countries`, `states` or `cit
 | PUT | `/admin/masters/{kind}/{id}` | `adminService.saveMaster` (existing) |
 | POST | `/admin/masters/{kind}/{id}/toggle` | `adminService.toggleMaster` |
 | GET, PUT | `/admin/settings` ★ | – |
-| GET, POST | `/admin/packages` ★ | – |
-| PUT | `/admin/packages/{id}` ★ | – |
+| GET, POST | `/admin/packages` ★ | `adminService.getPackages`, `savePackage` |
+| PUT | `/admin/packages/{id}` ★ | `adminService.savePackage` |
 | GET | `/admin/audit-log` ★ | – |
 
 <!-- shape: admin.getMasters -->
@@ -2574,10 +2647,12 @@ Saving and toggling take and return one record of the matching shape, without `i
 **GET / PUT settings** ★ use the keys in [5.12](#512-settings). PUT takes only the keys to change, all or none, and returns all of them. A rate change applies from the next closing. Send numbers and booleans, not text; `null` removes a cap. Rates such as `income.tds_rate` are fractions from 0 to 0.5, percentages go from 0 to 100. Anything outside its range is refused with `422`.
 
 ```json
-{ "plan.confirmed": true, "matching.percent": 10, "matching.frequency": "WEEKLY", "matching.weekly_cap": 5000, "direct.percent": 5, "income.tds_rate": 0.02, "withdrawal.min": 500 }
+{ "plan.confirmed": true, "matching.percent": 10, "matching.frequency": "WEEKLY", "matching.weekly_cap": 5000, "direct.percent": 5, "income.tds_rate": 0.02, "withdrawal.min": 100 }
 ```
 
-**Packages** ★ use the shape in `/config` plus `pv` and `active`. The `id` is made from the name. A PUT changes only the fields it contains. **Audit log** ★ accepts `entity`, `user`, `from` and `to`, and returns the newest 1,000 matches. Bank account numbers show only their last four digits:
+`level.percents` is a list. `level.enabled`, `pool.enabled` and `royalty.enabled` need a `payout.limit_pct`, which can be sent in the same request.
+
+**Packages** ★ have `id` (made from the name), `name`, `amount`, `bv`, `pv`, `directBonus`, `weeklyCap`, `active` and `items`. To save, `items` is `[{ "productId": "p102", "qty": 2 }]` and replaces the whole content. A PUT changes only the fields it contains. **Audit log** ★ accepts `entity`, `user`, `from` and `to`, and returns the newest 1,000 matches. Bank account numbers show only their last four digits:
 
 ```json
 [ { "id": 901, "user": "ADMIN", "action": "withdrawal.approve", "entity": "withdrawal", "entityId": "WDR3306", "before": { "status": "pending" }, "after": { "status": "approved" }, "at": "2026-12-26T05:00:00.000Z" } ]
@@ -2676,7 +2751,6 @@ Every screen was compared with the built API, column by column. What the screens
 
 | Screen | Not in the API | Why |
 | --- | --- | --- |
-| Admin 12, user 14; level income on user 1 | Level Income | Not in the company plan |
 | Admin 6 | A list of bank names | The page manages the company's own accounts, as the React page does |
 | Admin 7 to 9 | State code, country code | Nothing uses them. Countries have a dialling code. |
 | Admin 6 to 9, 29 to 31 | Delete | Records are switched off or resolved, so that history stays complete |

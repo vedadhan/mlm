@@ -1,0 +1,18 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: space(5);
+}
+
+.items {
+  display: flex;
+  flex-direction: column;
+  gap: space(3);
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 1fr 6rem auto;
+  gap: space(3);
+  align-items: end;
+}

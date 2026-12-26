@@ -64,6 +64,24 @@ public class Stock {
 		throw ApiException.invalid(productName + " is out of stock");
 	}
 
+	/** Goods that leave at once without an order, such as a joining kit. Call {@link #lock} before. */
+	public void take(long productId, String productName, int quantity, String reference) {
+		int missing = quantity;
+		for (Batch batch : sellable(productId)) {
+			int taken = Math.min(missing, batch.free());
+			jdbc.sql("UPDATE product_batches SET available_qty = available_qty - :qty WHERE id = :id")
+				.param("qty", taken).param("id", batch.id()).update();
+			jdbc.sql("INSERT INTO stock_movements (batch_id, type, qty, ref) VALUES (:batch, 'SALE', :qty, :ref)")
+				.param("batch", batch.id()).param("qty", -taken).param("ref", reference).update();
+			missing -= taken;
+			if (missing == 0) {
+				refresh(productId);
+				return;
+			}
+		}
+		throw ApiException.invalid(productName + " is out of stock");
+	}
+
 	/** False if part of what was reserved has been recalled since: it must not be shipped. */
 	public boolean canShip(long orderId) {
 		return jdbc.sql("""

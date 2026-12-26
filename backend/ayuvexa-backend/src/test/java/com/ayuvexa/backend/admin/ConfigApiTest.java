@@ -22,7 +22,7 @@ class ConfigApiTest {
 		assertThat(body.at("/ranks/0/qualifyDp").asInt()).isEqualTo(2500);
 		assertThat(body.at("/ranks/3").has("qualifyDp")).isFalse();
 		assertThat(body.get("categories")).hasSize(6);
-		assertThat(body.get("incentiveTypes")).hasSize(7);
+		assertThat(body.get("incentiveTypes")).as("without those that are off").hasSize(10);
 		assertThat(body.at("/incentiveTypes/1").toString()).isEqualTo("{\"id\":\"direct-referral\","
 				+ "\"name\":\"Direct Referral Bonus\",\"short\":\"On purchases by members you sponsor\",\"icon\":\"UserPlus\"}");
 		assertThat(body.at("/activationPackages/0/id").asString()).isEqualTo("starter");

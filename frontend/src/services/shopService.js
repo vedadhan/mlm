@@ -7,7 +7,7 @@ const shopService = {
   getProduct: (id) => get(path`/products/${id}`),
   getOrders: (memberId) => get(path`/members/${memberId}/orders`),
 
-  // order: { items: [{ productId, qty }], paymentMethod, walletAmount?, address }. The member comes from the
+  // order: { items: [{ productId, qty }], paymentMethod, walletAmount?, shoppingAmount?, address }. The member comes from the
   // token. A reply with `razorpayOrderId` still has to be paid (utils/razorpay) and then verified.
   placeOrder: (order) => postOnce('/payments/create-order', order),
   // payment: what Razorpay's checkout returns, unchanged

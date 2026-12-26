@@ -12,7 +12,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  */
 public record OrderView(String id, String memberId, String memberName, Instant date, List<Item> items,
 		BigDecimal totalDp, long totalBv, String paymentMode, String status, String address, BigDecimal totalPv,
-		BigDecimal payable, BigDecimal walletAmount, BigDecimal gatewayAmount, String type, String invoiceNo,
+		BigDecimal payable, BigDecimal walletAmount, BigDecimal shoppingAmount, BigDecimal gatewayAmount, String type, String invoiceNo,
 		String courier, String trackingNo, String cancelReason, String paymentMethod, String orderStatus,
 		@JsonInclude(JsonInclude.Include.NON_NULL) String customerName,
 		@JsonInclude(JsonInclude.Include.NON_NULL) String customerMobile) {

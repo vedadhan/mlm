@@ -69,6 +69,7 @@ export const MEMBER_NAV = [
       ...INCENTIVE_TYPES.map((type) => ({
         label: type.name,
         to: income(type.id),
+        incentive: type.id,
         permission: P.INCOME_VIEW,
       })),
     ],
@@ -89,6 +90,7 @@ export const MEMBER_NAV = [
       { label: 'Order Now', to: ROUTES.MEMBER_SHOP, end: true, permission: P.SHOP_ORDER },
       { label: 'My Cart', to: ROUTES.MEMBER_CART, permission: P.SHOP_ORDER },
       { label: 'My Orders', to: ROUTES.MEMBER_ORDERS, permission: P.SHOP_ORDER },
+      { label: 'Shopping Wallet', to: ROUTES.MEMBER_SHOPPING_WALLET, permission: P.WALLET_VIEW },
     ],
   },
   { label: 'Support', icon: Headset, to: ROUTES.MEMBER_SUPPORT, permission: P.SUPPORT_USE },
@@ -133,6 +135,7 @@ export const ADMIN_NAV = [
       { label: 'Manage State', to: master('states'), permission: P.MASTERS_MANAGE },
       { label: 'Manage City', to: master('cities'), permission: P.MASTERS_MANAGE },
       { label: 'Products', to: ROUTES.ADMIN_PRODUCTS, permission: P.PRODUCTS_MANAGE },
+      { label: 'Joining Packages', to: ROUTES.ADMIN_PACKAGES, permission: P.MASTERS_MANAGE },
     ],
   },
   {
@@ -143,6 +146,7 @@ export const ADMIN_NAV = [
       ...INCENTIVE_TYPES.map((type) => ({
         label: type.name,
         to: adminIncome(type.id),
+        incentive: type.id,
         permission: P.PAYOUTS_MANAGE,
       })),
     ],
@@ -205,9 +209,11 @@ export const ADMIN_NAV = [
 ];
 
 // Keeps the items the current user may open; groups left without children disappear
-export const filterNav = (items, can) =>
+// `shows` tells whether an income type is in use; the optional bonuses are hidden while switched off.
+export const filterNav = (items, can, shows = () => true) =>
   items.flatMap((item) => {
+    if (item.incentive && !shows(item.incentive)) return [];
     if (!item.children) return !item.permission || can(item.permission) ? [item] : [];
-    const children = filterNav(item.children, can);
+    const children = filterNav(item.children, can, shows);
     return children.length ? [{ ...item, children }] : [];
   });

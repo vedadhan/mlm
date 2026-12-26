@@ -57,6 +57,24 @@
       "icon": "Scale"
     },
     {
+      "id": "leadership-bonus",
+      "name": "Leadership Bonus",
+      "short": "On your directs' matching income",
+      "icon": "Users"
+    },
+    {
+      "id": "repurchase-level",
+      "name": "Repurchase Level Bonus",
+      "short": "When your team shops with its shopping wallet",
+      "icon": "Layers"
+    },
+    {
+      "id": "buyback-bonus",
+      "name": "Repurchase Buyback Bonus",
+      "short": "On repurchases of your team",
+      "icon": "RefreshCw"
+    },
+    {
       "id": "rank-award",
       "name": "Rank Achievement Award",
       "short": "Gifts on every rank",
@@ -256,19 +274,32 @@
       "id": "starter",
       "name": "Starter Wellness Kit",
       "amount": 2500,
-      "bv": 500
+      "bv": 500,
+      "pv": 100,
+      "weeklyCap": 5000,
+      "contents": [
+        "2 × Liver Care Enzyme Tonic"
+      ]
     },
     {
       "id": "family",
       "name": "Family Care Kit",
       "amount": 5000,
-      "bv": 1000
+      "bv": 1000,
+      "pv": 200,
+      "weeklyCap": 5000,
+      "contents": [
+        "4 × Liver Care Enzyme Tonic"
+      ]
     },
     {
       "id": "premium",
       "name": "Premium Lifecare Kit",
       "amount": 10000,
-      "bv": 1500
+      "bv": 1500,
+      "pv": 400,
+      "weeklyCap": 5000,
+      "contents": []
     }
   ],
   "kycDocuments": [
@@ -292,7 +323,9 @@
   "matchingFrequency": "weekly",
   "matchingWeeklyCap": 5000,
   "directReferralPercent": 5,
-  "minWithdrawal": 500,
+  "minWithdrawal": 100,
   "adminChargeRate": 0.05,
-  "tdsRate": 0.02
+  "tdsRate": 0.02,
+  "shoppingMaxOrderPercent": 50,
+  "shoppingIncomeSharePercent": 10
 }

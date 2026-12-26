@@ -1,8 +1,10 @@
 package com.ayuvexa.backend.compensation;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -43,6 +45,11 @@ public class PlanSettings {
 		/** Null means there is no limit. */
 		public BigDecimal limit(String key) {
 			return text(key).isBlank() ? null : number(key);
+		}
+
+		/** A list, separated by commas. */
+		public List<BigDecimal> numbers(String key) {
+			return Stream.of(text(key).split(",")).map(BigDecimal::new).toList();
 		}
 
 		public boolean flag(String key) {

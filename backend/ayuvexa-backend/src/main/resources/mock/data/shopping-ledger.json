@@ -1,0 +1,32 @@
+[
+  {
+    "id": "SHP3",
+    "date": "2026-11-23T05:00:00.000Z",
+    "description": "Product purchase ORD7102",
+    "type": "debit",
+    "amount": 300,
+    "ref": "ORD7102",
+    "source": "order",
+    "balance": 420
+  },
+  {
+    "id": "SHP2",
+    "date": "2026-11-23T05:00:00.000Z",
+    "description": "Week 50 leadership: 10% of your directs' matching",
+    "type": "credit",
+    "amount": 320,
+    "ref": "INC5120",
+    "source": "leadership-bonus",
+    "balance": 720
+  },
+  {
+    "id": "SHP1",
+    "date": "2026-11-23T05:00:00.000Z",
+    "description": "Repurchase buyback: order ORD7090 of AYU100258, level 1",
+    "type": "credit",
+    "amount": 400,
+    "ref": "INC5098",
+    "source": "buyback-bonus",
+    "balance": 400
+  }
+]

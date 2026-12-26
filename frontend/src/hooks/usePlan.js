@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 
+import { INCENTIVE_TYPES } from '@/config/company';
 import { useGetConfigQuery } from '@/store/api';
 
 const NONE = [];
@@ -22,6 +23,9 @@ export default function usePlan() {
       reload: refetch,
       categories,
       ranks,
+      incentives: INCENTIVE_TYPES.filter(
+        (type) => !type.optional || data?.incentiveTypes?.some((t) => t.id === type.id),
+      ),
       packages: data?.activationPackages ?? NONE,
       categoryById: (id) => categories.find((c) => c.id === id) ?? null,
       rankName: (level) => ranks.find((r) => r.level === level)?.name ?? null,

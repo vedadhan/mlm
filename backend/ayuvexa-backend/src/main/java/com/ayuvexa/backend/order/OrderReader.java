@@ -78,7 +78,7 @@ public class OrderReader {
 				row.getLong("total_bv"), row.getString("payment_mode"),
 				status.equals("CONFIRMED") ? "processing" : Json.lower(status), row.getString("ship_address"),
 				row.getBigDecimal("total_pv"), row.getBigDecimal("payable"), row.getBigDecimal("wallet_amount"),
-				row.getBigDecimal("gateway_amount"), Json.lower(row.getString("order_type")), row.getString("invoice_no"),
+				row.getBigDecimal("shopping_amount"), row.getBigDecimal("gateway_amount"), Json.lower(row.getString("order_type")), row.getString("invoice_no"),
 				row.getString("courier"), row.getString("tracking_no"), row.getString("cancel_reason"),
 				row.getString("payment_method"), status, row.getString("customer_name"), row.getString("customer_mobile"));
 	}

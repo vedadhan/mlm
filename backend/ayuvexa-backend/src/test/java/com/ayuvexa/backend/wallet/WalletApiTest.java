@@ -214,7 +214,7 @@ class WalletApiTest {
 	@Test
 	void aWithdrawalNeedsKycAndABankAccount() {
 		fund(me, WalletType.INCOME, "5000");
-		assertThat(message("/withdrawals", "{\"amount\":499}")).isEqualTo("Minimum withdrawal is ₹500");
+		assertThat(message("/withdrawals", "{\"amount\":99}")).isEqualTo("Minimum withdrawal is ₹100");
 		assertThat(message("/withdrawals", "{\"amount\":500}")).contains("Complete your KYC");
 		approveKyc(me);
 		assertThat(message("/withdrawals", "{\"amount\":500}")).contains("bank details");

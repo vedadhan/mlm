@@ -84,7 +84,7 @@ class MemberService {
 			.single();
 		tree.countNewMember(id);
 		saveProfile(id, code, profile);
-		jdbc.sql("INSERT INTO wallets (member_id, type) VALUES (:id, 'INCOME'), (:id, 'TOPUP')").param("id", id).update();
+		jdbc.sql("INSERT INTO wallets (member_id, type) VALUES (:id, 'INCOME'), (:id, 'TOPUP'), (:id, 'SHOPPING')").param("id", id).update();
 		Credentials credentials = logins.save(id, code, profile.name(), profile.email(), prepared);
 		AdminMember member = reader.getForAdmin(code);
 		audit.record(admin, "member.create", "member", code, null, Map.of("name", profile.name(), "sponsorId",

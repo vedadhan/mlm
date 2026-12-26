@@ -40,6 +40,11 @@ const adminService = {
     product.id ? put(path`/admin/products/${product.id}`, product) : post('/admin/products', product),
   toggleProduct: (id) => post(path`/admin/products/${id}/toggle`),
 
+  // ---------- joining packages ----------
+  getPackages: () => get('/admin/packages'),
+  savePackage: ({ id, ...values }) =>
+    id ? put(path`/admin/packages/${id}`, values) : post('/admin/packages', values),
+
   // ---------- payouts & ranks ----------
   getPayouts: () => get('/admin/payouts'),
   releasePayouts: () => postOnce('/admin/payouts/release'),

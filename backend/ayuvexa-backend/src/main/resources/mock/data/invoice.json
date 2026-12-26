@@ -69,6 +69,7 @@
   "payment": {
     "mode": "UPI",
     "wallet": 0,
+    "shopping": 0,
     "razorpay": 2790
   }
 }

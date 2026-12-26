@@ -8,6 +8,7 @@ import java.util.Map;
 
 import com.ayuvexa.backend.activation.Packages.JoiningPackage;
 import com.ayuvexa.backend.auth.CurrentUser;
+import com.ayuvexa.backend.catalog.Stock;
 import com.ayuvexa.backend.common.AuditLog;
 import com.ayuvexa.backend.common.Company;
 import com.ayuvexa.backend.common.DateRange;
@@ -36,16 +37,18 @@ class Activations {
 	private final BvLedger bv;
 	private final SaleIncomes incomes;
 	private final WalletLedger wallets;
+	private final Stock stock;
 	private final AuditLog audit;
 
 	Activations(JdbcClient jdbc, Packages packages, BinaryTree tree, BvLedger bv, SaleIncomes incomes,
-			WalletLedger wallets, AuditLog audit) {
+			WalletLedger wallets, Stock stock, AuditLog audit) {
 		this.jdbc = jdbc;
 		this.packages = packages;
 		this.tree = tree;
 		this.bv = bv;
 		this.incomes = incomes;
 		this.wallets = wallets;
+		this.stock = stock;
 		this.audit = audit;
 	}
 
@@ -54,6 +57,9 @@ class Activations {
 	}
 
 	record Filter(String packageId, String memberId, String deliveryStatus, DateRange activated) {
+	}
+
+	private record KitItem(long id, String name, int qty) {
 	}
 
 	private record Target(long id, String code, String status) {
@@ -108,15 +114,16 @@ class Activations {
 		JoiningPackage chosen = chosen(packageId);
 		String code = nextCode();
 		long payerId = target(payer.code()).id();
+		// Locks are always taken in the same order: products, wallets, tree
+		List<KitItem> kit = takeKit(chosen, code);
 		BigDecimal balance = jdbc.sql("SELECT balance FROM wallets WHERE member_id = :member AND type = 'TOPUP' FOR UPDATE")
 			.param("member", payerId).query(BigDecimal.class).single();
 		if (chosen.amount().compareTo(balance) > 0) {
 			throw ApiException.invalid("Insufficient top-up wallet balance");
 		}
-		// Locks are always taken in the same order: wallets first, then the tree
 		wallets.debit(payerId, WalletType.TOPUP, chosen.amount(), new WalletLedger.Event("activation", code,
 				"ID activation " + target.code() + " — " + chosen.name()));
-		return activate(code, target, chosen, TOPUP_WALLET, payerId);
+		return activate(code, target, chosen, kit, TOPUP_WALLET, payerId);
 	}
 
 	/** Recorded by an administrator who received the money another way; no wallet is touched. */
@@ -129,7 +136,8 @@ class Activations {
 		Target target = target(targetCode);
 		JoiningPackage chosen = chosen(packageId);
 		requireFree(target);
-		Activation created = activate(nextCode(), target, chosen, paidWith, null);
+		String code = nextCode();
+		Activation created = activate(code, target, chosen, takeKit(chosen, code), paidWith, null);
 		audit.record(admin, "activation.create", "activation", created.id(), null, created);
 		return created;
 	}
@@ -152,7 +160,19 @@ class Activations {
 		return get(code);
 	}
 
-	private Activation activate(String code, Target target, JoiningPackage chosen, String mode, Long payerId) {
+	/** The content of the kit leaves the stock at once, so that it cannot be sold before it is sent. */
+	private List<KitItem> takeKit(JoiningPackage chosen, String code) {
+		List<KitItem> kit = jdbc.sql("""
+				SELECT p.id, p.name, i.qty FROM package_items i JOIN products p ON p.id = i.product_id
+				WHERE i.package_code = :package ORDER BY p.id""").param("package", chosen.id()).query(KitItem.class).list();
+		if (!kit.isEmpty()) {
+			stock.lock(kit.stream().map(KitItem::id).toList());
+			kit.forEach(item -> stock.take(item.id(), item.name(), item.qty(), code));
+		}
+		return kit;
+	}
+
+	private Activation activate(String code, Target target, JoiningPackage chosen, List<KitItem> kit, String mode, Long payerId) {
 		tree.lock();
 		// Checked again under the lock: an order or a second click may have activated the ID in the meantime
 		int activated = jdbc.sql("UPDATE members SET status = 'ACTIVE', activated_at = now() WHERE id = :id AND status = 'INACTIVE'")
@@ -172,6 +192,12 @@ class Activations {
 			.param("mode", mode)
 			.param("payer", payerId)
 			.update();
+		for (KitItem item : kit) {
+			jdbc.sql("""
+					INSERT INTO activation_items (activation_id, product_id, name, qty)
+					SELECT id, :product, :name, :qty FROM activations WHERE code = :code""")
+				.param("product", item.id()).param("name", item.name()).param("qty", item.qty()).param("code", code).update();
+		}
 		bv.post(new BvLedger.Posting(target.id(), BvLedger.Source.ACTIVATION, code, chosen.bv(), chosen.pv(), BigDecimal.ZERO));
 		incomes.idActivated(code);
 		return get(code);

@@ -54,7 +54,7 @@ class Invoices {
 			BigDecimal total) {
 	}
 
-	record Payment(String mode, BigDecimal wallet, BigDecimal razorpay) {
+	record Payment(String mode, BigDecimal wallet, BigDecimal shopping, BigDecimal razorpay) {
 	}
 
 	record Invoice(String invoiceNo, Instant issuedAt, String orderId, Seller seller, Buyer buyer, List<Line> lines,
@@ -62,7 +62,7 @@ class Invoices {
 	}
 
 	private record OrderRow(String code, String memberCode, String memberName, String customerName, String shipAddress,
-			String shipState, String paymentMode, BigDecimal walletAmount, BigDecimal gatewayAmount) {
+			String shipState, String paymentMode, BigDecimal walletAmount, BigDecimal shoppingAmount, BigDecimal gatewayAmount) {
 	}
 
 	private record ItemRow(String productId, String name, String hsnCode, String batches, LocalDate expiry, int qty,
@@ -73,7 +73,7 @@ class Invoices {
 	void issue(long orderId) {
 		OrderRow order = jdbc.sql("""
 				SELECT o.code, m.code AS member_code, o.member_name, o.customer_name, o.ship_address, o.ship_state,
-				       o.payment_mode, o.wallet_amount, o.gateway_amount
+				       o.payment_mode, o.wallet_amount, o.shopping_amount, o.gateway_amount
 				FROM orders o JOIN members m ON m.id = o.member_id WHERE o.id = :id""")
 			.param("id", orderId).query(OrderRow.class).single();
 		String state = Json.blankIfNull(order.shipState()).isBlank() ? seller.state() : order.shipState();
@@ -93,7 +93,8 @@ class Invoices {
 				new Buyer(order.memberCode(), order.customerName() == null ? order.memberName() : order.customerName(),
 						order.shipAddress(), state),
 				lines, sum(lines, Line::taxable), sum(lines, Line::cgst), sum(lines, Line::sgst), sum(lines, Line::igst),
-				sum(lines, Line::total), new Payment(order.paymentMode(), order.walletAmount(), order.gatewayAmount()));
+				sum(lines, Line::total), new Payment(order.paymentMode(), order.walletAmount(),
+						order.shoppingAmount(), order.gatewayAmount()));
 		jdbc.sql("""
 				INSERT INTO invoices (invoice_no, order_id, issued_at, taxable, cgst, sgst, igst, total, snapshot)
 				VALUES (:number, :order, :issued, :taxable, :cgst, :sgst, :igst, :total, :snapshot::jsonb)""")

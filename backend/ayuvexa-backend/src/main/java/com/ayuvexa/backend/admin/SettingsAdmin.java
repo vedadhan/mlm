@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import com.ayuvexa.backend.auth.CurrentUser;
 import com.ayuvexa.backend.common.AuditLog;
@@ -34,6 +36,24 @@ class SettingsAdmin {
 		SETTINGS.put("matching.company_cap_pct", limit("100", 2));
 		SETTINGS.put("direct.percent", number("0", "100", 2));
 		SETTINGS.put("direct.on_activation", flag());
+		SETTINGS.put("payout.limit_pct", limit("100", 2));
+		SETTINGS.put("leadership.percent", number("0", "100", 2));
+		SETTINGS.put("repurchase.level_pct", number("0", "100", 2));
+		SETTINGS.put("repurchase.levels", number("1", "20", 0));
+		SETTINGS.put("buyback.first_pct", number("0", "100", 2));
+		SETTINGS.put("buyback.next_pct", number("0", "100", 2));
+		SETTINGS.put("level.enabled", flag());
+		SETTINGS.put("level.percents", percents());
+		SETTINGS.put("pool.enabled", flag());
+		SETTINGS.put("pool.percent", number("0", "1000", 2));
+		SETTINGS.put("pool.cap_multiple", number("0", "1000", 2));
+		SETTINGS.put("royalty.enabled", flag());
+		SETTINGS.put("royalty.star_directs", number("1", "1000", 0));
+		SETTINGS.put("royalty.star_percent", number("0", "100", 2));
+		SETTINGS.put("royalty.crown_directs", number("1", "1000", 0));
+		SETTINGS.put("royalty.crown_percent", number("0", "100", 2));
+		SETTINGS.put("shopping.max_order_pct", number("0", "90", 2));
+		SETTINGS.put("shopping.income_share_pct", number("0", "100", 2));
 		SETTINGS.put("income.tds_rate", number("0", "0.5", 4));
 		SETTINGS.put("income.tds_rate_no_pan", number("0", "0.5", 4));
 		SETTINGS.put("income.admin_rate", number("0", "0.5", 4));
@@ -94,10 +114,23 @@ class SettingsAdmin {
 				after.put(key, setting.read().apply(text));
 			}
 		});
+		requireConsistent();
 		if (!after.isEmpty()) {
 			audit.record(admin, "settings.update", "settings", "plan", before, after);
 		}
 		return all();
+	}
+
+	/** Checked on the result, so that several values can be changed together. */
+	private void requireConsistent() {
+		var plan = settings.load();
+		boolean costly = Stream.of("level.enabled", "pool.enabled", "royalty.enabled").anyMatch(plan::flag);
+		if (costly && plan.limit("payout.limit_pct") == null) {
+			throw ApiException.invalid("Set payout.limit_pct before switching on the level, pool or royalty bonus");
+		}
+		if (plan.number("royalty.crown_directs").compareTo(plan.number("royalty.star_directs")) <= 0) {
+			throw ApiException.invalid("royalty.crown_directs must be more than royalty.star_directs");
+		}
 	}
 
 	private static boolean same(Object a, Object b) {
@@ -110,6 +143,17 @@ class SettingsAdmin {
 				return value.toString();
 			}
 			throw new IllegalArgumentException("must be true or false");
+		});
+	}
+
+	/** One percentage of the PV per level, starting with level 2. */
+	private static Setting percents() {
+		Setting percent = number("0", "1000", 2);
+		return new Setting(text -> Stream.of(text.split(",")).map(BigDecimal::new).toList(), value -> {
+			if (value instanceof List<?> list && !list.isEmpty() && list.size() <= 20) {
+				return list.stream().map(percent.check()).collect(Collectors.joining(","));
+			}
+			throw new IllegalArgumentException("must be a list of 1 to 20 percentages");
 		});
 	}
 

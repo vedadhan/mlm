@@ -100,6 +100,10 @@ class CompensationApiTest extends ShopTestBase {
 		set("direct.percent", "5");
 		set("direct.on_activation", "true");
 		set("income.tds_rate_no_pan", "0.02");
+		// These have their own tests: TeamBonusApiTest
+		for (String key : List.of("leadership.percent", "repurchase.level_pct", "buyback.first_pct", "buyback.next_pct")) {
+			set(key, "0");
+		}
 		frequency("WEEKLY", LocalDate.of(2000, 1, 3));
 		left = member(me, "left");
 		right = member(me, "right");

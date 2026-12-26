@@ -171,6 +171,7 @@ export default function ActivateId() {
                   <strong>{p.name}</strong>
                   <span className={styles.price}>{formatCurrency(p.amount)}</span>
                   <span className={styles.bv}>{formatNumber(p.bv)} BV</span>
+                  {p.contents?.length > 0 && <span className={styles.bv}>{p.contents.join(', ')}</span>}
                 </label>
               ))}
             </fieldset>

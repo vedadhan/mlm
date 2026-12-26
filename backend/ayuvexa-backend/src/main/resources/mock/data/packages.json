@@ -1,5 +1,47 @@
 [
-  {"id": "starter", "name": "Starter Wellness Kit", "amount": 2500, "bv": 500, "pv": 0, "active": true},
-  {"id": "family", "name": "Family Care Kit", "amount": 5000, "bv": 1000, "pv": 0, "active": true},
-  {"id": "premium", "name": "Premium Lifecare Kit", "amount": 10000, "bv": 1500, "pv": 0, "active": true}
+  {
+    "id": "starter",
+    "name": "Starter Wellness Kit",
+    "amount": 2500,
+    "bv": 500,
+    "pv": 100,
+    "directBonus": 0,
+    "weeklyCap": 0,
+    "active": true,
+    "items": [
+      {
+        "productId": "p102",
+        "name": "Liver Care Enzyme Tonic",
+        "qty": 2
+      }
+    ]
+  },
+  {
+    "id": "family",
+    "name": "Family Care Kit",
+    "amount": 5000,
+    "bv": 1000,
+    "pv": 200,
+    "directBonus": 0,
+    "weeklyCap": 0,
+    "active": true,
+    "items": [
+      {
+        "productId": "p102",
+        "name": "Liver Care Enzyme Tonic",
+        "qty": 4
+      }
+    ]
+  },
+  {
+    "id": "premium",
+    "name": "Premium Lifecare Kit",
+    "amount": 10000,
+    "bv": 1500,
+    "pv": 400,
+    "directBonus": 0,
+    "weeklyCap": 0,
+    "active": true,
+    "items": []
+  }
 ]

@@ -98,7 +98,8 @@ To set up an empty server database yourself, use the single file [`database/setu
 ## Before the first live order
 
 No matching, direct referral or monthly bonus is paid until `plan.confirmed` is `true`. Set the approved percentages and
-caps first, with `PUT /api/admin/settings`. The week and month in which it is switched on are the first ones to be paid.
+caps first, with `PUT /api/admin/settings`. **Set `payout.limit_pct` too:** without it the repurchase bonuses alone can take 63% of an order
+(specification section 5.14). The week and month in which it is switched on are the first ones to be paid.
 
 ## Rules for new code
 

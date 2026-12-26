@@ -76,6 +76,20 @@ class WalletController {
 	}
 
 	@RequirePermission(Permission.WALLET_VIEW)
+	@GetMapping("/shopping-wallet")
+	WalletReports.ShoppingSummary shoppingWallet(@AuthenticationPrincipal CurrentUser user) {
+		return reports.shopping(user.code());
+	}
+
+	@RequirePermission(Permission.WALLET_VIEW)
+	@GetMapping("/shopping-wallet/ledger")
+	List<WalletReports.Entry> shoppingLedger(@AuthenticationPrincipal CurrentUser user,
+			@RequestParam(required = false) String type, @RequestParam(required = false) String source,
+			@RequestParam(required = false) LocalDate from, @RequestParam(required = false) LocalDate to) {
+		return reports.entries(user.code(), WalletType.SHOPPING, new WalletReports.EntryFilter(type, source, from, to));
+	}
+
+	@RequirePermission(Permission.WALLET_VIEW)
 	@GetMapping("/conversions")
 	List<Transfers.Conversion> conversions(@AuthenticationPrincipal CurrentUser user) {
 		return transfers.conversions(user.code());

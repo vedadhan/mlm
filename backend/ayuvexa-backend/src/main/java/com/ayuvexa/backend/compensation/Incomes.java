@@ -19,7 +19,7 @@ public class Incomes {
 	/**
 	 * @param sourceKey names the event being paid for; a second income with the same key is ignored
 	 * @param matchedBv matching bonuses only
-	 * @param fromMemberId direct referral bonuses only: the buyer, with the BV the bonus was based on
+	 * @param fromMemberId bonuses on one sale only: the buyer, with the BV the bonus was based on
 	 * @param gift rank awards only
 	 */
 	public record NewIncome(long memberId, String type, String description, BigDecimal gross, String sourceKey,
@@ -27,6 +27,10 @@ public class Incomes {
 
 		static NewIncome of(long memberId, String type, String description, BigDecimal gross, String sourceKey) {
 			return new NewIncome(memberId, type, description, gross, sourceKey, null, null, null, null);
+		}
+
+		NewIncome withGross(BigDecimal amount) {
+			return new NewIncome(memberId, type, description, amount, sourceKey, matchedBv, fromMemberId, baseBv, gift);
 		}
 
 		NewIncome matched(long bv) {

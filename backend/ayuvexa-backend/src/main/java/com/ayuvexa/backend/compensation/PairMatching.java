@@ -29,10 +29,11 @@ public final class PairMatching {
 
 	/**
 	 * What a member may still earn in a period, or null for no limit.
+	 * @param packageCap the weekly cap of the member's package, or zero to use the general one
 	 * @param paidThisWeek in daily mode the weekly cap limits the running total of the week
 	 */
-	static BigDecimal cap(boolean daily, PlanSettings.Values plan, BigDecimal paidThisWeek) {
-		BigDecimal weekly = plan.limit("matching.weekly_cap");
+	static BigDecimal cap(boolean daily, PlanSettings.Values plan, BigDecimal packageCap, BigDecimal paidThisWeek) {
+		BigDecimal weekly = packageCap.signum() > 0 ? packageCap : plan.limit("matching.weekly_cap");
 		if (!daily) {
 			return weekly;
 		}

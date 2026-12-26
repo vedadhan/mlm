@@ -119,6 +119,14 @@ const router = createBrowserRouter([
                 permission: P.WALLET_VIEW,
               }),
               page(
+                m(ROUTES.MEMBER_SHOPPING_WALLET),
+                () => import('@/pages/member/ShoppingWallet/ShoppingWallet'),
+                {
+                  title: 'Shopping Wallet',
+                  permission: P.WALLET_VIEW,
+                },
+              ),
+              page(
                 m(ROUTES.MEMBER_INCOME_TO_TOPUP),
                 () => import('@/pages/member/IncomeToTopup/IncomeToTopup'),
                 {
@@ -281,6 +289,10 @@ const router = createBrowserRouter([
               page(a(ROUTES.ADMIN_PRODUCTS), () => import('@/pages/admin/Products/Products'), {
                 title: 'Products',
                 permission: P.PRODUCTS_MANAGE,
+              }),
+              page(a(ROUTES.ADMIN_PACKAGES), () => import('@/pages/admin/Packages/Packages'), {
+                title: 'Joining Packages',
+                permission: P.MASTERS_MANAGE,
               }),
               page(a(ROUTES.ADMIN_INCOME), () => import('@/pages/admin/IncomeReport/IncomeReport'), {
                 title: 'Income Detail',

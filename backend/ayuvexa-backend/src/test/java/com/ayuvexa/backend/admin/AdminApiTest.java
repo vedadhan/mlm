@@ -217,14 +217,14 @@ class AdminApiTest extends ShopTestBase {
 	@Test
 	void settingsAreCheckedAndRecorded() {
 		JsonNode all = api.get("/admin/settings", admin).body();
-		assertThat(all).hasSize(17);
+		assertThat(all).hasSize(35);
 		assertThat(all.get("plan.confirmed").isBoolean()).isTrue();
 		assertThat(all.get("matching.percent").isNumber()).isTrue();
 		assertThat(all.get("matching.daily_cap").isNull()).isTrue();
 
-		Reply changed = settings("{\"matching.percent\":10,\"matching.weekly_cap\":null,\"direct.percent\":2.5,\"withdrawal.min\":500.0,\"withdrawal.kyc_policy\":\"ANY\"}");
+		Reply changed = settings("{\"matching.percent\":10,\"matching.weekly_cap\":null,\"direct.percent\":2.5,\"withdrawal.min\":100.0,\"withdrawal.kyc_policy\":\"ANY\"}");
 		assertThat(changed.status()).as(changed.raw().body()).isEqualTo(200);
-		assertThat(changed.body()).hasSize(17);
+		assertThat(changed.body()).hasSize(35);
 		assertThat(changed.body().get("matching.percent").asInt()).isEqualTo(10);
 		JsonNode config = api.get("/config", null).body();
 		assertThat(config.get("matchingIncomePerBv").asDouble()).isEqualTo(0.1);

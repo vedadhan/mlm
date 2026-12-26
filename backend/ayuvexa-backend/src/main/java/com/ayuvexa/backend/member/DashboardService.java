@@ -14,6 +14,7 @@ import com.ayuvexa.backend.common.BusinessTime;
 import com.ayuvexa.backend.compensation.IncentiveType;
 import com.ayuvexa.backend.compensation.Income;
 import com.ayuvexa.backend.compensation.IncomeReader;
+import com.ayuvexa.backend.compensation.PlanSettings;
 import com.ayuvexa.backend.compensation.Ranks;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
@@ -30,13 +31,16 @@ class DashboardService {
 	private final MemberReader reader;
 	private final Ranks ranks;
 	private final IncomeReader incomes;
+	private final PlanSettings settings;
 	private final Clock clock;
 
-	DashboardService(JdbcClient jdbc, MemberReader reader, Ranks ranks, IncomeReader incomes, Clock clock) {
+	DashboardService(JdbcClient jdbc, MemberReader reader, Ranks ranks, IncomeReader incomes, PlanSettings settings,
+			Clock clock) {
 		this.jdbc = jdbc;
 		this.reader = reader;
 		this.ranks = ranks;
 		this.incomes = incomes;
+		this.settings = settings;
 		this.clock = clock;
 	}
 
@@ -99,10 +103,16 @@ class DashboardService {
 				new Bv(member.selfBv(), member.leftBv(), member.rightBv(), member.carryForwardLeftBv(),
 						member.carryForwardRightBv(), counts.matched()),
 				ranks.progress(code), monthlySeries(canViewIncome ? incomeByMonth(code) : Map.of()),
-				IncentiveType.ALL.stream().map(type -> {
+				incentiveTypes(byType).stream().map(type -> {
 					Sums sums = byType.getOrDefault(type.id(), Sums.ZERO);
 					return new TypeTotal(type, sums.total(), sums.unpaid());
 				}).toList(), canViewIncome ? incomes.recent(code, 5) : List.of(), reader.recentJoinees(code, 5));
+	}
+
+	/** The types that can be earned, and those that no longer can but were. */
+	private List<IncentiveType> incentiveTypes(Map<String, Sums> earned) {
+		List<IncentiveType> active = IncentiveType.active(settings.load());
+		return IncentiveType.ALL.stream().filter(type -> active.contains(type) || earned.containsKey(type.id())).toList();
 	}
 
 	private PackageInfo activation(String code) {

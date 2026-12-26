@@ -65,17 +65,17 @@ VALUES ('AYU100245', 'Arjun Mehta', 'arjun.mehta@example.com', '9876500245', '19
 ON CONFLICT DO NOTHING;
 
 INSERT INTO wallets (member_id, type)
-SELECT m.id, t.type FROM members m CROSS JOIN (VALUES ('INCOME'), ('TOPUP')) AS t(type)
+SELECT m.id, t.type FROM members m CROSS JOIN (VALUES ('INCOME'), ('TOPUP'), ('SHOPPING')) AS t(type)
 WHERE m.code = 'AYU100245'
 ON CONFLICT DO NOTHING;
 
 -- Opening balances, with the ledger entries that explain them.
 WITH opening AS (
   INSERT INTO wallet_entries (code, wallet_id, type, amount, balance_after, source, ref, description, entry_date)
-  SELECT CASE w.type WHEN 'INCOME' THEN 'TXN0' ELSE 'TOP0' END, w.id, 'CREDIT', o.amount, w.balance + o.amount,
+  SELECT CASE w.type WHEN 'INCOME' THEN 'TXN0' WHEN 'TOPUP' THEN 'TOP0' ELSE 'SHP0' END, w.id, 'CREDIT', o.amount, w.balance + o.amount,
          'opening', 'DEMO', 'Demo opening balance', now()
   FROM wallets w JOIN members m ON m.id = w.member_id
-  JOIN (VALUES ('INCOME', 15000), ('TOPUP', 5000)) AS o(type, amount) ON o.type = w.type
+  JOIN (VALUES ('INCOME', 15000), ('TOPUP', 5000), ('SHOPPING', 500)) AS o(type, amount) ON o.type = w.type
   WHERE m.code = 'AYU100245'
   ON CONFLICT DO NOTHING
   RETURNING wallet_id, amount

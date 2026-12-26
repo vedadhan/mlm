@@ -36,7 +36,9 @@ class ConfigController {
 	record Category(String id, String name, String icon, String tone) {
 	}
 
-	record ActivationPackage(String id, String name, BigDecimal amount, long bv) {
+	/** @param contents what the kit contains, for example "2 × Herbal Soap"; empty if not set */
+	record ActivationPackage(String id, String name, BigDecimal amount, long bv, BigDecimal pv, BigDecimal weeklyCap,
+			List<String> contents) {
 	}
 
 	record KycDocument(String id, String name, String purpose) {
@@ -45,7 +47,8 @@ class ConfigController {
 	record Config(List<Category> categories, List<IncentiveType> incentiveTypes, List<Ranks.Rank> ranks,
 			List<ActivationPackage> activationPackages, List<KycDocument> kycDocuments, BigDecimal matchingIncomePerBv,
 			String matchingFrequency, BigDecimal matchingWeeklyCap, BigDecimal directReferralPercent,
-			BigDecimal minWithdrawal, BigDecimal adminChargeRate, BigDecimal tdsRate) {
+			BigDecimal minWithdrawal, BigDecimal adminChargeRate, BigDecimal tdsRate, BigDecimal shoppingMaxOrderPercent,
+			BigDecimal shoppingIncomeSharePercent) {
 	}
 
 	@PublicEndpoint
@@ -61,14 +64,28 @@ class ConfigController {
 		return new Config(
 				jdbc.sql("SELECT code AS id, name, icon, tone FROM categories WHERE active ORDER BY sort_order, code")
 					.query(Category.class).list(),
-				IncentiveType.ALL,
+				IncentiveType.active(plan),
 				ranks.all(),
-				jdbc.sql("SELECT code AS id, name, amount, bv FROM activation_packages WHERE active ORDER BY amount, code")
-					.query(ActivationPackage.class).list(),
+				packages(plan.limit("matching.weekly_cap")),
 				KYC_DOCUMENTS, plan.number("matching.percent").movePointLeft(2),
 				plan.text("matching.frequency").toLowerCase(Locale.ROOT), plan.limit("matching.weekly_cap"),
 				plan.number("direct.percent"), plan.number("withdrawal.min"), plan.number("income.admin_rate"),
-				plan.number("income.tds_rate"));
+				plan.number("income.tds_rate"), plan.number("shopping.max_order_pct"),
+				plan.number("shopping.income_share_pct"));
+	}
+
+	/** @param generalCap for packages without a cap of their own; null for no limit */
+	private List<ActivationPackage> packages(BigDecimal generalCap) {
+		return jdbc.sql("""
+				SELECT p.code, p.name, p.amount, p.bv, p.pv, p.weekly_cap,
+				       ARRAY(SELECT i.qty || ' × ' || r.name FROM package_items i JOIN products r ON r.id = i.product_id
+				             WHERE i.package_code = p.code ORDER BY r.name, r.id) AS contents
+				FROM activation_packages p WHERE p.active ORDER BY p.amount, p.code""")
+			.query((row, n) -> new ActivationPackage(row.getString("code"), row.getString("name"), row.getBigDecimal("amount"),
+					row.getLong("bv"), row.getBigDecimal("pv"),
+					row.getBigDecimal("weekly_cap").signum() > 0 ? row.getBigDecimal("weekly_cap") : generalCap,
+					List.of((String[]) row.getArray("contents").getArray())))
+			.list();
 	}
 
 }

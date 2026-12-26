@@ -36,10 +36,10 @@ class SchemaTest {
 	void hasEveryTableWithTimestamps() {
 		assertThat(count("""
 				information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
-				AND table_name <> 'flyway_schema_history'""")).isEqualTo(47);
+				AND table_name <> 'flyway_schema_history'""")).isEqualTo(49);
 		for (String column : List.of("created_at", "updated_at")) {
 			assertThat(count("information_schema.columns WHERE table_schema = 'public' AND column_name = '" + column + "'"))
-				.isEqualTo(47);
+				.isEqualTo(49);
 		}
 	}
 
@@ -48,7 +48,7 @@ class SchemaTest {
 		assertThat(count("ranks")).isEqualTo(15);
 		assertThat(count("categories")).isEqualTo(6);
 		assertThat(count("activation_packages")).isEqualTo(3);
-		assertThat(count("plan_settings")).isEqualTo(17);
+		assertThat(count("plan_settings")).isEqualTo(35);
 		assertThat(count("states")).isEqualTo(32);
 		assertThat(count("products")).isEqualTo(18);
 	}
@@ -66,7 +66,7 @@ class SchemaTest {
 		new ResourceDatabasePopulator(new ClassPathResource("db/local/R__demo_data.sql")).execute(dataSource);
 		assertThat(count("products")).isEqualTo(18);
 		assertThat(count("product_batches")).isEqualTo(count("stock_movements"));
-		assertThat(count("wallet_entries WHERE ref = 'DEMO'")).isEqualTo(2);
+		assertThat(count("wallet_entries WHERE ref = 'DEMO'")).isEqualTo(3);
 		assertThat(count("users WHERE username IN ('ADMIN', 'AYU100245')")).isEqualTo(2);
 	}
 

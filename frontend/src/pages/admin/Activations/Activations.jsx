@@ -11,6 +11,9 @@ import useRouteHandle from '@/hooks/useRouteHandle';
 import { formatCurrency, formatDate, formatDateTime, formatNumber } from '@/utils/format';
 import { queryState, useGetActivationsQuery, useUpdateDeliveryMutation } from '@/store/api';
 
+// "2 × Tonic, 1 × Soap"
+const contents = (a) => a.items?.map((i) => `${i.qty} × ${i.name}`).join(', ') || '—';
+
 const NEXT_STEP = {
   pending: { status: 'dispatched', label: 'Dispatch', icon: Truck },
   dispatched: { status: 'delivered', label: 'Mark delivered', icon: Package },
@@ -60,6 +63,12 @@ export default function Activations() {
     },
     ...(delivery
       ? [
+          {
+            key: 'items',
+            header: 'Contents',
+            render: (a) => <span className="cell-wrap">{contents(a)}</span>,
+            value: contents,
+          },
           { key: 'deliveredAt', header: 'Delivered on', value: (a) => formatDate(a.deliveredAt) },
           {
             key: 'actions',

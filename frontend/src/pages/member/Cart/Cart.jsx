@@ -12,6 +12,7 @@ import { ROUTES } from '@/config/constants';
 import useAsyncAction from '@/hooks/useAsyncAction';
 import useAuth from '@/hooks/useAuth';
 import useCart from '@/hooks/useCart';
+import usePlan from '@/hooks/usePlan';
 import useToast from '@/hooks/useToast';
 import { formatCurrency, formatNumber } from '@/utils/format';
 import payWithRazorpay from '@/utils/razorpay';
@@ -19,6 +20,7 @@ import {
   queryState,
   useGetProductsQuery,
   useGetProfileQuery,
+  useGetShoppingSummaryQuery,
   useGetWalletSummaryQuery,
   usePlaceOrderMutation,
   useVerifyPaymentMutation,
@@ -38,10 +40,13 @@ export default function Cart() {
   const { run, pending } = useAsyncAction();
   const profile = queryState(useGetProfileQuery(user.id));
   const wallet = queryState(useGetWalletSummaryQuery(user.id));
+  const shopping = queryState(useGetShoppingSummaryQuery(user.id));
+  const { shoppingMaxOrderPercent = 0 } = usePlan();
   const { data: products } = queryState(useGetProductsQuery({}));
   const [submitOrder] = usePlaceOrderMutation();
   const [verifyPayment] = useVerifyPaymentMutation();
   const [paymentMethod, setPaymentMethod] = useState(WALLET);
+  const [shoppingPart, setShoppingPart] = useState('');
   const [walletPart, setWalletPart] = useState('');
   // An order whose payment window was closed; the next attempt pays this one instead of ordering twice
   const [unpaid, setUnpaid] = useState(null);
@@ -59,7 +64,20 @@ export default function Cart() {
   const defaultAddress = [m.address, m.city, m.state, m.pincode].filter(Boolean).join(', ');
   const shippingAddress = address ?? defaultAddress;
   const balance = wallet.data?.balance ?? 0;
-  const total = cart.totals.dp;
+  const shoppingBalance = shopping.data?.balance ?? 0;
+  const shoppingMost = Math.floor(cart.totals.dp * shoppingMaxOrderPercent) / 100;
+  const shoppingLimit = Math.min(shoppingBalance, shoppingMost);
+  const fromShopping = Number(shoppingPart) || 0;
+  const shoppingError =
+    fromShopping < 0
+      ? 'Enter a valid amount'
+      : fromShopping > shoppingBalance
+        ? 'More than your shopping wallet balance'
+        : fromShopping > shoppingMost
+          ? `At most ${formatCurrency(shoppingMost)} of this order`
+          : undefined;
+  // What is left for the chosen payment mode
+  const total = cart.totals.dp - (shoppingError ? 0 : fromShopping);
   const fromWallet = paymentMethod === SPLIT ? Number(walletPart) || 0 : 0;
   // Razorpay needs at least ₹1
   const walletError =
@@ -70,7 +88,7 @@ export default function Cart() {
         : fromWallet > total - 1
           ? 'Leave at least ₹1 to pay online'
           : undefined;
-  const incomplete = Boolean(walletError) || (paymentMethod === SPLIT && !(fromWallet > 0));
+  const incomplete = Boolean(walletError || shoppingError) || (paymentMethod === SPLIT && !(fromWallet > 0));
 
   if (!cart.lines.length) {
     return (
@@ -90,6 +108,7 @@ export default function Cart() {
       items: cart.lines.map((l) => ({ productId: l.product.id, qty: l.qty })),
       paymentMethod,
       ...(paymentMethod === SPLIT && { walletAmount: fromWallet }),
+      ...(fromShopping > 0 && { shoppingAmount: fromShopping }),
       address: shippingAddress.trim(),
     };
     const key = JSON.stringify(request);
@@ -172,6 +191,18 @@ export default function Cart() {
         </dl>
 
         <div className={styles.checkout}>
+          {(shoppingLimit > 0 || fromShopping > 0) && (
+            <TextField
+              label="Use shopping wallet"
+              type="number"
+              prefix="₹"
+              min={0}
+              value={shoppingPart}
+              onChange={(e) => setShoppingPart(e.target.value)}
+              hint={`Balance ${formatCurrency(shoppingBalance)} · up to ${formatCurrency(shoppingLimit)} of this order`}
+              error={shoppingError}
+            />
+          )}
           <SelectField
             label="Payment mode"
             value={paymentMethod}
@@ -209,7 +240,7 @@ export default function Cart() {
             disabled={incomplete || !shippingAddress.trim()}
             onClick={placeOrder}
           >
-            Place order · {formatCurrency(cart.totals.dp)}
+            Place order · {formatCurrency(total)}
           </Button>
           <p className="table-note">The BV from this order counts towards your self repurchase and rank.</p>
         </div>

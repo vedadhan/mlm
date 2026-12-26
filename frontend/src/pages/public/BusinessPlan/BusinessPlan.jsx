@@ -7,7 +7,7 @@ import RankCard from '@/components/site/RankCard/RankCard';
 import SectionHeading from '@/components/site/SectionHeading/SectionHeading';
 import { ROUTES } from '@/config/constants';
 import useDocumentTitle from '@/hooks/useDocumentTitle';
-import { BUSINESS_PLAN_TEXT, INCENTIVE_TYPES, KYC_DOCUMENTS, RETAIL_PROFIT } from '@/config/company';
+import { BUSINESS_PLAN_TEXT, KYC_DOCUMENTS, RETAIL_PROFIT } from '@/config/company';
 import usePlan from '@/hooks/usePlan';
 import { formatCurrency } from '@/utils/format';
 
@@ -17,7 +17,7 @@ const { mrp, dp } = RETAIL_PROFIT.example;
 
 export default function BusinessPlan() {
   useDocumentTitle('Business Plan');
-  const { ranks } = usePlan();
+  const { ranks, incentives } = usePlan();
 
   return (
     <>
@@ -40,7 +40,7 @@ export default function BusinessPlan() {
         <div className={styles.container}>
           <SectionHeading eyebrow="Compensation" title="Types of incentives & rewards" />
           <ol className={styles.incentives}>
-            {INCENTIVE_TYPES.map((type, index) => (
+            {incentives.map((type, index) => (
               <li key={type.id}>
                 <span className={styles.no}>{index + 1}</span>
                 <Icon name={type.icon} size={22} />

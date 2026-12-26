@@ -1,6 +1,7 @@
 package com.ayuvexa.backend.order;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -82,16 +83,19 @@ public class OrderPlacement {
 		BigDecimal totalMrp = total(items, wanted, Item::mrp);
 		BigDecimal totalDp = total(items, wanted, Item::dp);
 		BigDecimal payable = retail ? totalMrp : totalDp;
-		BigDecimal fromWallet = walletPart(buyer.id(), method, request.walletAmount(), payable);
-		BigDecimal online = payable.subtract(fromWallet);
+		var plan = settings.load();
+		BigDecimal fromShopping = shoppingPart(request.shoppingAmount(), retail, totalDp, plan.number("shopping.max_order_pct"));
+		BigDecimal rest = payable.subtract(fromShopping);
+		BigDecimal fromWallet = walletPart(buyer.id(), method, request.walletAmount(), rest);
+		BigDecimal online = rest.subtract(fromWallet);
 
 		String code = jdbc.sql("SELECT 'ORD' || nextval('order_code_seq')").query(String.class).single();
 		long orderId = jdbc.sql("""
 				INSERT INTO orders (code, member_id, member_name, order_type, customer_name, customer_mobile, placed_at,
-				  total_mrp, total_dp, total_bv, total_pv, payable, wallet_amount, gateway_amount, payment_method,
+				  total_mrp, total_dp, total_bv, total_pv, payable, wallet_amount, shopping_amount, gateway_amount, payment_method,
 				  payment_mode, status, payment_due_at, ship_address, ship_state, ship_pincode)
 				VALUES (:code, :member, :memberName, :type, :customer, :mobile, now(), :mrp, :dp, :bv, :pv, :payable, :wallet,
-				  :online, :method, :mode, 'PENDING', now() + make_interval(mins => :minutes), :address, :state, :pincode)
+				  :shopping, :online, :method, :mode, 'PENDING', now() + make_interval(mins => :minutes), :address, :state, :pincode)
 				RETURNING id""")
 			.param("code", code)
 			.param("member", buyer.id())
@@ -105,10 +109,11 @@ public class OrderPlacement {
 			.param("pv", total(items, wanted, Item::pv))
 			.param("payable", payable)
 			.param("wallet", fromWallet)
+			.param("shopping", fromShopping)
 			.param("online", online)
 			.param("method", method)
-			.param("mode", OrderLifecycle.paymentMode(method, "Razorpay"))
-			.param("minutes", settings.load().number("order.payment_timeout_minutes").intValueExact())
+			.param("mode", OrderLifecycle.paymentMode(method, "Razorpay", fromShopping))
+			.param("minutes", plan.number("order.payment_timeout_minutes").intValueExact())
 			.param("address", destination.address())
 			.param("state", destination.state())
 			.param("pincode", destination.pincode())
@@ -120,6 +125,10 @@ public class OrderPlacement {
 		}
 		if (fromWallet.signum() > 0) {
 			wallets.debit(buyer.id(), WalletType.INCOME, fromWallet,
+					new WalletLedger.Event("order", code, "Product purchase " + code));
+		}
+		if (fromShopping.signum() > 0) {
+			wallets.debit(buyer.id(), WalletType.SHOPPING, fromShopping,
 					new WalletLedger.Event("order", code, "Product purchase " + code));
 		}
 		if (online.signum() == 0) {
@@ -186,6 +195,22 @@ public class OrderPlacement {
 			.query(Long.class)
 			.single();
 		stock.reserve(id, item.id(), item.name(), quantity);
+	}
+
+	/** Limited to a share of the DP, so that every order also brings in new money. */
+	private static BigDecimal shoppingPart(BigDecimal requested, boolean retail, BigDecimal totalDp, BigDecimal maxPercent) {
+		if (requested == null || requested.signum() == 0) {
+			return BigDecimal.ZERO;
+		}
+		if (retail) {
+			throw ApiException.invalid("The shopping wallet can only be used for your own orders");
+		}
+		BigDecimal amount = Money.positive(requested);
+		BigDecimal most = totalDp.multiply(maxPercent).movePointLeft(2).setScale(2, RoundingMode.DOWN);
+		if (amount.compareTo(most) > 0) {
+			throw ApiException.invalid("You can pay at most " + Money.rupees(most) + " of this order from your shopping wallet");
+		}
+		return amount;
 	}
 
 	private BigDecimal walletPart(long memberId, String method, BigDecimal requested, BigDecimal payable) {

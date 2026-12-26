@@ -11,6 +11,7 @@ import Dashboard from './Dashboard/Dashboard';
 import IdCard from './IdCard/IdCard';
 import IncomeToTopup from './IncomeToTopup/IncomeToTopup';
 import Kyc from './Kyc/Kyc';
+import ShoppingWallet from './ShoppingWallet/ShoppingWallet';
 import TopupWallet from './TopupWallet/TopupWallet';
 import Withdraw from './Withdraw/Withdraw';
 
@@ -90,6 +91,13 @@ describe('member pages', () => {
     );
   });
 
+  it('shows the shopping wallet and its rules', async () => {
+    fakeApi();
+    await renderPage(ShoppingWallet, 'member');
+    expect(await screen.findByText('Product purchase ORD7102')).toBeInTheDocument();
+    expect(await screen.findByText(/Pays up to 50% of your own order/)).toBeInTheDocument();
+  });
+
   it('renders the top-up statement, income transfer and ID card', async () => {
     fakeApi();
     await renderPage(TopupWallet, 'member');
@@ -160,6 +168,23 @@ describe('checkout', () => {
     });
     expect(bodyOf(calls, VERIFY)).toEqual([]);
     expect(lines(store)).toEqual([]);
+  });
+
+  it('pays part from the shopping wallet, up to the limit', async () => {
+    const { calls, store, place } = await openCart({
+      'GET /members/{memberId}/shopping-wallet': () => ({ balance: 500 }),
+      [CREATE]: () => ({ id: 'ORD1', status: 'processing', razorpayOrderId: null }),
+    });
+    const field = await screen.findByLabelText(/Use shopping wallet/);
+    await userEvent.type(field, '421');
+    expect(screen.getByText('At most ₹420 of this order')).toBeInTheDocument();
+    expect(place).toBeDisabled();
+    await userEvent.clear(field);
+    await userEvent.type(field, '400');
+    expect(place).toHaveTextContent('₹440');
+    await userEvent.click(place);
+    await waitFor(() => expect(lines(store)).toEqual([]));
+    expect(bodyOf(calls, CREATE)[0]).toMatchObject({ paymentMethod: 'WALLET', shoppingAmount: 400 });
   });
 
   it('pays part online and verifies what Razorpay returned', async () => {

@@ -41,6 +41,11 @@ export const SEO_PAGES = Object.freeze(
       `How the ${COMPANY.name} business plan works: retail profit, incentives on product sales, ranks and rewards.`,
     ),
     page(
+      ROUTES.FAQ,
+      `Frequently Asked Questions | ${COMPANY.name}`,
+      `Answers about ${COMPANY.name}: what it sells, how to join, what registration costs and how incentives are paid.`,
+    ),
+    page(
       ROUTES.CONTACT,
       `Contact Us | ${COMPANY.name}`,
       `Contact ${COMPANY.legalName} with questions about products, the business plan or your account.`,

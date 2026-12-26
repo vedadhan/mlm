@@ -152,6 +152,9 @@ export default function PublicLayout() {
                 <Link to={ROUTES.BUSINESS_PLAN}>Business Plan</Link>
               </li>
               <li>
+                <Link to={ROUTES.FAQ}>FAQ</Link>
+              </li>
+              <li>
                 <Link to={ROUTES.REGISTER}>Join Network</Link>
               </li>
               <li>

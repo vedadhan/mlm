@@ -31,7 +31,8 @@ Then run `npm run dev` here. The dev server forwards `/api` to `VITE_API_PROXY_T
 - `src/services/api/request.js` - small helpers. Use `postOnce` for anything that moves money: a retry after a lost connection then does not pay twice.
 - `src/hooks/usePlan.js` - categories, ranks, packages and rates from `/config`, as set by the admin.
 - `src/config/company.js` - website texts, contact details, and the income types that build the menu.
-- `src/config/seo.js` - title and description of each public page for search engines. `seoPlugin.js` writes them into the built HTML files and the sitemap. A new public page must be added here, or it is kept out of search results.
+- `src/config/seo.js` - title and description of each public page for search engines. `seoPlugin.js` turns each of these pages into a finished HTML file at build time, so search engines and AI assistants can read it without JavaScript, and writes `sitemap.xml` and `llms.txt`. A new public page must be added here and to `PAGE_FILES` in `seoPlugin.js`, or it is kept out of search results. Its queries belong in `src/store/pageQueries.js`.
+- `SEO_API_URL` (build time only, for example `https://…/api`) - the API from which the build reads products, categories and ranks. Without it, those parts and the product pages are filled in only by JavaScript.
 - `src/utils/razorpay.js` - opens Razorpay's checkout. A backend with `RAZORPAY_MOCK=true` (the default locally) confirms orders without it.
 
 ### Tests

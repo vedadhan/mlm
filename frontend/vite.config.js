@@ -10,11 +10,11 @@ const srcPath = fileURLToPath(new URL('./src', import.meta.url));
 const stylesPath = fileURLToPath(new URL('./src/styles', import.meta.url));
 
 // https://vite.dev/config/
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, isSsrBuild }) => {
   const env = loadEnv(mode, process.cwd(), '');
 
   return {
-    plugins: [react(), seoPlugin({ hidden: mode === 'staging' })],
+    plugins: [react(), seoPlugin({ hidden: mode === 'staging', apiUrl: env.SEO_API_URL })],
 
     resolve: {
       alias: {
@@ -62,6 +62,21 @@ export default defineConfig(({ mode }) => {
       sourcemap: mode !== 'production',
       target: 'es2022',
       chunkSizeWarningLimit: 600,
+      rolldownOptions: isSsrBuild
+        ? {}
+        : {
+            output: {
+              codeSplitting: {
+                // Libraries change rarely, so visitors keep them in the browser cache when the website is updated
+                groups: [
+                  {
+                    name: 'vendor',
+                    test: /node_modules[\\/](react|react-dom|react-router|react-redux|scheduler|@reduxjs|redux|redux-thunk|immer|reselect|axios)[\\/]/,
+                  },
+                ],
+              },
+            },
+          },
     },
 
     test: {

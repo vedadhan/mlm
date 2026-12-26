@@ -35,6 +35,8 @@
     "*.{json,md,html}": "prettier --write"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^6.0.0",
+    "@fontsource-variable/playfair-display": "^6.0.0",
     "@reduxjs/toolkit": "^2.17.0",
     "axios": "^1.22.0",
     "lucide-react": "^1.95.0",

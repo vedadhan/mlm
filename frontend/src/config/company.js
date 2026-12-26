@@ -57,6 +57,45 @@ export const INCENTIVE_TYPES = Object.freeze([
   { id: 'monthly-growth', name: 'Monthly Growth Bonus', short: 'On rank maintenance', icon: 'CalendarCheck' },
 ]);
 
+// Shown on the FAQ page and given to search engines and AI assistants, which quote it: keep every answer true
+export const FAQ = Object.freeze([
+  {
+    question: 'What is Ayuvexa Lifecare?',
+    answer: `${COMPANY.legalName} is a direct selling company for Ayurvedic wellness products. Its official website is ${COMPANY.websiteUrl}. ${COMPANY.founder.name} is its ${COMPANY.founder.title}.`,
+  },
+  {
+    question: 'What products does Ayuvexa Lifecare sell?',
+    answer:
+      'Ayuvexa Lifecare products come in six categories: health care, skin care, hair care, oral care, agriculture care and home care.',
+  },
+  {
+    question: 'How can I buy Ayuvexa Lifecare products?',
+    answer:
+      'Browse the products on the website, register free of cost and sign in to order. Members buy at the Distributor Price (DP), which is lower than the Maximum Retail Price (MRP).',
+  },
+  {
+    question: 'Is there a joining fee?',
+    answer: 'No. Registration with Ayuvexa Lifecare is free of cost.',
+  },
+  {
+    question: 'How do Independent Distributors earn?',
+    answer: `Incentives are paid on the sales of products, never on joining. Distributors can earn a retail profit of ${RETAIL_PROFIT.min}% to ${RETAIL_PROFIT.max}% on the MRP, and further incentives on the product purchases of their team.`,
+  },
+  {
+    question: 'Is an income guaranteed?',
+    answer:
+      'No. Incentives depend entirely on product sales made by you and your team. No income is guaranteed, and there is no income for merely enrolling members.',
+  },
+  {
+    question: 'Which documents are needed to receive incentives?',
+    answer: 'Complete KYC with your Aadhaar card, PAN card and bank passbook.',
+  },
+  {
+    question: 'How can I contact Ayuvexa Lifecare?',
+    answer: `Write to ${COMPANY.email} or use the contact form on ${COMPANY.websiteUrl}/contact.`,
+  },
+]);
+
 export const KYC_DOCUMENTS = Object.freeze([
   { id: 'aadhaar', name: 'Aadhaar Card', purpose: 'Address proof' },
   { id: 'pan', name: 'PAN Card', purpose: 'Age proof' },

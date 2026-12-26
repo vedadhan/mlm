@@ -20,6 +20,7 @@ export const ROUTES = Object.freeze({
   PRODUCTS: '/products',
   PRODUCT_DETAIL: '/products/:productId',
   BUSINESS_PLAN: '/business-plan',
+  FAQ: '/faq',
   CONTACT: '/contact',
   LOGIN: '/login',
   REGISTER: '/register',

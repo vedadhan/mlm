@@ -7,7 +7,8 @@ import { ROUTES } from '@/config/constants';
 import useAuth from '@/hooks/useAuth';
 import useLockBodyScroll from '@/hooks/useLockBodyScroll';
 import useOpenUntilNavigate from '@/hooks/useOpenUntilNavigate';
-import { CATEGORIES, COMPANY } from '@/mocks/company';
+import { COMPANY } from '@/config/company';
+import usePlan from '@/hooks/usePlan';
 import cx from '@/utils/cx';
 
 import styles from './PublicLayout.module.scss';
@@ -33,6 +34,7 @@ const navClass = ({ isActive }) => cx(styles.navLink, isActive && styles.navActi
 
 export default function PublicLayout() {
   const { isMember, isAdmin } = useAuth();
+  const { categories } = usePlan();
   const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useOpenUntilNavigate();
   useLockBodyScroll(menuOpen);
@@ -163,7 +165,7 @@ export default function PublicLayout() {
           <div>
             <h3>Products</h3>
             <ul>
-              {CATEGORIES.map((category) => (
+              {categories.map((category) => (
                 <li key={category.id}>
                   <Link to={`${ROUTES.PRODUCTS}?category=${category.id}`}>{category.name}</Link>
                 </li>

@@ -5,7 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 
 import { ROUTES } from '@/config/constants';
 import { ADMIN_NAV, MEMBER_NAV } from '@/layouts/navigation';
-import { DEMO_ADMIN, DEMO_MEMBER_ID, DEMO_MEMBER_PASSWORD } from '@/mocks/db';
+import fakeApi, { ADMIN, MEMBER } from '@/test/fakeApi';
 import { makeStore } from '@/store';
 import { adminLogin, login } from '@/store/slices/authSlice';
 
@@ -25,13 +25,7 @@ async function renderPanel(signIn, nav, homeRoute, url) {
   );
 }
 
-const renderMember = (url) =>
-  renderPanel(
-    login({ userId: DEMO_MEMBER_ID, password: DEMO_MEMBER_PASSWORD }),
-    MEMBER_NAV,
-    ROUTES.MEMBER_DASHBOARD,
-    url,
-  );
+const renderMember = (url) => renderPanel(login(MEMBER), MEMBER_NAV, ROUTES.MEMBER_DASHBOARD, url);
 const group = (name) => screen.getByRole('button', { name });
 const openGroups = () =>
   [...screen.getByRole('navigation').querySelectorAll('[aria-expanded="true"]')].map((b) => b.textContent);
@@ -39,6 +33,7 @@ const openGroups = () =>
 describe('panel sidebar', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    fakeApi();
     window.scrollTo = () => {};
   });
 
@@ -52,7 +47,7 @@ describe('panel sidebar', () => {
   });
 
   it('does the same in the admin panel', async () => {
-    await renderPanel(adminLogin(DEMO_ADMIN), ADMIN_NAV, ROUTES.ADMIN_DASHBOARD, ROUTES.ADMIN_DASHBOARD);
+    await renderPanel(adminLogin(ADMIN), ADMIN_NAV, ROUTES.ADMIN_DASHBOARD, ROUTES.ADMIN_DASHBOARD);
     await userEvent.click(group('Member'));
     await userEvent.click(group('Payment'));
     expect(openGroups()).toEqual(['Payment']);

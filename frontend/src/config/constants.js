@@ -3,7 +3,6 @@ export const STORAGE_KEYS = Object.freeze({
   SESSION: 'mlm.session',
   CART: 'mlm.cart',
   THEME: 'mlm.theme',
-  MOCK_DB: 'mlm.mockDb',
   UI: 'mlm.ui',
 });
 

@@ -6,9 +6,9 @@ import { can } from '@/config/permissions';
 import {
   adminLogin,
   login,
-  logout,
   refreshSession,
   selectSession,
+  signOut,
   updateUser,
 } from '@/store/slices/authSlice';
 
@@ -31,7 +31,7 @@ export default function useAuth() {
       adminLogin: (credentials) => dispatch(adminLogin(credentials)).unwrap(),
       updateUser: (changes) => dispatch(updateUser(changes)),
       refresh: () => dispatch(refreshSession()),
-      logout: () => dispatch(logout()),
+      logout: () => dispatch(signOut()),
     }),
     [session, dispatch],
   );

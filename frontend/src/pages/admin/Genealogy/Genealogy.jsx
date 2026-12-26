@@ -9,7 +9,6 @@ import Loader from '@/components/common/Loader/Loader';
 import BinaryTree from '@/components/team/BinaryTree/BinaryTree';
 import { ROUTES } from '@/config/constants';
 import useToast from '@/hooks/useToast';
-import { DEMO_MEMBER_ID } from '@/mocks/db';
 // Same legend / toolbar look as the member genealogy page
 import styles from '@/pages/member/Genealogy/Genealogy.module.scss';
 import {
@@ -25,14 +24,18 @@ const DEPTH = 3;
 export default function AdminGenealogy() {
   const toast = useToast();
   const roots = queryState(useGetTreeRootsQuery());
-  const [path, setPath] = useState([DEMO_MEMBER_ID]);
+  // Until another member is chosen, the largest tree is shown
+  const [chosen, setPath] = useState(null);
+  const largest = roots.data?.[0]?.id;
+  const path = chosen ?? (largest ? [largest] : []);
   const [query, setQuery] = useState('');
   const rootId = path.at(-1);
-  const { data: tree, loading, error } = queryState(useGetAdminTreeQuery({ rootId, depth: DEPTH }));
+  const tree = queryState(useGetAdminTreeQuery({ rootId, depth: DEPTH }, { skip: !rootId }));
+  const error = roots.error ?? tree.error;
   const [findTree] = useLazyGetAdminTreeQuery();
 
   const select = (id) => {
-    if (id !== rootId) setPath((p) => [...p, id]);
+    if (id !== rootId) setPath([...path, id]);
   };
 
   const handleSearch = async (event) => {
@@ -67,7 +70,7 @@ export default function AdminGenealogy() {
       <div className={styles.toolbar}>
         <SelectField
           aria-label="Top-level ID"
-          value={path[0]}
+          value={path[0] ?? ''}
           onChange={(e) => setPath([e.target.value])}
           options={(roots.data ?? []).map((r) => ({
             value: r.id,
@@ -79,8 +82,8 @@ export default function AdminGenealogy() {
             size="sm"
             variant="ghost"
             icon={ArrowUp}
-            disabled={path.length === 1}
-            onClick={() => setPath((p) => p.slice(0, -1))}
+            disabled={path.length <= 1}
+            onClick={() => setPath(path.slice(0, -1))}
           >
             Up one level
           </Button>
@@ -88,7 +91,7 @@ export default function AdminGenealogy() {
             size="sm"
             variant="ghost"
             icon={House}
-            disabled={path.length === 1}
+            disabled={path.length <= 1}
             onClick={() => setPath([path[0]])}
           >
             Back to top
@@ -109,12 +112,14 @@ export default function AdminGenealogy() {
 
       {path.length > 1 && <p className={styles.trail}>Viewing: {path.join(' → ')}</p>}
 
-      {loading ? (
-        <Loader />
-      ) : error ? (
+      {error ? (
         <EmptyState title="Could not load the tree" text={error.message} />
+      ) : roots.data?.length === 0 ? (
+        <EmptyState title="No members yet" />
+      ) : !tree.data ? (
+        <Loader />
       ) : (
-        <BinaryTree tree={tree} depth={DEPTH} onSelect={select} addRoute={ROUTES.ADMIN_MEMBER_CREATE} />
+        <BinaryTree tree={tree.data} depth={DEPTH} onSelect={select} addRoute={ROUTES.ADMIN_MEMBER_CREATE} />
       )}
     </Card>
   );

@@ -7,11 +7,10 @@ import Card from '@/components/common/Card/Card';
 import DataTable from '@/components/common/DataTable/DataTable';
 import { TextField } from '@/components/common/Form/Form';
 import Modal from '@/components/common/Modal/Modal';
-import { DEMO_MEMBER_ID } from '@/mocks/db';
 import { formatDate } from '@/utils/format';
 // Same lookup layout as Edit Member Profile
 import styles from '@/pages/admin/MemberEdit/MemberEdit.module.scss';
-import { queryState, useGetAdminLevelWiseQuery } from '@/store/api';
+import { queryState, useGetAdminLevelWiseQuery, useGetTreeRootsQuery } from '@/store/api';
 
 const MEMBER_COLUMNS = [
   {
@@ -38,10 +37,14 @@ const MEMBER_COLUMNS = [
 
 // Member → Level Wise Downline: members counted by depth below any member
 export default function AdminLevelDownline() {
-  const [input, setInput] = useState(DEMO_MEMBER_ID);
-  const [memberId, setMemberId] = useState(DEMO_MEMBER_ID);
+  // Until a member is entered, the one with the largest team is shown
+  const roots = queryState(useGetTreeRootsQuery());
+  const largest = roots.data?.[0]?.id ?? '';
+  const [input, setInput] = useState(null);
+  const [chosen, setMemberId] = useState(null);
+  const memberId = chosen ?? largest;
   const [open, setOpen] = useState(null);
-  const { data, loading, error } = queryState(useGetAdminLevelWiseQuery(memberId));
+  const { data, loading, error } = queryState(useGetAdminLevelWiseQuery(memberId, { skip: !memberId }));
 
   // In a binary tree, level N can hold at most 2^N members
   const columns = [
@@ -80,12 +83,12 @@ export default function AdminLevelDownline() {
           className={styles.lookup}
           onSubmit={(e) => {
             e.preventDefault();
-            if (input.trim()) setMemberId(input.trim().toUpperCase());
+            if (input?.trim()) setMemberId(input.trim().toUpperCase());
           }}
         >
           <TextField
             label="Member ID"
-            value={input}
+            value={input ?? largest}
             onChange={(e) => setInput(e.target.value)}
             error={error?.message}
             hint={data && `${data.member.name} (${data.member.id})`}
@@ -102,7 +105,7 @@ export default function AdminLevelDownline() {
         <DataTable
           columns={columns}
           rows={error ? [] : data?.levels}
-          loading={loading}
+          loading={loading || roots.loading}
           rowKey="level"
           exportName={`level-downline-${memberId}`}
           emptyTitle="No downline yet"

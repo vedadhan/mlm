@@ -11,11 +11,12 @@ import { ROUTES, toPath } from '@/config/constants';
 import { PERMISSIONS } from '@/config/permissions';
 import useAsyncAction from '@/hooks/useAsyncAction';
 import useAuth from '@/hooks/useAuth';
-import { rankByLevel } from '@/mocks/company';
+import usePlan from '@/hooks/usePlan';
 import { formatDate, formatNumber } from '@/utils/format';
 import { queryState, useGetMembersQuery, useSetRestrictionsMutation } from '@/store/api';
 
 function MemberDetail({ member }) {
+  const { rankName } = usePlan();
   const rows = [
     ['Member ID', member.id],
     ['Name', member.name],
@@ -25,7 +26,7 @@ function MemberDetail({ member }) {
     ['Sponsor', member.sponsorId],
     ['Placement', member.position === 'left' ? 'Left' : 'Right'],
     ['Joined', formatDate(member.joinedAt)],
-    ['Rank', rankByLevel(member.rankLevel)?.name ?? 'Unranked'],
+    ['Rank', rankName(member.rankLevel) ?? 'Unranked'],
     ['Self BV', formatNumber(member.selfBv)],
     ['Left / Right BV', `${formatNumber(member.leftBv ?? 0)} / ${formatNumber(member.rightBv ?? 0)}`],
     ['Login', member.hasLogin ? `Issued ${formatDate(member.loginIssuedAt)}` : 'Not issued'],
@@ -55,6 +56,7 @@ const isBlocked = (m) => Boolean(m.restrictions?.login);
 
 export default function Members() {
   const { can } = useAuth();
+  const { rankName } = usePlan();
   const { data, loading } = queryState(useGetMembersQuery());
   const [setRestrictions] = useSetRestrictionsMutation();
   const { run, pending } = useAsyncAction();
@@ -91,8 +93,8 @@ export default function Members() {
     {
       key: 'rank',
       header: 'Rank',
-      value: (m) => rankByLevel(m.rankLevel)?.name ?? '—',
-      render: (m) => (m.rankLevel ? <Badge tone="brand">{rankByLevel(m.rankLevel).name}</Badge> : '—'),
+      value: (m) => rankName(m.rankLevel) ?? '—',
+      render: (m) => (m.rankLevel ? <Badge tone="brand">{rankName(m.rankLevel)}</Badge> : '—'),
     },
     {
       key: 'kycStatus',

@@ -9,7 +9,7 @@ import ProductCard from '@/components/product/ProductCard/ProductCard';
 import { ROUTES } from '@/config/constants';
 import useCart from '@/hooks/useCart';
 import useToast from '@/hooks/useToast';
-import { CATEGORIES } from '@/mocks/company';
+import usePlan from '@/hooks/usePlan';
 import { formatCurrency, formatNumber } from '@/utils/format';
 import { queryState, useGetProductsQuery } from '@/store/api';
 
@@ -18,6 +18,7 @@ import styles from './Shop.module.scss';
 export default function Shop() {
   const [category, setCategory] = useState('');
   const [q, setQ] = useState('');
+  const { categories } = usePlan();
   const { data: products, loading } = queryState(useGetProductsQuery({ category, q }));
   const cart = useCart();
   const toast = useToast();
@@ -34,7 +35,7 @@ export default function Shop() {
           value={category}
           onChange={setCategory}
           label="Category"
-          tabs={[{ id: '', label: 'All' }, ...CATEGORIES.map((c) => ({ id: c.id, label: c.name }))]}
+          tabs={[{ id: '', label: 'All' }, ...categories.map((c) => ({ id: c.id, label: c.name }))]}
         />
         <label className={styles.search}>
           <Search size={16} aria-hidden="true" />

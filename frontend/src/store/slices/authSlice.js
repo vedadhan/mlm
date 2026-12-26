@@ -46,4 +46,12 @@ const authSlice = createSlice({
 
 export const { logout, updateUser } = authSlice.actions;
 export const selectSession = (state) => state.auth.session;
+
+// Signs out at once and ends the session on the server in the background
+export const signOut = () => (dispatch, getState) => {
+  const token = selectSession(getState())?.token;
+  dispatch(logout());
+  if (token) authService.logout(token).catch(() => {});
+};
+
 export default authSlice.reducer;

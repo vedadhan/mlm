@@ -7,7 +7,6 @@ import Logo from '@/components/common/Logo/Logo';
 import { ROUTES } from '@/config/constants';
 import useAuth from '@/hooks/useAuth';
 import useDocumentTitle from '@/hooks/useDocumentTitle';
-import { DEMO_MEMBER_ID, DEMO_MEMBER_PASSWORD } from '@/mocks/db';
 
 import styles from '../auth.module.scss';
 import LoginSwitch from '../LoginSwitch';
@@ -83,19 +82,6 @@ export default function Login() {
         Login details are issued by the Ayuvexa admin. New to Ayuvexa?{' '}
         <Link to={ROUTES.REGISTER}>Request to join</Link>
       </p>
-
-      <div className={styles.demo}>
-        <strong>Demo member login</strong>
-        <br />
-        Member ID: {DEMO_MEMBER_ID} · Password: {DEMO_MEMBER_PASSWORD}
-        <br />
-        <button
-          type="button"
-          onClick={() => setForm((f) => ({ ...f, userId: DEMO_MEMBER_ID, password: DEMO_MEMBER_PASSWORD }))}
-        >
-          Fill demo credentials
-        </button>
-      </div>
 
       <p className={styles.alt}>
         <span className={styles.terms}>

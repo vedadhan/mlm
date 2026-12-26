@@ -4,7 +4,7 @@ import { Provider } from 'react-redux';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 
 import { ROUTES } from '@/config/constants';
-import { DEMO_MEMBER_ID, DEMO_MEMBER_PASSWORD } from '@/mocks/db';
+import fakeApi, { MEMBER } from '@/test/fakeApi';
 import { makeStore } from '@/store';
 
 import Login from './Login';
@@ -25,20 +25,23 @@ function renderLogin() {
 }
 
 describe('Login', () => {
-  beforeEach(() => window.localStorage.clear());
+  beforeEach(() => {
+    window.localStorage.clear();
+    fakeApi();
+  });
 
   it('rejects wrong credentials', async () => {
     renderLogin();
-    await userEvent.type(screen.getByLabelText(/Member ID or Email/), DEMO_MEMBER_ID);
+    await userEvent.type(screen.getByLabelText(/Member ID or Email/), MEMBER.userId);
     await userEvent.type(screen.getByLabelText(/^Password/), 'wrong-password');
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Invalid Member ID or password');
   });
 
-  it('signs the demo member in and opens the dashboard', async () => {
+  it('signs a member in and opens the dashboard', async () => {
     renderLogin();
-    await userEvent.type(screen.getByLabelText(/Member ID or Email/), DEMO_MEMBER_ID);
-    await userEvent.type(screen.getByLabelText(/^Password/), DEMO_MEMBER_PASSWORD);
+    await userEvent.type(screen.getByLabelText(/Member ID or Email/), MEMBER.userId);
+    await userEvent.type(screen.getByLabelText(/^Password/), MEMBER.password);
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
     expect(await screen.findByRole('heading', { name: 'Member dashboard' })).toBeInTheDocument();
     expect(document.title).toBe('Member Login | Ayuvexa Lifecare');

@@ -1,4 +1,4 @@
-import { COMPANY } from '@/mocks/company';
+import { COMPANY } from '@/config/company';
 import cx from '@/utils/cx';
 
 import styles from './Logo.module.scss';

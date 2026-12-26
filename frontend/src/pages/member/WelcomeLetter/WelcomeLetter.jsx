@@ -4,7 +4,7 @@ import Button from '@/components/common/Button/Button';
 import Loader from '@/components/common/Loader/Loader';
 import Logo from '@/components/common/Logo/Logo';
 import useAuth from '@/hooks/useAuth';
-import { COMPANY } from '@/mocks/company';
+import { COMPANY } from '@/config/company';
 import { formatDate } from '@/utils/format';
 import { queryState, useGetProfileQuery } from '@/store/api';
 

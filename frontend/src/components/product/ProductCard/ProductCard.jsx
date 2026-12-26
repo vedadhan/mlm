@@ -4,15 +4,15 @@ import { Link } from 'react-router';
 import Badge from '@/components/common/Badge/Badge';
 import Button from '@/components/common/Button/Button';
 import ProductImage from '@/components/product/ProductImage/ProductImage';
-import { CATEGORIES } from '@/mocks/company';
-import { retailMargin } from '@/mocks/products';
+import usePlan from '@/hooks/usePlan';
+import { retailMargin } from '@/utils/pricing';
 import { formatCurrency } from '@/utils/format';
 
 import styles from './ProductCard.module.scss';
 
 // `to` links to a detail page; `onAdd` shows an add-to-cart button (member shop)
 export default function ProductCard({ product, to, onAdd, actionLabel = 'Add to cart' }) {
-  const category = CATEGORIES.find((c) => c.id === product.category);
+  const category = usePlan().categoryById(product.category);
   const outOfStock = product.stock <= 0;
   const title = to ? <Link to={to}>{product.name}</Link> : product.name;
 

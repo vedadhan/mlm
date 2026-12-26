@@ -2,7 +2,7 @@ import { UserPlus, UserRound } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { ROUTES } from '@/config/constants';
-import { rankByLevel } from '@/mocks/company';
+import usePlan from '@/hooks/usePlan';
 import cx from '@/utils/cx';
 import { formatDate, formatNumber } from '@/utils/format';
 
@@ -25,7 +25,7 @@ function EmptySlot({ parentId, position, addRoute }) {
 }
 
 function Node({ node, onSelect, isRoot }) {
-  const rank = rankByLevel(node.rankLevel);
+  const rank = usePlan().rankName(node.rankLevel);
   return (
     <button
       type="button"
@@ -38,7 +38,7 @@ function Node({ node, onSelect, isRoot }) {
       </span>
       <span className={styles.name}>{node.name}</span>
       <span className={styles.id}>{node.id}</span>
-      {rank && <span className={styles.rank}>{rank.name}</span>}
+      {rank && <span className={styles.rank}>{rank}</span>}
 
       <span className={styles.tip} role="tooltip">
         <strong>{node.name}</strong>

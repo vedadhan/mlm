@@ -3,7 +3,7 @@ import { Copy, MessageCircle, Share2 } from 'lucide-react';
 import Button from '@/components/common/Button/Button';
 import { ROUTES } from '@/config/constants';
 import useToast from '@/hooks/useToast';
-import { COMPANY } from '@/mocks/company';
+import { COMPANY } from '@/config/company';
 
 import styles from './ReferralLinks.module.scss';
 

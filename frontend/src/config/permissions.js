@@ -1,7 +1,7 @@
 import { ROLES } from '@/config/constants';
 
-// Role-based access control. One table shared by the UI (nav, route guards, buttons) and the mock API
-// (services/authz.js), so a permission hidden in the UI is also refused by the "server".
+// Role-based access control. Used by the UI only (nav, route guards, buttons): the backend holds the
+// same table and refuses the request itself, so keep the two in step.
 export const PERMISSIONS = Object.freeze({
   // Member panel
   PROFILE_VIEW: 'profile:view',
@@ -112,7 +112,7 @@ const REVOKED_BY = {
   withdrawal: [P.WALLET_WITHDRAW, P.WALLET_TRANSFER],
 };
 
-// subject: { role, restrictions? } — a session, or the principal resolved by the mock API
+// subject: { role, restrictions? } — a session, as returned by the API
 export function can(subject, permission) {
   if (!subject?.role || !ROLE_PERMISSIONS[subject.role]?.has(permission)) return false;
   const restrictions = subject.restrictions ?? NO_RESTRICTIONS;

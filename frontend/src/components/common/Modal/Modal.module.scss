@@ -3,6 +3,7 @@
   max-height: calc(100vh - #{space(4)});
   max-height: calc(100dvh - #{space(4)});
   padding: 0;
+  margin: auto; // the reset removes the default that centres a dialog
   color: var(--color-text);
   background: var(--color-surface);
   border: 0;

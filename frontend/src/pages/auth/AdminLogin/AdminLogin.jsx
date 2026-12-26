@@ -8,7 +8,6 @@ import Logo from '@/components/common/Logo/Logo';
 import { ROUTES } from '@/config/constants';
 import useAuth from '@/hooks/useAuth';
 import useDocumentTitle from '@/hooks/useDocumentTitle';
-import { DEMO_ADMIN } from '@/mocks/db';
 
 import styles from '../auth.module.scss';
 import LoginSwitch from '../LoginSwitch';
@@ -80,19 +79,6 @@ export default function AdminLogin() {
       <p className={styles.alt}>
         Not an admin? <Link to={ROUTES.LOGIN}>Member login</Link>
       </p>
-
-      <div className={styles.demo}>
-        <strong>Demo admin login</strong>
-        <br />
-        Username: {DEMO_ADMIN.username} · Password: {DEMO_ADMIN.password}
-        <br />
-        <button
-          type="button"
-          onClick={() => setForm({ username: DEMO_ADMIN.username, password: DEMO_ADMIN.password })}
-        >
-          Fill demo credentials
-        </button>
-      </div>
     </>
   );
 }

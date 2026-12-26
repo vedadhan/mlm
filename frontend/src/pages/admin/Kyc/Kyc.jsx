@@ -1,14 +1,17 @@
-import { Check, X } from 'lucide-react';
+import { Check, Eye, X } from 'lucide-react';
 import { useState } from 'react';
 
 import { StatusBadge } from '@/components/common/Badge/Badge';
 import Button from '@/components/common/Button/Button';
 import Card from '@/components/common/Card/Card';
 import DataTable from '@/components/common/DataTable/DataTable';
+import FilePreview from '@/components/common/FilePreview/FilePreview';
+import { TextAreaField } from '@/components/common/Form/Form';
+import Modal from '@/components/common/Modal/Modal';
 import Tabs from '@/components/common/Tabs/Tabs';
 import useAsyncAction from '@/hooks/useAsyncAction';
 import useRouteHandle from '@/hooks/useRouteHandle';
-import { KYC_DOCUMENTS } from '@/mocks/company';
+import { KYC_DOCUMENTS } from '@/config/company';
 import { formatDate } from '@/utils/format';
 import { queryState, useGetKycRequestsQuery, useReviewKycMutation } from '@/store/api';
 
@@ -19,10 +22,27 @@ export default function AdminKyc() {
   // Pending / Verified / Rejected menu items open the matching tab
   const { variant = 'pending' } = useRouteHandle();
   const [filter, setFilter] = useState(variant);
+  const [reviewing, setReviewing] = useState(null);
+  const [documentId, setDocumentId] = useState(null);
+  const [remark, setRemark] = useState('');
   const rows = data ?? [];
 
-  const review = async (member, status) => {
-    await run(() => reviewKyc({ id: member.id, status }).unwrap(), `KYC ${status} for ${member.name}`);
+  const uploaded = KYC_DOCUMENTS.filter((d) => reviewing?.kyc?.[d.id]?.fileName);
+  const shown = uploaded.find((d) => d.id === documentId) ?? uploaded[0];
+
+  const open = (member) => {
+    setReviewing(member);
+    // Start with what is waiting for a decision
+    setDocumentId(KYC_DOCUMENTS.find((d) => member.kyc?.[d.id]?.status === 'pending')?.id ?? null);
+    setRemark('');
+  };
+
+  const review = async (status) => {
+    const ok = await run(
+      () => reviewKyc({ id: reviewing.id, status, remark: remark.trim() || null }).unwrap(),
+      `KYC ${status} for ${reviewing.name}`,
+    );
+    if (ok) setReviewing(null);
   };
 
   const columns = [
@@ -38,7 +58,14 @@ export default function AdminKyc() {
       value: (m) => `${m.name} (${m.id})`,
     },
     { key: 'mobile', header: 'Mobile' },
-    { key: 'documents', header: 'Documents', value: () => KYC_DOCUMENTS.map((d) => d.name).join(', ') },
+    {
+      key: 'documents',
+      header: 'Documents',
+      value: (m) =>
+        KYC_DOCUMENTS.filter((d) => m.kyc?.[d.id]?.fileName)
+          .map((d) => d.name)
+          .join(', ') || '—',
+    },
     { key: 'joinedAt', header: 'Joined', value: (m) => formatDate(m.joinedAt) },
     {
       key: 'kycStatus',
@@ -51,22 +78,11 @@ export default function AdminKyc() {
       header: '',
       export: false,
       render: (m) =>
-        m.kycStatus === 'pending' ? (
-          <div className="row-actions">
-            <Button size="sm" icon={Check} disabled={pending} onClick={() => review(m, 'approved')}>
-              Approve
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              icon={X}
-              disabled={pending}
-              onClick={() => review(m, 'rejected')}
-            >
-              Reject
-            </Button>
-          </div>
-        ) : null,
+        m.kycStatus === 'not_uploaded' ? null : (
+          <Button size="sm" variant="outline" icon={Eye} onClick={() => open(m)}>
+            {m.kycStatus === 'pending' ? 'Review' : 'View'}
+          </Button>
+        ),
     },
   ];
 
@@ -98,6 +114,61 @@ export default function AdminKyc() {
           />
         }
       />
+      <Modal
+        open={Boolean(reviewing)}
+        title={`KYC of ${reviewing?.name} (${reviewing?.id})`}
+        size="lg"
+        onClose={() => setReviewing(null)}
+        footer={
+          reviewing?.kycStatus === 'pending' && (
+            <>
+              <Button
+                variant="danger"
+                icon={X}
+                disabled={pending || !remark.trim()}
+                onClick={() => review('rejected')}
+              >
+                Reject
+              </Button>
+              <Button icon={Check} loading={pending} onClick={() => review('approved')}>
+                Approve
+              </Button>
+            </>
+          )
+        }
+      >
+        <div className="detail-stack">
+          {shown && (
+            <>
+              <Tabs
+                value={shown.id}
+                onChange={setDocumentId}
+                label="Document"
+                tabs={uploaded.map((d) => ({ id: d.id, label: d.name }))}
+              />
+              <p>
+                <StatusBadge status={reviewing.kyc[shown.id].status} /> {reviewing.kyc[shown.id].fileName}
+                {reviewing.kyc[shown.id].remark && ` — ${reviewing.kyc[shown.id].remark}`}
+              </p>
+              <FilePreview
+                key={`${reviewing.id}-${shown.id}`}
+                url={`/members/${reviewing.id}/kyc/${shown.id}/file`}
+                title={shown.name}
+              />
+            </>
+          )}
+          {reviewing?.kycStatus === 'pending' && (
+            <TextAreaField
+              label="Remark (needed to reject, shown to the member)"
+              hint="Your decision applies to every document that is pending."
+              value={remark}
+              onChange={(e) => setRemark(e.target.value)}
+              maxLength={255}
+              rows={2}
+            />
+          )}
+        </div>
+      </Modal>
     </Card>
   );
 }

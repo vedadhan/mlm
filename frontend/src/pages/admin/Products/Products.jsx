@@ -9,8 +9,8 @@ import { FormGrid, SelectField, TextAreaField, TextField } from '@/components/co
 import Modal from '@/components/common/Modal/Modal';
 import ProductImage from '@/components/product/ProductImage/ProductImage';
 import useAsyncAction from '@/hooks/useAsyncAction';
-import { CATEGORIES } from '@/mocks/company';
-import { retailMargin } from '@/mocks/products';
+import usePlan from '@/hooks/usePlan';
+import { retailMargin } from '@/utils/pricing';
 import { formatCurrency } from '@/utils/format';
 import { validate } from '@/utils/validation';
 import {
@@ -35,6 +35,7 @@ const RULES = {
 
 export default function AdminProducts() {
   const { data, loading } = queryState(useGetAdminProductsQuery());
+  const { categories, categoryById } = usePlan();
   const [saveProduct] = useSaveProductMutation();
   const [toggleProduct] = useToggleProductMutation();
   const { run, pending } = useAsyncAction();
@@ -88,7 +89,7 @@ export default function AdminProducts() {
       ),
       value: (p) => p.name,
     },
-    { key: 'category', header: 'Category', value: (p) => CATEGORIES.find((c) => c.id === p.category)?.name },
+    { key: 'category', header: 'Category', value: (p) => categoryById(p.category)?.name },
     { key: 'mrp', header: 'MRP', align: 'right', value: (p) => formatCurrency(p.mrp) },
     { key: 'dp', header: 'DP', align: 'right', value: (p) => formatCurrency(p.dp) },
     { key: 'margin', header: 'Margin', align: 'right', value: (p) => `${retailMargin(p)}%` },
@@ -171,7 +172,7 @@ export default function AdminProducts() {
               <SelectField
                 label="Category"
                 placeholder="Select category"
-                options={CATEGORIES.map((c) => ({ value: c.id, label: c.name }))}
+                options={categories.map((c) => ({ value: c.id, label: c.name }))}
                 value={editing.category}
                 onChange={update('category')}
                 error={errors.category}

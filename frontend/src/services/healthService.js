@@ -1,8 +1,7 @@
-import apiClient from '@/services/api/client';
+import { get } from '@/services/api/request';
 
-// Example service — one file per backend resource keeps API calls out of components.
 const healthService = {
-  check: (options) => apiClient.get('/health', options).then((res) => res.data),
+  check: () => get('/health'),
 };
 
 export default healthService;

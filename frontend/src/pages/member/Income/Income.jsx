@@ -12,7 +12,8 @@ import Tabs from '@/components/common/Tabs/Tabs';
 import { ROUTES } from '@/config/constants';
 import useAuth from '@/hooks/useAuth';
 import useDocumentTitle from '@/hooks/useDocumentTitle';
-import { ADMIN_CHARGE_RATE, INCENTIVE_TYPES, MATCHING_INCOME_PER_BV, TDS_RATE } from '@/mocks/company';
+import { INCENTIVE_TYPES } from '@/config/company';
+import usePlan from '@/hooks/usePlan';
 import { formatCurrency, formatDate } from '@/utils/format';
 import { queryState, useGetIncomesQuery, useGetMatchingQuery } from '@/store/api';
 
@@ -55,6 +56,7 @@ const MATCHING_COLUMNS = [
 export default function Income() {
   const { incomeType } = useParams();
   const { user } = useAuth();
+  const { matchingIncomePerBv } = usePlan();
   const type = INCENTIVE_TYPES.find((t) => t.id === incomeType);
   const [status, setStatus] = useState('all');
   const { data, loading } = queryState(useGetIncomesQuery({ memberId: user.id, type: incomeType }));
@@ -92,10 +94,10 @@ export default function Income() {
       render: (r) => <span className="cell-wrap">{r.description}</span>,
     },
     { key: 'gross', header: 'Gross', align: 'right', value: (r) => formatCurrency(r.gross) },
-    { key: 'tds', header: `TDS (${TDS_RATE * 100}%)`, align: 'right', value: (r) => formatCurrency(r.tds) },
+    { key: 'tds', header: 'TDS', align: 'right', value: (r) => formatCurrency(r.tds) },
     {
       key: 'adminCharge',
-      header: `Admin (${ADMIN_CHARGE_RATE * 100}%)`,
+      header: 'Admin charge',
       align: 'right',
       value: (r) => formatCurrency(r.adminCharge),
     },
@@ -141,7 +143,9 @@ export default function Income() {
       {isMatching && (
         <Card
           title="Weekly matching calculation"
-          subtitle={`Matched BV = smaller of total left and right BV. Bonus = ₹${MATCHING_INCOME_PER_BV} per matched BV; the remainder carries forward.`}
+          subtitle={`Matched BV = smaller of total left and right BV. ${
+            matchingIncomePerBv === undefined ? '' : `Bonus = ₹${matchingIncomePerBv} per matched BV; `
+          }the remainder carries forward.`}
         >
           <DataTable
             columns={MATCHING_COLUMNS}

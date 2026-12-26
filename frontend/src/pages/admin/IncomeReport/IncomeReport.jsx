@@ -9,7 +9,7 @@ import StatCard from '@/components/common/StatCard/StatCard';
 import Tabs from '@/components/common/Tabs/Tabs';
 import { ROUTES } from '@/config/constants';
 import useRouteHandle from '@/hooks/useRouteHandle';
-import { INCENTIVE_TYPES } from '@/mocks/company';
+import { INCENTIVE_TYPES } from '@/config/company';
 import { formatCurrency, formatDate } from '@/utils/format';
 import { queryState, useGetAllIncomesQuery } from '@/store/api';
 

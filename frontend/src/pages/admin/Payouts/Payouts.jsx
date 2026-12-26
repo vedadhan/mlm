@@ -8,7 +8,7 @@ import DataTable from '@/components/common/DataTable/DataTable';
 import { SelectField } from '@/components/common/Form/Form';
 import StatCard from '@/components/common/StatCard/StatCard';
 import useAsyncAction from '@/hooks/useAsyncAction';
-import { INCENTIVE_TYPES } from '@/mocks/company';
+import { INCENTIVE_TYPES } from '@/config/company';
 import { formatCurrency, formatDate } from '@/utils/format';
 import { queryState, useGetPayoutsQuery, useReleasePayoutsMutation } from '@/store/api';
 

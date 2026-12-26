@@ -12,8 +12,8 @@ import useAuth from '@/hooks/useAuth';
 import useCart from '@/hooks/useCart';
 import useDocumentTitle from '@/hooks/useDocumentTitle';
 import useToast from '@/hooks/useToast';
-import { CATEGORIES } from '@/mocks/company';
-import { retailMargin } from '@/mocks/products';
+import usePlan from '@/hooks/usePlan';
+import { retailMargin } from '@/utils/pricing';
 import { formatCurrency } from '@/utils/format';
 import { queryState, useGetProductQuery } from '@/store/api';
 
@@ -24,6 +24,7 @@ export default function ProductDetail() {
   const { data: product, loading, error } = queryState(useGetProductQuery(productId));
   const [qty, setQty] = useState(1);
   const { isMember } = useAuth();
+  const { categoryById } = usePlan();
   const cart = useCart();
   const toast = useToast();
   const navigate = useNavigate();
@@ -42,7 +43,7 @@ export default function ProductDetail() {
     );
   }
 
-  const category = CATEGORIES.find((c) => c.id === product.category);
+  const category = categoryById(product.category);
   const outOfStock = product.stock <= 0;
 
   const handleAdd = () => {

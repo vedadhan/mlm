@@ -20,13 +20,19 @@ const cartSlice = createSlice({
         if (line) line.qty = qty;
       }
     },
+    // Saved carts can be days old: take over current prices and stock
+    refreshCart: (state, { payload: products }) => {
+      state.lines.forEach((line) => {
+        line.product = products.find((p) => p.id === line.product.id) ?? line.product;
+      });
+    },
     clearCart: (state) => {
       state.lines = [];
     },
   },
 });
 
-export const { addToCart, setQty, clearCart } = cartSlice.actions;
+export const { addToCart, setQty, refreshCart, clearCart } = cartSlice.actions;
 
 export const selectCartLines = (state) => state.cart.lines;
 export const selectCartSummary = createSelector([selectCartLines], (lines) => ({

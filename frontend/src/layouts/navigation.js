@@ -16,7 +16,7 @@ import {
 
 import { ROUTES, toPath } from '@/config/constants';
 import { PERMISSIONS as P } from '@/config/permissions';
-import { INCENTIVE_TYPES } from '@/mocks/company';
+import { INCENTIVE_TYPES } from '@/config/company';
 
 const income = (id) => toPath(ROUTES.MEMBER_INCOME_TYPE, { incomeType: id });
 

@@ -8,7 +8,8 @@ import Card from '@/components/common/Card/Card';
 import Loader from '@/components/common/Loader/Loader';
 import { ROUTES } from '@/config/constants';
 import useAuth from '@/hooks/useAuth';
-import { KYC_DOCUMENTS, rankByLevel } from '@/mocks/company';
+import { KYC_DOCUMENTS } from '@/config/company';
+import usePlan from '@/hooks/usePlan';
 import { formatDate } from '@/utils/format';
 import { queryState, useGetProfileQuery } from '@/store/api';
 
@@ -31,10 +32,11 @@ function DetailList({ items }) {
 
 export default function Profile() {
   const { user } = useAuth();
+  const { rankName } = usePlan();
   const { data: member, loading } = queryState(useGetProfileQuery(user.id));
 
   if (loading) return <Loader />;
-  const rank = rankByLevel(member.rankLevel);
+  const rank = rankName(member.rankLevel);
 
   return (
     <>
@@ -47,7 +49,7 @@ export default function Profile() {
           </span>
           <div className={styles.badges}>
             <StatusBadge status={member.status} />
-            <Badge tone="brand">{rank?.name ?? 'Unranked'}</Badge>
+            <Badge tone="brand">{rank ?? 'Unranked'}</Badge>
           </div>
         </div>
         <Button to={ROUTES.MEMBER_EDIT_PROFILE} icon={Pencil} variant="outline">
@@ -81,7 +83,7 @@ export default function Profile() {
                 member.position === 'left' ? 'Left' : member.position === 'right' ? 'Right' : '—',
               ],
               ['Activation date', formatDate(member.activatedAt)],
-              ['Current rank', rank?.name ?? 'Unranked'],
+              ['Current rank', rank ?? 'Unranked'],
               ['Nominee', member.nominee?.name ? `${member.nominee.name} (${member.nominee.relation})` : ''],
             ]}
           />

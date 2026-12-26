@@ -6,7 +6,7 @@ import PageHero from '@/components/site/PageHero/PageHero';
 import { ROUTES } from '@/config/constants';
 import useDocumentTitle from '@/hooks/useDocumentTitle';
 import useRouteHandle from '@/hooks/useRouteHandle';
-import { ABOUT_TEXT, COMPANY, MISSION_TEXT, VISION_TEXT } from '@/mocks/company';
+import { ABOUT_TEXT, COMPANY, MISSION_TEXT, VISION_TEXT } from '@/config/company';
 import cx from '@/utils/cx';
 
 import styles from './About.module.scss';

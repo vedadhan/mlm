@@ -6,11 +6,13 @@ import { StatusBadge } from '@/components/common/Badge/Badge';
 import Button from '@/components/common/Button/Button';
 import Card from '@/components/common/Card/Card';
 import DataTable from '@/components/common/DataTable/DataTable';
+import EmptyState from '@/components/common/EmptyState/EmptyState';
+import Loader from '@/components/common/Loader/Loader';
 import { TextField } from '@/components/common/Form/Form';
 import { ROUTES } from '@/config/constants';
 import useAsyncAction from '@/hooks/useAsyncAction';
 import useAuth from '@/hooks/useAuth';
-import { ADMIN_CHARGE_RATE, MIN_WITHDRAWAL } from '@/mocks/company';
+import usePlan from '@/hooks/usePlan';
 import { formatCurrency, formatDate, formatDateTime } from '@/utils/format';
 import {
   queryState,
@@ -43,20 +45,25 @@ export default function Withdraw() {
   const summary = queryState(useGetWalletSummaryQuery(user.id));
   const history = queryState(useGetMyWithdrawalsQuery(user.id));
   const profile = queryState(useGetProfileQuery(user.id));
+  const plan = usePlan();
   const [withdraw] = useWithdrawMutation();
   const { run, pending } = useAsyncAction();
   const [amount, setAmount] = useState('');
   const [error, setError] = useState('');
 
+  if (plan.loading) return <Loader />;
+  if (plan.error) return <EmptyState title="Could not load the withdrawal rules" text={plan.error.message} />;
+  const { minWithdrawal, adminChargeRate } = plan;
+
   const balance = summary.data?.balance ?? 0;
   const value = Number(amount) || 0;
-  const charges = Math.round(value * ADMIN_CHARGE_RATE);
+  const charges = Math.round(value * adminChargeRate);
   const bank = profile.data?.bank;
   const hasBank = Boolean(bank?.accountNumber);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    if (value < MIN_WITHDRAWAL) return setError(`Minimum withdrawal is ${formatCurrency(MIN_WITHDRAWAL)}`);
+    if (value < minWithdrawal) return setError(`Minimum withdrawal is ${formatCurrency(minWithdrawal)}`);
     if (value > balance) return setError('Amount exceeds your income wallet balance');
     setError('');
     const ok = await run(
@@ -86,14 +93,14 @@ export default function Withdraw() {
               label="Withdrawal amount"
               type="number"
               prefix="₹"
-              min={MIN_WITHDRAWAL}
+              min={minWithdrawal}
               value={amount}
               onChange={(e) => {
                 setAmount(e.target.value);
                 setError('');
               }}
               error={error}
-              hint={`Minimum ${formatCurrency(MIN_WITHDRAWAL)}`}
+              hint={`Minimum ${formatCurrency(minWithdrawal)}`}
               required
             />
             <dl className={styles.summary}>
@@ -102,7 +109,7 @@ export default function Withdraw() {
                 <dd>{formatCurrency(value)}</dd>
               </div>
               <div>
-                <dt>Admin charges ({ADMIN_CHARGE_RATE * 100}%)</dt>
+                <dt>Admin charges ({Math.round(adminChargeRate * 10000) / 100}%)</dt>
                 <dd>− {formatCurrency(charges)}</dd>
               </div>
               <div className={styles.total}>

@@ -10,7 +10,7 @@ import useAuth from '@/hooks/useAuth';
 import useCart from '@/hooks/useCart';
 import useDocumentTitle from '@/hooks/useDocumentTitle';
 import useToast from '@/hooks/useToast';
-import { CATEGORIES } from '@/mocks/company';
+import usePlan from '@/hooks/usePlan';
 import cx from '@/utils/cx';
 import { queryState, useGetProductsQuery } from '@/store/api';
 
@@ -18,6 +18,7 @@ import styles from './Products.module.scss';
 
 export default function Products() {
   useDocumentTitle('Products');
+  const { categories } = usePlan();
   const [params, setParams] = useSearchParams();
   const category = params.get('category') ?? '';
   const q = params.get('q') ?? '';
@@ -60,7 +61,7 @@ export default function Products() {
             >
               All products
             </button>
-            {CATEGORIES.map((c) => (
+            {categories.map((c) => (
               <button
                 key={c.id}
                 type="button"

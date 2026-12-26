@@ -8,7 +8,7 @@ import StatCard from '@/components/common/StatCard/StatCard';
 import Tabs from '@/components/common/Tabs/Tabs';
 import useAuth from '@/hooks/useAuth';
 import useRouteHandle from '@/hooks/useRouteHandle';
-import { rankByLevel } from '@/mocks/company';
+import usePlan from '@/hooks/usePlan';
 import { formatDate, formatNumber } from '@/utils/format';
 import { queryState, useGetDirectQuery, useGetDownlineQuery } from '@/store/api';
 
@@ -24,6 +24,7 @@ const DESCRIPTIONS = {
 export default function TeamList() {
   const { variant = 'all', title } = useRouteHandle();
   const { user } = useAuth();
+  const { rankName } = usePlan();
   const [status, setStatus] = useState('all');
   // Direct team and the left / right / all downline come from different endpoints; only one is fetched
   const direct = queryState(useGetDirectQuery(user.id, { skip: variant !== 'direct' }));
@@ -63,8 +64,8 @@ export default function TeamList() {
     {
       key: 'rank',
       header: 'Rank',
-      value: (m) => rankByLevel(m.rankLevel)?.name ?? '—',
-      render: (m) => (m.rankLevel ? <Badge tone="brand">{rankByLevel(m.rankLevel).name}</Badge> : '—'),
+      value: (m) => rankName(m.rankLevel) ?? '—',
+      render: (m) => (m.rankLevel ? <Badge tone="brand">{rankName(m.rankLevel)}</Badge> : '—'),
     },
     { key: 'selfBv', header: 'Self BV', align: 'right', value: (m) => formatNumber(m.selfBv) },
     {

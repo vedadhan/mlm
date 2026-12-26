@@ -6,7 +6,10 @@ const ID_LENGTH = 9; // e.g. AYU100245
 // current ID; nothing is requested until the ID is complete.
 export default function useMemberLookup(memberId) {
   const id = memberId.trim().toUpperCase();
-  const { currentData, isError } = useLookupMemberQuery(id, { skip: id.length < ID_LENGTH });
+  const { currentData, error } = useLookupMemberQuery(id, { skip: id.length < ID_LENGTH });
   if (id.length < ID_LENGTH) return { name: '', error: '' };
-  return { name: currentData?.name ?? '', error: isError ? 'Member ID not found' : '' };
+  return {
+    name: currentData?.name ?? '',
+    error: error?.status === 404 ? 'Member ID not found' : (error?.message ?? ''),
+  };
 }

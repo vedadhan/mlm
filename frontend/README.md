@@ -10,20 +10,32 @@ npm install
 npm run dev        # http://localhost:3000
 ```
 
-## Demo (mock data)
+## Connecting to the API
 
-The UI currently runs entirely on mock data � no backend is needed.
+Every page reads and saves through the Spring Boot API. Start it first, from `backend/mlm-services`:
 
-| Panel  | URL            | Login                    |
+```powershell
+$env:MOCK_DATA = "false"   # "true" answers with sample data and saves nothing
+mvn spring-boot:test-run "-Dspring-boot.run.main-class=com.mlm.ecommerce.LocalServer"
+```
+
+Then run `npm run dev` here. The dev server forwards `/api` to `VITE_API_PROXY_TARGET` (`http://localhost:5000`), so no CORS setup is needed.
+
+| Panel  | URL            | Development login        |
 | ------ | -------------- | ------------------------ |
 | Member | `/login`       | `AYU100245` / `demo@123` |
 | Admin  | `/admin/login` | `ADMIN` / `12345`        |
 
-- `src/mocks/company.js` � company content, product categories, incentive types and the 15-rank plan from the business presentation.
-- `src/mocks/db.js` � a seeded in-memory database (binary tree, incomes, wallet ledger, orders�). Changes made in the UI are saved (see below).
-- `src/services/*Service.js` � every page talks to these. Each call returns a Promise shaped like an API response, so swapping in `apiClient` calls later doesn't touch the pages.
+- `src/services/*Service.js` - one function per endpoint, called by `store/api.js`.
+- `src/services/api/client.js` - the axios instance: adds the token, signs out on a `401`, and turns every error into `{ status, message, data }`.
+- `src/services/api/request.js` - small helpers. Use `postOnce` for anything that moves money: a retry after a lost connection then does not pay twice.
+- `src/hooks/usePlan.js` - categories, ranks, packages and rates from `/config`, as set by the admin.
+- `src/config/company.js` - website texts, contact details, and the income types that build the menu.
+- `src/utils/razorpay.js` - opens Razorpay's checkout. A backend with `RAZORPAY_MOCK=true` (the default locally) confirms orders without it.
 
-Mock data changes are saved to `localStorage` (`mlm.mockDb`), so members and logins the admin creates survive a reload. Delete that key to reset the demo data.
+### Tests
+
+`src/test/fakeApi.js` answers with the backend's sample data (`backend/mlm-services/src/main/resources/mock`). A test therefore fails if a service calls an endpoint the backend does not have.
 
 ## State management (Redux Toolkit)
 
@@ -39,7 +51,7 @@ All app state lives in one Redux store (`src/store/`):
 
 - **Pages** read data with the generated hooks, e.g. `queryState(useGetMembersQuery())` → `{ data, loading, error, reload }`, and change it with mutation hooks, e.g. `const [reviewKyc] = useReviewKycMutation()`.
 - **Cache tags** keep screens in sync: each mutation invalidates the data it changes (approving a withdrawal refreshes the wallet, transactions and dashboard), so pages never reload by hand.
-- **Services** (`src/services/*`) stay the transport layer — the endpoints in `store/api.js` call them. Swapping the mock for the real backend means changing the services only.
+- **Services** (`src/services/*`) stay the transport layer — the endpoints in `store/api.js` call them.
 - `useAuth`, `useCart` and `useToast` are thin hooks over the store.
 - A listener middleware saves the session, cart and UI preferences to `localStorage`, and clears the API cache when the signed-in user changes.
 - Redux DevTools work out of the box in development.
@@ -65,8 +77,6 @@ Modelled on a classic binary-plan member back office:
 - **Top-up wallet** — filled by approved top-up (fund) requests, transfers from other members and **Income to Top-up**; spent on **Activate ID**. A member can activate their own free ID or any free ID in their downline; the package BV is credited up the tree, as with an admin activation.
 - **Income wallet** — incentives are credited here at payout; spent on withdrawals and wallet purchases.
 
-The mock data snapshot version changed with this split, so a previously saved `mlm.mockDb` is discarded and the demo data starts fresh.
-
 ## Admin panel menu
 
 Grouped like a classic MLM back office:
@@ -84,7 +94,7 @@ Grouped like a classic MLM back office:
 | KYC        | Pending, Verified and Rejected KYC                                                                                 |
 | Support    | Complaints, Suggestions, View Enquiry (public Contact form)                                                        |
 
-Activation packages (`ACTIVATION_PACKAGES` in `src/mocks/company.js`) and the company bank accounts are placeholders to confirm.
+Activation packages and the company bank accounts come from the API; the seeded values are placeholders to confirm.
 
 ## Roles & access control (RBAC)
 
@@ -94,15 +104,14 @@ There are two roles, **admin** and **member**. Members cannot sign themselves up
 - **Public `/register`** submits a _join request_ (no password). **Join by sponsor / referral** = Yes asks for the sponsor's ID and fills in their name; No places the applicant directly under the company. The admin approves it under **Join Requests**, which creates the member and issues the login the same way.
 - Admin-issued passwords are temporary by default: the member is held on **Change Password** after their first sign-in.
 - **Manage Member** also edits the profile and bank details (members can't change bank details themselves), activates/deactivates the ID, and sets per-member restrictions: _login blocked_, _view payout blocked_, _withdrawal blocked_. These apply immediately, even to a signed-in member.
-- Seeded members other than the demo member have no login until the admin issues one (Members → "No login" tab).
 
 How it is enforced:
 
 - `src/config/permissions.js` — the single permission table (`PERMISSIONS`, `ROLE_PERMISSIONS`, `RESTRICTIONS`) and `can(subject, permission)`.
 - UI: sidebar items (`layouts/navigation.js`) and routes (`handle.permission` in `routes/index.jsx`) declare a permission; `PanelLayout` hides what the user can't use and shows "Access restricted" for a blocked route. `RequireRole` handles role and the temporary-password redirect. Components use `useAuth().can(...)`.
-- "Server": every protected service call starts with `authorize(permission, { memberId })` (`src/services/authz.js`), which resolves the caller from the bearer token, checks the same table and stops members from reading other members' data. The real backend must enforce the same rules — the UI checks are only for convenience.
+- The backend holds the same table and checks every request; the UI checks are only for convenience. Keep both in step.
 
-Values not in the presentation are placeholders to confirm: matching bonus (`MATCHING_INCOME_PER_BV`), TDS / admin charge rates, minimum withdrawal, phone number, address and company bank details.
+Values not in the presentation are placeholders to confirm: matching bonus, TDS and admin charge rates, minimum withdrawal, phone number, address and company bank details.
 
 ## Scripts
 

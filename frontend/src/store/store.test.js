@@ -1,35 +1,42 @@
 import { STORAGE_KEYS } from '@/config/constants';
-import { DEMO_ADMIN, DEMO_MEMBER_ID, DEMO_MEMBER_PASSWORD } from '@/mocks/db';
+import fakeApi, { ADMIN, MEMBER } from '@/test/fakeApi';
 import storage from '@/utils/storage';
 
 import { api } from './api';
 import { makeStore } from './index';
-import { adminLogin, login, logout } from './slices/authSlice';
+import { adminLogin, login, logout, signOut } from './slices/authSlice';
 import { addToCart, selectCartSummary, setQty } from './slices/cartSlice';
 import { selectToasts, showToast } from './slices/toastSlice';
 import { toggleSidebar } from './slices/uiSlice';
 
 const product = { id: 'p1', name: 'Tulsi Drops', mrp: 300, dp: 200, bv: 50 };
 
-beforeEach(() => window.localStorage.clear());
+beforeEach(() => {
+  window.localStorage.clear();
+  fakeApi();
+});
 
 describe('auth slice', () => {
   it('stores the session and token on login and clears them on logout', async () => {
     const store = makeStore();
-    await store.dispatch(login({ userId: DEMO_MEMBER_ID, password: DEMO_MEMBER_PASSWORD })).unwrap();
-    expect(store.getState().auth.session.user.id).toBe(DEMO_MEMBER_ID);
+    await store.dispatch(login(MEMBER)).unwrap();
+    expect(store.getState().auth.session.user.id).toBe(MEMBER.userId);
     expect(storage.get(STORAGE_KEYS.AUTH_TOKEN)).toBe(store.getState().auth.session.token);
 
-    store.dispatch(logout());
+    const calls = fakeApi();
+    store.dispatch(signOut());
     expect(store.getState().auth.session).toBeNull();
     expect(storage.get(STORAGE_KEYS.AUTH_TOKEN)).toBeNull();
+    await vi.waitFor(() => expect(calls[0]?.endpoint).toBe('POST /auth/logout'));
+    expect(calls[0].headers.get('Authorization')).toBe(`Bearer token-of-${MEMBER.userId}`);
   });
 
   it('rejects with the API error so pages can show the message', async () => {
     const store = makeStore();
-    await expect(
-      store.dispatch(login({ userId: DEMO_MEMBER_ID, password: 'nope' })).unwrap(),
-    ).rejects.toMatchObject({ status: 401, message: 'Invalid Member ID or password' });
+    await expect(store.dispatch(login({ ...MEMBER, password: 'nope' })).unwrap()).rejects.toMatchObject({
+      status: 401,
+      message: 'Invalid Member ID or password',
+    });
   });
 });
 
@@ -65,8 +72,13 @@ describe('cart, toast and ui slices', () => {
 
 describe('RTK Query cache', () => {
   it('refreshes queries when a mutation invalidates their data', async () => {
+    const rewards = [{ id: 'RWD1', status: 'pending' }];
+    fakeApi({
+      'GET /admin/rewards': () => rewards,
+      'POST /admin/rewards/{id}/deliver': () => Object.assign(rewards[0], { status: 'delivered' }),
+    });
     const store = makeStore();
-    await store.dispatch(adminLogin(DEMO_ADMIN)).unwrap();
+    await store.dispatch(adminLogin(ADMIN)).unwrap();
 
     const sub = store.dispatch(api.endpoints.getRewards.initiate());
     const before = await sub.unwrap();
@@ -85,7 +97,7 @@ describe('RTK Query cache', () => {
 
   it('drops cached data when the signed-in user changes', async () => {
     const store = makeStore();
-    await store.dispatch(adminLogin(DEMO_ADMIN)).unwrap();
+    await store.dispatch(adminLogin(ADMIN)).unwrap();
     await store.dispatch(api.endpoints.getMembers.initiate()).unwrap();
     expect(Object.keys(store.getState().api.queries)).not.toHaveLength(0);
 

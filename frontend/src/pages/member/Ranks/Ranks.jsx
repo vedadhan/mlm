@@ -6,7 +6,7 @@ import ProgressBar from '@/components/common/ProgressBar/ProgressBar';
 import StatCard from '@/components/common/StatCard/StatCard';
 import RankCard from '@/components/site/RankCard/RankCard';
 import useAuth from '@/hooks/useAuth';
-import { RANKS } from '@/mocks/company';
+import usePlan from '@/hooks/usePlan';
 import { formatCurrency, formatNumber } from '@/utils/format';
 import { queryState, useGetRankProgressQuery } from '@/store/api';
 
@@ -23,6 +23,7 @@ const stateFor = (level, currentLevel) =>
 
 export default function Ranks() {
   const { user } = useAuth();
+  const { ranks } = usePlan();
   const { data: progress, loading } = queryState(useGetRankProgressQuery(user.id));
 
   if (loading) return <Loader />;
@@ -89,9 +90,9 @@ export default function Ranks() {
         )}
       </div>
 
-      <Card title="Rank ladder" subtitle="All 15 levels with promotion & maintenance criteria and gifts">
+      <Card title="Rank ladder" subtitle="Every level with promotion & maintenance criteria and gifts">
         <div className={styles.grid}>
-          {RANKS.map((rank) => (
+          {ranks.map((rank) => (
             <RankCard key={rank.level} rank={rank} state={stateFor(rank.level, currentLevel)} />
           ))}
         </div>

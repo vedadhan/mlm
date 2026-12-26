@@ -10,8 +10,8 @@ import supportService from '@/services/supportService';
 import teamService from '@/services/teamService';
 import walletService from '@/services/walletService';
 
-// RTK Query owns all server state. The services stay the transport layer (today the mock API, later axios),
-// so each endpoint just calls one service function. Services reject with { status, message }, which becomes
+// RTK Query owns all server state. The services stay the transport layer (axios), so
+// each endpoint just calls one service function. Services reject with { status, message }, which becomes
 // the query/mutation error as-is.
 const call = (request) => async (arg) => {
   try {
@@ -39,6 +39,7 @@ const TAGS = [
   'Masters',
   'Enquiries',
   'Wallet',
+  'Config',
 ];
 
 const query = (request, tags) => ({ queryFn: call(request), providesTags: tags });
@@ -48,11 +49,11 @@ export const api = createApi({
   reducerPath: 'api',
   baseQuery: fakeBaseQuery(),
   tagTypes: TAGS,
-  // The mock data is shared by every role in this browser, so screens re-check on mount (cached data shows
-  // instantly meanwhile)
+  // Other people change this data too, so screens re-check on mount (cached data shows instantly meanwhile)
   refetchOnMountOrArgChange: true,
   endpoints: (build) => ({
     // ---------- public / auth ----------
+    getConfig: build.query(query(() => shopService.getConfig(), ['Config'])),
     getProducts: build.query(query((filters) => shopService.getProducts(filters), ['Products'])),
     getProduct: build.query(query((id) => shopService.getProduct(id), ['Products'])),
     lookupMember: build.query(query((id) => teamService.lookupMember(id), ['Members'])),
@@ -74,10 +75,7 @@ export const api = createApi({
       mutation(({ id, changes }) => memberService.updateProfile(id, changes), ['Members']),
     ),
     uploadKyc: build.mutation(
-      mutation(
-        ({ id, documentId, fileName }) => memberService.uploadKyc(id, documentId, fileName),
-        ['Members'],
-      ),
+      mutation(({ id, documentId, file }) => memberService.uploadKyc(id, documentId, file), ['Members']),
     ),
 
     getTree: build.query(query(({ rootId, depth }) => teamService.getTree(rootId, depth), ['Members'])),
@@ -126,10 +124,10 @@ export const api = createApi({
 
     getMyOrders: build.query(query((id) => shopService.getOrders(id), ['Orders'])),
     placeOrder: build.mutation(
-      mutation(
-        ({ memberId, order }) => shopService.placeOrder(memberId, order),
-        ['Orders', 'Wallet', 'Products', 'Members'],
-      ),
+      mutation((order) => shopService.placeOrder(order), ['Orders', 'Wallet', 'Products', 'Members']),
+    ),
+    verifyPayment: build.mutation(
+      mutation((payment) => shopService.verifyPayment(payment), ['Orders', 'Wallet', 'Products', 'Members']),
     ),
 
     getMyTickets: build.query(query((id) => supportService.getTickets(id), ['Tickets'])),
@@ -170,18 +168,20 @@ export const api = createApi({
     ),
 
     getKycRequests: build.query(query(() => adminService.getKycRequests(), ['Members'])),
-    reviewKyc: build.mutation(mutation(({ id, status }) => adminService.reviewKyc(id, status), ['Members'])),
+    reviewKyc: build.mutation(
+      mutation(({ id, status, remark }) => adminService.reviewKyc(id, status, remark), ['Members']),
+    ),
 
     getWithdrawals: build.query(query(() => adminService.getWithdrawals(), ['Withdrawals'])),
     reviewWithdrawal: build.mutation(
-      mutation(
-        ({ id, status, remark }) => adminService.reviewWithdrawal(id, status, remark),
-        ['Withdrawals', 'Wallet'],
-      ),
+      mutation(({ id, ...review }) => adminService.reviewWithdrawal(id, review), ['Withdrawals', 'Wallet']),
     ),
     getFundRequests: build.query(query(() => adminService.getFundRequests(), ['FundRequests'])),
     reviewFundRequest: build.mutation(
-      mutation(({ id, status }) => adminService.reviewFundRequest(id, status), ['FundRequests', 'Wallet']),
+      mutation(
+        ({ id, status, remark }) => adminService.reviewFundRequest(id, status, remark),
+        ['FundRequests', 'Wallet'],
+      ),
     ),
 
     getOrders: build.query(query(() => adminService.getOrders(), ['Orders'])),
@@ -246,6 +246,7 @@ export const api = createApi({
 });
 
 export const {
+  useGetConfigQuery,
   useGetProductsQuery,
   useGetProductQuery,
   useLookupMemberQuery,
@@ -283,6 +284,7 @@ export const {
   useActivateIdMutation,
   useGetMyOrdersQuery,
   usePlaceOrderMutation,
+  useVerifyPaymentMutation,
   useGetMyTicketsQuery,
   useCreateTicketMutation,
   useGetAdminDashboardQuery,

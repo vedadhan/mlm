@@ -3,7 +3,7 @@ import { Link, Outlet, ScrollRestoration } from 'react-router';
 
 import Logo from '@/components/common/Logo/Logo';
 import { ROUTES } from '@/config/constants';
-import { COMPANY } from '@/mocks/company';
+import { COMPANY } from '@/config/company';
 
 import styles from './AuthLayout.module.scss';
 

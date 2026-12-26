@@ -1,6 +1,7 @@
 import { Check, X } from 'lucide-react';
 import { useState } from 'react';
 
+import RejectModal from '@/components/admin/RejectModal/RejectModal';
 import { StatusBadge } from '@/components/common/Badge/Badge';
 import Button from '@/components/common/Button/Button';
 import Card from '@/components/common/Card/Card';
@@ -18,11 +19,11 @@ export default function AdminFundRequests() {
   // Wallet Approve opens pending requests, Fund Rejected the rejected ones
   const { variant = 'pending' } = useRouteHandle();
   const [filter, setFilter] = useState(variant);
+  const [rejecting, setRejecting] = useState(null);
   const rows = data ?? [];
 
-  const review = async (request, status) => {
-    await run(() => reviewFundRequest({ id: request.id, status }).unwrap(), `${request.id} ${status}`);
-  };
+  const review = (request, status, remark) =>
+    run(() => reviewFundRequest({ id: request.id, status, remark }).unwrap(), `${request.id} ${status}`);
 
   const columns = [
     { key: 'id', header: 'Request' },
@@ -47,6 +48,7 @@ export default function AdminFundRequests() {
       render: (r) => <StatusBadge status={r.status} />,
       value: (r) => r.status,
     },
+    { key: 'remark', header: 'Remark', value: (r) => r.remark ?? '—' },
     {
       key: 'actions',
       header: '',
@@ -57,13 +59,7 @@ export default function AdminFundRequests() {
             <Button size="sm" icon={Check} disabled={pending} onClick={() => review(r, 'approved')}>
               Credit wallet
             </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              icon={X}
-              disabled={pending}
-              onClick={() => review(r, 'rejected')}
-            >
+            <Button size="sm" variant="ghost" icon={X} disabled={pending} onClick={() => setRejecting(r)}>
               Reject
             </Button>
           </div>
@@ -98,6 +94,12 @@ export default function AdminFundRequests() {
             ]}
           />
         }
+      />
+      <RejectModal
+        request={rejecting}
+        pending={pending}
+        onClose={() => setRejecting(null)}
+        onReject={(request, remark) => review(request, 'rejected', remark)}
       />
     </Card>
   );

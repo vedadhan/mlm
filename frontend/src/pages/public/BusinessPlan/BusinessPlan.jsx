@@ -7,7 +7,8 @@ import RankCard from '@/components/site/RankCard/RankCard';
 import SectionHeading from '@/components/site/SectionHeading/SectionHeading';
 import { ROUTES } from '@/config/constants';
 import useDocumentTitle from '@/hooks/useDocumentTitle';
-import { BUSINESS_PLAN_TEXT, INCENTIVE_TYPES, KYC_DOCUMENTS, RANKS, RETAIL_PROFIT } from '@/mocks/company';
+import { BUSINESS_PLAN_TEXT, INCENTIVE_TYPES, KYC_DOCUMENTS, RETAIL_PROFIT } from '@/config/company';
+import usePlan from '@/hooks/usePlan';
 import { formatCurrency } from '@/utils/format';
 
 import styles from './BusinessPlan.module.scss';
@@ -16,6 +17,7 @@ const { mrp, dp } = RETAIL_PROFIT.example;
 
 export default function BusinessPlan() {
   useDocumentTitle('Business Plan');
+  const { ranks } = usePlan();
 
   return (
     <>
@@ -139,7 +141,7 @@ export default function BusinessPlan() {
             text="Meet the promotion criteria to earn the rank, its one-time growth bonus and gift. Meet the maintenance criteria each month to earn the monthly growth bonus."
           />
           <div className={styles.ranks}>
-            {RANKS.map((rank) => (
+            {ranks.map((rank) => (
               <RankCard key={rank.level} rank={rank} />
             ))}
           </div>

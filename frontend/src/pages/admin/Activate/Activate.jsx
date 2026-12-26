@@ -8,30 +8,31 @@ import DataTable from '@/components/common/DataTable/DataTable';
 import { SelectField, TextField } from '@/components/common/Form/Form';
 import useAsyncAction from '@/hooks/useAsyncAction';
 import useMemberLookup from '@/hooks/useMemberLookup';
-import { ACTIVATION_PACKAGES, packageById } from '@/mocks/company';
+import usePlan from '@/hooks/usePlan';
 import { formatCurrency, formatDate, formatNumber } from '@/utils/format';
 import { queryState, useActivateMemberMutation, useGetMembersQuery } from '@/store/api';
 
 import styles from './Activate.module.scss';
 
 const MODES = ['Admin', 'Cash', 'UPI', 'Bank Transfer'];
-const EMPTY = { memberId: '', packageId: ACTIVATION_PACKAGES[0].id, mode: MODES[0] };
+const EMPTY = { memberId: '', packageId: '', mode: MODES[0] };
 
 // Activation → Activate Member: top up a free (inactive) ID with a joining kit
 export default function Activate() {
   const members = queryState(useGetMembersQuery());
   const [activateMember] = useActivateMemberMutation();
   const { run, pending } = useAsyncAction();
+  const { packages } = usePlan();
   const [form, setForm] = useState(EMPTY);
   const lookup = useMemberLookup(form.memberId);
   const inactive = (members.data ?? []).filter((m) => m.status !== 'active');
-  const pkg = packageById(form.packageId);
+  const pkg = packages.find((p) => p.id === form.packageId) ?? packages[0];
 
   const update = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
 
   const activate = async (memberId) => {
     const result = await run(
-      () => activateMember({ memberId, packageId: form.packageId, mode: form.mode }).unwrap(),
+      () => activateMember({ memberId, packageId: pkg.id, mode: form.mode }).unwrap(),
       `${memberId.toUpperCase()} activated with ${pkg.name}`,
     );
     if (result) {
@@ -99,9 +100,9 @@ export default function Activate() {
             />
             <SelectField
               label="Package"
-              value={form.packageId}
+              value={pkg?.id ?? ''}
               onChange={update('packageId')}
-              options={ACTIVATION_PACKAGES.map((p) => ({
+              options={packages.map((p) => ({
                 value: p.id,
                 label: `${p.name} — ${formatCurrency(p.amount)} (${formatNumber(p.bv)} BV)`,
               }))}
@@ -112,15 +113,15 @@ export default function Activate() {
               onChange={update('mode')}
               options={MODES.map((m) => ({ value: m, label: m }))}
             />
-            <Button type="submit" icon={Zap} loading={pending} disabled={!lookup.name}>
+            <Button type="submit" icon={Zap} loading={pending} disabled={!lookup.name || !pkg}>
               Activate ID
             </Button>
           </form>
         </Card>
         <Card title="Packages">
           <ul className={styles.packages}>
-            {ACTIVATION_PACKAGES.map((p) => (
-              <li key={p.id} data-selected={p.id === form.packageId || undefined}>
+            {packages.map((p) => (
+              <li key={p.id} data-selected={p === pkg || undefined}>
                 <strong>{p.name}</strong>
                 <span>
                   {formatCurrency(p.amount)} · {formatNumber(p.bv)} BV

@@ -6,7 +6,7 @@ import { FormGrid, TextAreaField, TextField } from '@/components/common/Form/For
 import PageHero from '@/components/site/PageHero/PageHero';
 import useAsyncAction from '@/hooks/useAsyncAction';
 import useDocumentTitle from '@/hooks/useDocumentTitle';
-import { COMPANY } from '@/mocks/company';
+import { COMPANY } from '@/config/company';
 import { isEmail, isMobile, validate } from '@/utils/validation';
 import { useSendEnquiryMutation } from '@/store/api';
 

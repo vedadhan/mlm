@@ -6,7 +6,7 @@ import Loader from '@/components/common/Loader/Loader';
 import useAsyncAction from '@/hooks/useAsyncAction';
 import useAuth from '@/hooks/useAuth';
 import useToast from '@/hooks/useToast';
-import { KYC_DOCUMENTS } from '@/mocks/company';
+import { KYC_DOCUMENTS } from '@/config/company';
 import { queryState, useGetProfileQuery, useUploadKycMutation } from '@/store/api';
 
 import styles from './Kyc.module.scss';
@@ -21,9 +21,8 @@ export default function Kyc() {
   if (loading) return <Loader />;
 
   const upload = async (doc, file) => {
-    // Mock upload — only the file name is stored. Swap for a multipart request when the API exists.
     await run(
-      () => uploadKyc({ id: user.id, documentId: doc.id, fileName: file.name }).unwrap(),
+      () => uploadKyc({ id: user.id, documentId: doc.id, file }).unwrap(),
       `${doc.name} uploaded — pending verification`,
     );
   };

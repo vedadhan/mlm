@@ -5,7 +5,7 @@ import { ROLES, ROUTES, toPath } from '@/config/constants';
 import { PERMISSIONS as P } from '@/config/permissions';
 import AuthLayout from '@/layouts/AuthLayout/AuthLayout';
 import { ADMIN_NAV, MEMBER_NAV } from '@/layouts/navigation';
-import { INCENTIVE_TYPES } from '@/mocks/company';
+import { INCENTIVE_TYPES } from '@/config/company';
 import PanelLayout from '@/layouts/PanelLayout/PanelLayout';
 import PublicLayout from '@/layouts/PublicLayout/PublicLayout';
 import ErrorPage from '@/pages/ErrorPage/ErrorPage';

@@ -1,40 +1,76 @@
 import { Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import Button from '@/components/common/Button/Button';
 import Card from '@/components/common/Card/Card';
 import EmptyState from '@/components/common/EmptyState/EmptyState';
-import { SelectField, TextAreaField } from '@/components/common/Form/Form';
+import { SelectField, TextAreaField, TextField } from '@/components/common/Form/Form';
 import Loader from '@/components/common/Loader/Loader';
 import ProductImage from '@/components/product/ProductImage/ProductImage';
 import { ROUTES } from '@/config/constants';
 import useAsyncAction from '@/hooks/useAsyncAction';
 import useAuth from '@/hooks/useAuth';
 import useCart from '@/hooks/useCart';
+import useToast from '@/hooks/useToast';
 import { formatCurrency, formatNumber } from '@/utils/format';
-import { queryState, useGetProfileQuery, useGetWalletSummaryQuery, usePlaceOrderMutation } from '@/store/api';
+import payWithRazorpay from '@/utils/razorpay';
+import {
+  queryState,
+  useGetProductsQuery,
+  useGetProfileQuery,
+  useGetWalletSummaryQuery,
+  usePlaceOrderMutation,
+  useVerifyPaymentMutation,
+} from '@/store/api';
 
 import styles from './Cart.module.scss';
+
+const WALLET = 'WALLET';
+const ONLINE = 'RAZORPAY';
+const SPLIT = 'WALLET_PLUS_RAZORPAY';
 
 export default function Cart() {
   const { user } = useAuth();
   const cart = useCart();
   const navigate = useNavigate();
+  const toast = useToast();
   const { run, pending } = useAsyncAction();
   const profile = queryState(useGetProfileQuery(user.id));
   const wallet = queryState(useGetWalletSummaryQuery(user.id));
+  const { data: products } = queryState(useGetProductsQuery({}));
   const [submitOrder] = usePlaceOrderMutation();
-  const [paymentMode, setPaymentMode] = useState('Wallet');
+  const [verifyPayment] = useVerifyPaymentMutation();
+  const [paymentMethod, setPaymentMethod] = useState(WALLET);
+  const [walletPart, setWalletPart] = useState('');
+  // An order whose payment window was closed; the next attempt pays this one instead of ordering twice
+  const [unpaid, setUnpaid] = useState(null);
   const [address, setAddress] = useState(null);
 
+  const refreshCart = useEffectEvent((latest) => cart.refresh(latest));
+  useEffect(() => {
+    if (products) refreshCart(products);
+  }, [products]);
+
   if (profile.loading) return <Loader />;
+  if (profile.error) return <EmptyState title="Could not load your cart" text={profile.error.message} />;
 
   const m = profile.data;
   const defaultAddress = [m.address, m.city, m.state, m.pincode].filter(Boolean).join(', ');
   const shippingAddress = address ?? defaultAddress;
   const balance = wallet.data?.balance ?? 0;
-  const walletShort = paymentMode === 'Wallet' && cart.totals.dp > balance;
+  const total = cart.totals.dp;
+  const fromWallet = paymentMethod === SPLIT ? Number(walletPart) || 0 : 0;
+  // Razorpay needs at least ₹1
+  const walletError =
+    paymentMethod === WALLET && total > balance
+      ? 'Insufficient income wallet balance — choose another payment mode'
+      : fromWallet > balance
+        ? 'More than your income wallet balance'
+        : fromWallet > total - 1
+          ? 'Leave at least ₹1 to pay online'
+          : undefined;
+  const incomplete = Boolean(walletError) || (paymentMethod === SPLIT && !(fromWallet > 0));
 
   if (!cart.lines.length) {
     return (
@@ -49,23 +85,34 @@ export default function Cart() {
     );
   }
 
+  const checkout = async () => {
+    const request = {
+      items: cart.lines.map((l) => ({ productId: l.product.id, qty: l.qty })),
+      paymentMethod,
+      ...(paymentMethod === SPLIT && { walletAmount: fromWallet }),
+      address: shippingAddress.trim(),
+    };
+    const key = JSON.stringify(request);
+    const reusable = unpaid?.key === key && new Date(unpaid.order.expiresAt) > new Date();
+    const order = reusable ? unpaid.order : await submitOrder(request).unwrap();
+    if (!order.razorpayOrderId) return order;
+
+    setUnpaid({ key, order });
+    const payment = await payWithRazorpay(order, m);
+    return verifyPayment(payment).unwrap();
+  };
+
   const placeOrder = async () => {
-    const order = await run(
-      () =>
-        submitOrder({
-          memberId: user.id,
-          order: {
-            items: cart.lines.map((l) => ({ productId: l.product.id, qty: l.qty })),
-            paymentMode,
-            address: shippingAddress,
-          },
-        }).unwrap(),
-      'Order placed successfully',
-    );
-    if (order) {
-      cart.clear();
-      navigate(ROUTES.MEMBER_ORDERS);
+    const order = await run(checkout);
+    if (!order) return;
+    cart.clear();
+    if (order.status === 'pending') {
+      // Paid, but the bank has not confirmed it yet; Razorpay informs the server later
+      toast.success('Payment received. Your order appears here once the bank confirms it.');
+    } else {
+      toast.success('Order placed successfully');
     }
+    navigate(ROUTES.MEMBER_ORDERS);
   };
 
   return (
@@ -127,17 +174,28 @@ export default function Cart() {
         <div className={styles.checkout}>
           <SelectField
             label="Payment mode"
-            value={paymentMode}
-            onChange={(e) => setPaymentMode(e.target.value)}
+            value={paymentMethod}
+            onChange={(e) => setPaymentMethod(e.target.value)}
             options={[
-              { value: 'Wallet', label: `Income wallet (balance ${formatCurrency(balance)})` },
-              { value: 'UPI', label: 'UPI' },
-              { value: 'Card', label: 'Debit / Credit card' },
+              { value: WALLET, label: `Income wallet (balance ${formatCurrency(balance)})` },
+              { value: ONLINE, label: 'Card / UPI / Netbanking' },
+              { value: SPLIT, label: 'Income wallet + online' },
             ]}
-            error={
-              walletShort ? 'Insufficient income wallet balance — choose another payment mode' : undefined
-            }
+            error={paymentMethod === WALLET ? walletError : undefined}
           />
+          {paymentMethod === SPLIT && (
+            <TextField
+              label="Amount from income wallet"
+              type="number"
+              prefix="₹"
+              min={1}
+              value={walletPart}
+              onChange={(e) => setWalletPart(e.target.value)}
+              hint={`Balance ${formatCurrency(balance)} · ${formatCurrency(Math.max(0, total - fromWallet))} to pay online`}
+              error={walletError}
+              required
+            />
+          )}
           <TextAreaField
             label="Delivery address"
             rows={3}
@@ -148,7 +206,7 @@ export default function Cart() {
             size="lg"
             fullWidth
             loading={pending}
-            disabled={walletShort || !shippingAddress.trim()}
+            disabled={incomplete || !shippingAddress.trim()}
             onClick={placeOrder}
           >
             Place order · {formatCurrency(cart.totals.dp)}

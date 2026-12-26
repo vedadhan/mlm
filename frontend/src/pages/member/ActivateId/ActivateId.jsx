@@ -6,11 +6,13 @@ import { StatusBadge } from '@/components/common/Badge/Badge';
 import Button from '@/components/common/Button/Button';
 import Card from '@/components/common/Card/Card';
 import DataTable from '@/components/common/DataTable/DataTable';
+import EmptyState from '@/components/common/EmptyState/EmptyState';
+import Loader from '@/components/common/Loader/Loader';
 import { TextField } from '@/components/common/Form/Form';
 import { ROUTES } from '@/config/constants';
 import useAsyncAction from '@/hooks/useAsyncAction';
 import useAuth from '@/hooks/useAuth';
-import { ACTIVATION_PACKAGES, packageById } from '@/mocks/company';
+import usePlan from '@/hooks/usePlan';
 import cx from '@/utils/cx';
 import { formatCurrency, formatDateTime, formatNumber } from '@/utils/format';
 import {
@@ -61,14 +63,20 @@ export default function ActivateId() {
   const summary = queryState(useGetTopupSummaryQuery(user.id));
   const free = queryState(useGetActivatableQuery(user.id));
   const history = queryState(useGetMyActivationsQuery(user.id));
+  const plan = usePlan();
+  const { packages } = plan;
   const [activateId] = useActivateIdMutation();
   const { run, pending } = useAsyncAction();
   const [targetId, setTargetId] = useState('');
-  const [packageId, setPackageId] = useState(ACTIVATION_PACKAGES[0].id);
+  const [packageId, setPackageId] = useState(null);
   const [error, setError] = useState('');
 
+  if (plan.loading) return <Loader />;
+  if (plan.error) return <EmptyState title="Could not load the packages" text={plan.error.message} />;
+  const pkg = packages.find((p) => p.id === packageId) ?? packages[0];
+  if (!pkg) return <EmptyState title="No packages available" text="Please check back later." />;
+
   const balance = summary.data?.balance ?? 0;
-  const pkg = packageById(packageId);
   const freeIds = free.data ?? [];
   const id = targetId.trim().toUpperCase();
   const target = freeIds.find((m) => m.id === id);
@@ -84,7 +92,7 @@ export default function ActivateId() {
     if (!target) return setError('Enter a free (inactive) ID from your downline, or pick one below');
     if (short) return setError('Your top-up wallet balance is too low for this package');
     const ok = await run(
-      () => activateId({ memberId: user.id, form: { targetId: id, packageId } }).unwrap(),
+      () => activateId({ memberId: user.id, form: { targetId: id, packageId: pkg.id } }).unwrap(),
       `${target.name} (${target.id}) activated with ${pkg.name}`,
     );
     if (ok) setTargetId('');
@@ -151,13 +159,13 @@ export default function ActivateId() {
 
             <fieldset className={styles.packages}>
               <legend>Package</legend>
-              {ACTIVATION_PACKAGES.map((p) => (
-                <label key={p.id} className={cx(styles.package, p.id === packageId && styles.selected)}>
+              {packages.map((p) => (
+                <label key={p.id} className={cx(styles.package, p === pkg && styles.selected)}>
                   <input
                     type="radio"
                     name="package"
                     value={p.id}
-                    checked={p.id === packageId}
+                    checked={p === pkg}
                     onChange={() => setPackageId(p.id)}
                   />
                   <strong>{p.name}</strong>

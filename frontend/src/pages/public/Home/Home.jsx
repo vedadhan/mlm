@@ -17,7 +17,8 @@ import ProductCard from '@/components/product/ProductCard/ProductCard';
 import SectionHeading from '@/components/site/SectionHeading/SectionHeading';
 import { ROUTES, toPath } from '@/config/constants';
 import useDocumentTitle from '@/hooks/useDocumentTitle';
-import { ABOUT_TEXT, CATEGORIES, COMPANY, INCENTIVE_TYPES, KYC_DOCUMENTS, RANKS } from '@/mocks/company';
+import { ABOUT_TEXT, COMPANY, INCENTIVE_TYPES, KYC_DOCUMENTS } from '@/config/company';
+import usePlan from '@/hooks/usePlan';
 import { formatIndianShort } from '@/utils/format';
 import { queryState, useGetProductsQuery } from '@/store/api';
 
@@ -43,6 +44,7 @@ const STEPS = [
 
 export default function Home() {
   useDocumentTitle('Home');
+  const { categories, ranks } = usePlan();
   const { data: bestSellers, loading } = queryState(useGetProductsQuery({ bestSeller: true }));
 
   return (
@@ -128,7 +130,7 @@ export default function Home() {
             text="Every product carries a Distributor Price (DP) and Business Volume (BV) that count towards your rank."
           />
           <div className={styles.categories}>
-            {CATEGORIES.map((category) => (
+            {categories.map((category) => (
               <Link
                 key={category.id}
                 to={`${ROUTES.PRODUCTS}?category=${category.id}`}
@@ -217,7 +219,7 @@ export default function Home() {
             text="Every rank brings a one-time growth bonus, a monthly growth bonus on maintenance, and a gift."
           />
           <div className={styles.ladder}>
-            {RANKS.map((rank) => (
+            {ranks.map((rank) => (
               <div key={rank.level} className={styles.rung}>
                 <span>L{rank.level}</span>
                 <strong>{rank.name}</strong>

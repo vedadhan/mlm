@@ -14,7 +14,7 @@
 6. [API conventions](#6-api-conventions)
 7. [Response models](#7-response-models)
 8. [REST API](#8-rest-api)
-9. [Frontend changes needed](#9-frontend-changes-needed)
+9. [Frontend integration](#9-frontend-integration)
 10. [Screen coverage](#10-screen-coverage)
 11. [Suggested build order](#11-suggested-build-order)
 
@@ -1135,7 +1135,7 @@ Both endpoints return a short report. `count` is how many items the task dealt w
 | 429 | Too many attempts |
 | 502 | Razorpay could not be reached |
 
-**Marks used below:** ★ is an endpoint or field the frontend does not call yet. Everything unmarked replaces an existing mock service function, named in the "Replaces" column.
+**Marks used below:** ★ is an endpoint or field that the first frontend did not have; [section 9](#9-frontend-integration) says which ones it uses now. The "Replaces" column names the frontend service function that calls the endpoint.
 
 ### Mock data
 
@@ -1562,7 +1562,7 @@ For administrators, ★ `mobile` and `email` of the member are added.
 | GET | `/members/{memberId}/lookup` | Public | `teamService.lookupMember` |
 | POST | `/enquiries` | Public | `supportService.sendEnquiry` |
 | GET | `/company-banks` | Any | `supportService.getCompanyBanks` |
-| GET | `/config` ★ | Public | constants in `mocks/company.js` |
+| GET | `/config` ★ | Public | `shopService.getConfig` |
 | GET | `/masters/locations` ★ | Public | `INDIAN_STATES` |
 | GET | `/health` | Public | `healthService.check` |
 
@@ -1850,7 +1850,7 @@ Here the left leg has 0 + 250 and the right leg 600 + 100, so 250 BV can match. 
 | --- | --- | --- | --- | --- |
 | GET | `/products` | Public | `category`, `q`, `bestSeller` | `shopService.getProducts` |
 | GET | `/products/{productId}` | Public | – | `shopService.getProduct` |
-| GET | `/products/{productId}/image` ★ | Public | – | – (the address in `product.image`) |
+| GET | `/products/{productId}/image` ★ | Public | – | – (the address in `imageUrl`) |
 | GET | `/categories` ★ | Public | – | `CATEGORIES` |
 
 Products return `[`[Product](#product)`]` or one [Product](#product). Hidden products are left out of the list and return `404` "Product not found". Categories return the `categories` array from `/config`.
@@ -2351,7 +2351,7 @@ Error: `409` for a change not allowed in [5.9](#59-orders). The UI's dropdown le
 { "status": "approved", "remark": null, "utr": "HDFCN52026122612345" }
 ```
 
-Returns the [Withdrawal](#withdrawal). `utr` ★ should be the bank's real reference. The current Approve button does not send one; until it does, the server stores a generated `PAY…` reference. A `remark` is required to reject. Error: `409` if already reviewed.
+Returns the [Withdrawal](#withdrawal). `utr` ★ should be the bank's real reference. The admin page asks for it. Without one, the server stores a generated `PAY…` reference. A `remark` is required to reject. Error: `409` if already reviewed.
 
 **PUT fund request review**: body `{ "status": "approved", "remark": null }`. Approval credits the top-up wallet. Returns the [FundRequest](#fundrequest). Error: `409` if already reviewed.
 
@@ -2569,31 +2569,24 @@ Saving and toggling take and return one record of the matching shape, without `i
 
 ---
 
-## 9. Frontend changes needed
+## 9. Frontend integration
 
-**Required to go live**
+**Done.** All pages use the API; the browser's mock database is gone.
 
-1. **Service files:** replace each mock function with an `apiClient` call to the endpoint in the "Replaces" column. Pages and the store can stay as they are.
-2. **KYC upload:** send the file. `Kyc.jsx` passes only `file.name` today.
-3. **Checkout:** `Cart.jsx` treats every order as complete and clears the cart.
-   - Send `paymentMethod` to `create-order` instead of `paymentMode`. Offer *Wallet*, *Card / UPI / Netbanking* and *Wallet + online*.
-   - If `razorpayOrderId` is set, load Razorpay's `checkout.js`, open it with the returned values, and post the result to `verify`. In mock mode, post `mockPayment` instead.
-   - Clear the cart only when the status is `processing`.
-4. **Direct referral income type:** add `direct-referral` to `INCENTIVE_TYPES`, which builds the menus, routes and filters. Without it the income has no label or page.
-5. **Demo references:** remove the demo logins imported by `Login.jsx` and `AdminLogin.jsx`, and `DEMO_MEMBER_ID` in the admin `Genealogy.jsx` and `LevelDownline.jsx` (use `/admin/genealogy/roots`).
+1. **Services** call the endpoints in the "Replaces" columns. Money requests carry an `Idempotency-Key`, which is repeated only if the reply was lost.
+2. **KYC:** members upload the file itself. The admin sees each document before approving or rejecting, and gives a reason for a rejection.
+3. **Checkout:** wallet, online (card, UPI, netbanking) or both. The cart is emptied once the order is confirmed or, after a `202`, once the money is with Razorpay. If the payment window is closed, the next attempt pays the same order. Prices are refreshed when the cart opens.
+4. **Plan values** (ranks, packages, categories, rates) come from `/config`. The seven income types stay in the code, because menus and routes are built from them.
+5. **Withdrawals:** the admin sees the member's bank account and enters the bank reference. Rejected fund requests have a reason.
+6. **Sign-out** calls `/auth/logout`. Demo logins and demo member IDs are removed from the pages.
 
-**Recommended**
+**Still open**
 
-6. Load rates, ranks, packages and categories from `/config`. Otherwise admin changes will not appear in the UI.
-7. Add a UTR field to withdrawal approval, and a remark field to KYC and fund request rejection.
-8. Show KYC documents to the reviewing admin. The current screen offers Approve and Reject without a way to open the files.
-9. Sync the cart after sign-in with `/cart/merge`.
-10. Call `/auth/logout` when signing out.
-11. Add screens for the ★ admin features: batches, settings, rank editing, closing preview.
-12. Send an `Idempotency-Key` header (`crypto.randomUUID()`, one per form submission) with orders, activations, withdrawals, transfers, conversions and fund requests, so that a retry after a lost connection does not move the money twice. The server already supports it.
-13. Show the member's bank account (`bank`) on the withdrawal review page.
-14. Add a receipt upload to the fund request form, show it to the reviewing admin, and add a photo upload to the ID card.
-15. Pictures and documents need the token. Load them with `fetch` and show the result with `URL.createObjectURL`; a plain `<img src>` gets `401`.
+7. Sync the cart between devices with `/cart/merge`.
+8. Add screens for the other ★ admin features: batches, settings, rank editing, packages, closing preview, matching report, audit log.
+9. Add a receipt upload to the fund request form, show it to the reviewing admin, and add a photo upload to the ID card. `FilePreview` shows such private files; a plain `<img src>` gets `401`.
+10. Show pending online payments in the member's order list (`includePending=true`).
+11. In production, send `/api` to the backend: enable the block in `frontend/nginx.conf`, or use a load balancer.
 
 ---
 

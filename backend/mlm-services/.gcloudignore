@@ -1,0 +1,14 @@
+# Not uploaded by "gcloud run deploy --source .". Google builds with its own Maven, so the wrapper stays out:
+# checked out on Windows it is not executable.
+.git
+.gitignore
+.gitattributes
+.github/
+.vscode/
+.mvn/
+mvnw
+mvnw.cmd
+target/
+database/
+requests.http
+*.log

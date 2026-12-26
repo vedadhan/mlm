@@ -5,14 +5,14 @@ import java.math.BigDecimal;
 import com.mlm.ecommerce.common.error.ApiException;
 
 /** Checks an amount that someone typed. Money never moves on a zero, negative or fractional-paisa amount. */
-final class Money {
+public final class Money {
 
 	private static final BigDecimal MAX = new BigDecimal("1000000000");
 
 	private Money() {
 	}
 
-	static BigDecimal positive(BigDecimal amount) {
+	public static BigDecimal positive(BigDecimal amount) {
 		if (amount == null || amount.signum() <= 0) {
 			throw ApiException.invalid("Enter an amount greater than zero");
 		}
@@ -28,7 +28,7 @@ final class Money {
 	}
 
 	/** For messages: ₹500, or ₹500.50. */
-	static String rupees(BigDecimal amount) {
+	public static String rupees(BigDecimal amount) {
 		BigDecimal plain = amount.stripTrailingZeros();
 		return "₹" + plain.setScale(plain.scale() <= 0 ? 0 : 2).toPlainString();
 	}

@@ -105,7 +105,7 @@ flowchart LR
 **Runtime settings the frontend already expects**
 
 - `server.port=${PORT:5000}` and `server.servlet.context-path=/api` (from `.env.development` and `nginx.conf`).
-- Razorpay keys come from the environment: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`. If they are missing, the application runs in mock mode; with the `prod` profile it refuses to start instead.
+- Razorpay keys come from the environment: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`. Set all three or none. **Without them only wallet orders work**; online payment answers `502`. Mock mode is a separate switch, `RAZORPAY_MOCK=true`, so that a missing key can never give products away. The `local` profile switches it on.
 - Development is proxied by Vite, so no CORS is needed there. In production allow only the site's own origin.
 
 **Dependencies to add to `pom.xml`:** Security, Data JPA, Validation, Actuator, Flyway, the PostgreSQL driver, a JWT library, and a PDF library for invoices. Tests run on a real PostgreSQL 16 started by the `embedded-postgres` library, because the tree queries depend on PostgreSQL. It needs no Docker.
@@ -564,6 +564,10 @@ CREATE TABLE order_status_history (
   from_status VARCHAR(12), to_status VARCHAR(12) NOT NULL,
   changed_by BIGINT REFERENCES users(id), note VARCHAR(255), changed_at TIMESTAMPTZ NOT NULL
 );
+CREATE TABLE invoice_counters (                           -- a sequence would leave gaps
+  financial_year VARCHAR(5) PRIMARY KEY,                  -- 26-27
+  last_number INT NOT NULL
+);
 CREATE TABLE invoices (
   id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   invoice_no VARCHAR(16) NOT NULL UNIQUE,                 -- AYU/26-27/000123
@@ -945,6 +949,8 @@ The frontend has no "confirmed" status, so names are translated:
 
 **On cancellation:** stock returns to its batches, BV is reversed, the wallet part is credited back and the gateway part is refunded to its original source. If this order had activated the ID and nothing else qualifies it, the ID becomes inactive. A member can cancel until the order ships.
 
+**Credit notes.** GST rules expect a credit note when an invoiced order is cancelled. The system keeps the invoice and records the cancellation, but does not issue a credit note yet. Agree the format with the accountant.
+
 **Returns after delivery** are not covered by any screen. Direct selling rules require a refund policy, so agree one before launch.
 
 ### 5.10 Payments (Razorpay and MLM wallet)
@@ -1007,9 +1013,11 @@ sequenceDiagram
 3. Already cancelled (paid too late): refund the payment.
 4. Otherwise mark the payment captured and the order `CONFIRMED`, deduct stock, propagate BV, activate the ID if applicable, issue the invoice and clear those cart items.
 
-**Refunds.** The wallet part returns to the income wallet; the Razorpay part returns to the original card, bank or UPI account.
+**Refunds.** The wallet part returns to the income wallet; the Razorpay part returns to the original card, bank or UPI account. The payment is first marked `REFUND_PENDING` in the transaction that cancels the order, and Razorpay is called afterwards with a fixed `X-Refund-Idempotency` key. If that fails, the `payments` job repeats it, and Razorpay still pays only once.
 
-**Mock mode** (no keys set). `create-order` returns a made-up `razorpayOrderId`, `"mock": true`, and a ready-made `mockPayment` signed with a development secret. The browser sends that to `verify` instead of opening the checkout, so the same signature and confirmation code runs.
+**A batch recalled between ordering and paying** is not shipped: the order is cancelled and the payment refunded.
+
+**Mock mode** (`RAZORPAY_MOCK=true`; refused when real keys are set). `create-order` returns a made-up `razorpayOrderId`, `"mock": true`, and a ready-made `mockPayment` signed with a development secret. The browser sends that to `verify` instead of opening the checkout, so the same signature and confirmation code runs.
 
 ### 5.11 KYC
 
@@ -1052,7 +1060,7 @@ Google Cloud Scheduler starts the jobs. Its free allowance is **3 jobs per billi
 
 | Scheduler job | Schedule (`Asia/Kolkata`) | Calls | Tasks, in order |
 | --- | --- | --- | --- |
-| `payments` | `*/5 * * * *` | `POST /internal/jobs/payments` | For orders past the time limit, ask Razorpay whether they were paid. Confirm if so; otherwise cancel and release stock and wallet money. |
+| `payments` | `*/5 * * * *` | `POST /internal/jobs/payments` | For orders past the time limit, ask Razorpay whether they were paid. Confirm if so; otherwise cancel and release stock and wallet money. Then send refunds that are still waiting. |
 | `nightly` | `30 0 * * *` | `POST /internal/jobs/nightly` | 1. Remove expired batches from sale. 2. Matching closing, if a period has ended. 3. Monthly closing, if a month has ended. 4. Compare wallet balances with ledgers. |
 
 - **The code decides what is due.** `nightly` runs every day, but the weekly closing only does work after a Sunday ends, and the monthly closing after a month ends.
@@ -1065,13 +1073,13 @@ Google Cloud Scheduler starts the jobs. Its free allowance is **3 jobs per billi
 
 | Environment variable | Values |
 | --- | --- |
-| `JOBS_TRIGGER` | `http` (Cloud Run, called by Cloud Scheduler) or `spring` (`@Scheduled`, for local use or an always-on virtual machine). Never both. |
+| `JOBS_TRIGGER` | Required. `http` (Cloud Run, called by Cloud Scheduler) or `spring` (`@Scheduled`, for local use or an always-on virtual machine). Never both. |
 | `JOBS_OIDC_AUDIENCE`, `JOBS_SERVICE_ACCOUNT` | Required when the trigger is `http` |
 
-Both endpoints return a short report:
+Both endpoints return a short report. `count` is how many items the task dealt with. The two closings are added in phase 6.
 
 ```json
-{ "job": "nightly", "status": "done", "tasks": [ { "name": "matching-closing", "status": "done", "periods": ["2026-12-21"] }, { "name": "monthly-closing", "status": "not-due", "periods": [] } ] }
+{ "job": "nightly", "status": "done", "tasks": [ { "name": "expired-batches", "status": "done", "count": 2 }, { "name": "wallet-check", "status": "done", "count": 4120 } ] }
 ```
 
 ---
@@ -1307,7 +1315,7 @@ A **MemberSummary** plus child nodes. At the deepest level returned, `left` and 
 }
 ```
 
-★ `totalPv`, `walletAmount`, `gatewayAmount`, `type` (`repurchase` or `retail`), `invoiceNo`, `courier`, `trackingNo`, `cancelReason`, `paymentMethod`, `orderStatus` (the database status, for example `CONFIRMED`)
+★ `totalPv`, `payable` (the MRP total for retail orders, otherwise the DP total), `walletAmount`, `gatewayAmount`, `type` (`repurchase` or `retail`), `invoiceNo`, `courier`, `trackingNo`, `cancelReason`, `paymentMethod`, `orderStatus` (the database status, for example `CONFIRMED`)
 
 ### RankProgress
 
@@ -1861,7 +1869,7 @@ Permission: `shop:order`. Orders are **created** through [`POST /payments/create
 
 **POST cancel**: body `{ "reason": "Ordered by mistake" }`. Returns the [Order](#order). Error: `409` once shipped.
 
-**GET invoice**: returns JSON, or a PDF with `Accept: application/pdf`. Error: `409` before payment. The GST rate and HSN code below are only examples.
+**GET invoice**: returns JSON. A PDF version is not built yet. Numbers run without gaps within a financial year. Error: `409` before payment. The GST rate and HSN code below are only examples.
 
 ```json
 {
@@ -1912,9 +1920,11 @@ Permission for the USER endpoints: `shop:order`. With the `/api` base these are 
 | `orderType` | No | `REPURCHASE` (default, priced at DP) or `RETAIL` (sold to a customer at MRP) |
 | `customerName`, `customerMobile` | For `RETAIL` | |
 
-Send an `Idempotency-Key` header so that a double click does not create two orders.
+Send an `Idempotency-Key` header so that a double click does not create two orders. A repeat returns the same order, or `409` for the moment in which the first request is still waiting for Razorpay.
 
-A `RETAIL` order earns the member retail profit when it is delivered. It is the only source of `retail-profit` income (decision 9), and cannot be paid by `WALLET`, since the customer's money must reach the company.
+With `shipping`, the address is built from its fields and `address` can be left out.
+
+A `RETAIL` order earns the member retail profit when it is delivered. It is the only source of `retail-profit` income (decision 9), and can only be paid by `RAZORPAY`, since the customer's money must reach the company.
 
 Returns `201`: every [Order](#order) field, plus the payment fields. Shortened here:
 
@@ -2258,10 +2268,10 @@ Returns a [Product](#product). New products start with rating 0, visible and not
 Returns `201`. The GET returns an array of the same shape.
 
 ```json
-{ "id": 41, "productId": "p101", "batchNo": "TIS-2612", "mfgDate": "2026-12-01", "expiryDate": "2028-11-30", "receivedQty": 200, "availableQty": 200, "costPrice": 140, "status": "active" }
+{ "id": 41, "productId": "p101", "batchNo": "TIS-2612", "mfgDate": "2026-12-01", "expiryDate": "2028-11-30", "receivedQty": 200, "availableQty": 200, "reservedQty": 0, "costPrice": 140, "status": "active" }
 ```
 
-**PATCH batches** ★: adjusts stock (`{ "adjustQty": -3, "note": "Damaged" }`) or recalls a batch (`{ "status": "recalled", "note": "Quality issue" }`).
+**PATCH batches** ★: adjusts stock (`{ "adjustQty": -3, "note": "Damaged" }`) or recalls a batch (`{ "status": "recalled", "note": "Quality issue" }`). `note` is required.
 
 **GET inventory/alerts** ★: `expiringInDays` defaults to 90.
 
@@ -2545,7 +2555,7 @@ Saving and toggling take and return one record of the matching shape, without `i
 9. Sync the cart after sign-in with `/cart/merge`.
 10. Call `/auth/logout` when signing out.
 11. Add screens for the ★ admin features: batches, settings, rank editing, closing preview.
-12. Send an `Idempotency-Key` header (`crypto.randomUUID()`, one per form submission) with withdrawals, transfers, conversions and fund requests, so that a retry after a lost connection does not move the money twice. The server already supports it.
+12. Send an `Idempotency-Key` header (`crypto.randomUUID()`, one per form submission) with orders, withdrawals, transfers, conversions and fund requests, so that a retry after a lost connection does not move the money twice. The server already supports it.
 13. Show the member's bank account (`bank`) on the withdrawal review page.
 
 ---

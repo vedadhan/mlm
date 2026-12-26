@@ -33,10 +33,10 @@ class SchemaTest {
 	void hasEveryTableWithTimestamps() {
 		assertThat(count("""
 				information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
-				AND table_name <> 'flyway_schema_history'""")).isEqualTo(45);
+				AND table_name <> 'flyway_schema_history'""")).isEqualTo(46);
 		for (String column : List.of("created_at", "updated_at")) {
 			assertThat(count("information_schema.columns WHERE table_schema = 'public' AND column_name = '" + column + "'"))
-				.isEqualTo(45);
+				.isEqualTo(46);
 		}
 	}
 

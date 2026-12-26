@@ -23,6 +23,12 @@ public final class BusinessTime {
 		return date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
 	}
 
+	/** India's financial year starts on 1 April: 26-27 for December 2026. */
+	public static String financialYear(LocalDate date) {
+		int start = date.getMonthValue() >= 4 ? date.getYear() : date.getYear() - 1;
+		return "%02d-%02d".formatted(start % 100, (start + 1) % 100);
+	}
+
 	public static LocalDate monthStart(LocalDate date) {
 		return date.withDayOfMonth(1);
 	}

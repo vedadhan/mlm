@@ -75,6 +75,15 @@ public class Idempotency {
 		return response;
 	}
 
+	/** Lets the caller try again with the same key, when something failed after {@link #run} had finished. */
+	@Transactional
+	public void forget(CurrentUser user, String key) {
+		if (key != null) {
+			jdbc.sql("DELETE FROM idempotency_keys WHERE user_id = :user AND key = :key")
+				.param("user", user.userId()).param("key", key).update();
+		}
+	}
+
 	private static String sha256(String text) {
 		try {
 			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8)));

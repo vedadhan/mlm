@@ -1,0 +1,71 @@
+{
+  "id": "AYU100245",
+  "name": "Arjun Mehta",
+  "email": "arjun.mehta@example.com",
+  "mobile": "9876500245",
+  "dob": "1992-08-17",
+  "gender": "Male",
+  "fatherName": "",
+  "altPhone": "",
+  "address": "24, Civil Lines",
+  "city": "Lucknow",
+  "state": "Uttar Pradesh",
+  "country": "India",
+  "pincode": "226001",
+  "pan": "ABCPM1234K",
+  "sponsorId": "AYU100001",
+  "sponsorName": "Ayuvexa Lifecare",
+  "position": "left",
+  "parentId": null,
+  "leftId": "AYU100246",
+  "rightId": "AYU100273",
+  "leftCount": 28,
+  "rightCount": 20,
+  "leftBv": 12800,
+  "rightBv": 7700,
+  "carryForwardLeftBv": 0,
+  "carryForwardRightBv": 600,
+  "selfBv": 2650,
+  "selfDp": 4100,
+  "level": 0,
+  "rankLevel": 1,
+  "status": "active",
+  "joinedAt": "2026-03-18T05:00:00.000Z",
+  "activatedAt": "2026-03-21T05:00:00.000Z",
+  "nominee": {
+    "name": "Sneha Mehta",
+    "relation": "Spouse"
+  },
+  "bank": {
+    "accountName": "Arjun Mehta",
+    "accountNumber": "50100234567812",
+    "accountType": "saving",
+    "ifsc": "HDFC0001234",
+    "bankName": "HDFC Bank",
+    "branch": "Hazratganj, Lucknow"
+  },
+  "kyc": {
+    "aadhaar": {
+      "status": "approved",
+      "fileName": "aadhaar-front.jpg",
+      "updatedAt": "2026-03-31T05:00:00.000Z"
+    },
+    "pan": {
+      "status": "pending",
+      "fileName": "pan-card.pdf",
+      "updatedAt": "2026-12-23T05:00:00.000Z"
+    },
+    "bank": {
+      "status": "not_uploaded",
+      "fileName": null,
+      "updatedAt": null
+    }
+  },
+  "kycStatus": "pending",
+  "restrictions": {
+    "login": false,
+    "payout": false,
+    "withdrawal": false
+  },
+  "photoUrl": "/api/members/AYU100245/photo?v=1"
+}

@@ -1,0 +1,74 @@
+{
+  "invoiceNo": "AYU/26-27/007102",
+  "issuedAt": "2026-12-17T05:00:00.000Z",
+  "orderId": "ORD7102",
+  "seller": {
+    "name": "Ayuvexa Lifecare Pvt. Ltd.",
+    "gstin": "09XXXXXXXXXXXXX",
+    "address": "Registered Office, India",
+    "state": "Uttar Pradesh"
+  },
+  "buyer": {
+    "id": "AYU100245",
+    "name": "Arjun Mehta",
+    "address": "24, Civil Lines, Lucknow, Uttar Pradesh - 226001",
+    "state": "Uttar Pradesh"
+  },
+  "lines": [
+    {
+      "productId": "p502",
+      "name": "Neem Shield Bio Pesticide",
+      "hsnCode": "3004",
+      "batchNo": "LCT-2611",
+      "expiryDate": "2028-10-31",
+      "qty": 3,
+      "rate": 370,
+      "gstRate": 5,
+      "taxable": 1057.14,
+      "cgst": 26.43,
+      "sgst": 26.43,
+      "igst": 0,
+      "total": 1110
+    },
+    {
+      "productId": "p102",
+      "name": "Liver Care Enzyme Tonic",
+      "hsnCode": "3004",
+      "batchNo": "LCT-2611",
+      "expiryDate": "2028-10-31",
+      "qty": 1,
+      "rate": 420,
+      "gstRate": 5,
+      "taxable": 400,
+      "cgst": 10,
+      "sgst": 10,
+      "igst": 0,
+      "total": 420
+    },
+    {
+      "productId": "p102",
+      "name": "Liver Care Enzyme Tonic",
+      "hsnCode": "3004",
+      "batchNo": "LCT-2611",
+      "expiryDate": "2028-10-31",
+      "qty": 3,
+      "rate": 420,
+      "gstRate": 5,
+      "taxable": 1200,
+      "cgst": 30,
+      "sgst": 30,
+      "igst": 0,
+      "total": 1260
+    }
+  ],
+  "taxable": 2657.14,
+  "cgst": 66.43,
+  "sgst": 66.43,
+  "igst": 0,
+  "total": 2790,
+  "payment": {
+    "mode": "UPI",
+    "wallet": 0,
+    "razorpay": 2790
+  }
+}

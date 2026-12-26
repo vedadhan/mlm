@@ -1,0 +1,5 @@
+[
+  {"id": 903, "user": "ADMIN", "action": "withdrawal.approve", "entity": "withdrawal", "entityId": "WDR3306", "before": {"status": "pending"}, "after": {"status": "approved"}, "at": "2026-12-26T05:00:00.000Z"},
+  {"id": 902, "user": "ADMIN", "action": "member.restrict", "entity": "member", "entityId": "AYU100315", "before": {"login": false, "payout": false, "withdrawal": false}, "after": {"login": true, "payout": true, "withdrawal": true}, "at": "2026-12-25T06:30:00.000Z"},
+  {"id": 901, "user": "ADMIN", "action": "settings.update", "entity": "settings", "entityId": "plan", "before": {"matching.weekly_cap": 10000}, "after": {"matching.weekly_cap": 5000}, "at": "2026-12-20T09:15:00.000Z"}
+]

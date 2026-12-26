@@ -1,0 +1,8 @@
+{
+  "id": "home-care",
+  "name": "Home Care",
+  "icon": "House",
+  "tone": "#8a7bd9",
+  "sortOrder": 7,
+  "active": true
+}

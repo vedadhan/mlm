@@ -1,0 +1,13 @@
+{
+  "id": "WDR3408",
+  "memberId": "AYU100245",
+  "memberName": "Arjun Mehta",
+  "amount": 2000,
+  "charges": 100,
+  "net": 1900,
+  "requestedAt": "2026-12-24T05:00:00.000Z",
+  "processedAt": null,
+  "status": "pending",
+  "utr": null,
+  "remark": null
+}

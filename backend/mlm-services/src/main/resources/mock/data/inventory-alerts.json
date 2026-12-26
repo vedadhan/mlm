@@ -1,0 +1,20 @@
+{
+  "lowStock": [
+    {
+      "productId": "p603",
+      "name": "Natural Laundry Liquid",
+      "stock": 0,
+      "reorderLevel": 10
+    }
+  ],
+  "expiring": [
+    {
+      "batchId": 12,
+      "productId": "p101",
+      "name": "Tulsi Immunity Syrup",
+      "batchNo": "TIS-2412",
+      "expiryDate": "2027-02-28",
+      "availableQty": 15
+    }
+  ]
+}

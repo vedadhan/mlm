@@ -1,0 +1,100 @@
+{
+  "member": {
+    "id": "AYU100327",
+    "name": "Rakesh Chauhan",
+    "email": "rakesh.chauhan31@example.com",
+    "mobile": "9816651350",
+    "dob": "1990-03-10",
+    "gender": "Male",
+    "fatherName": "",
+    "altPhone": "",
+    "address": "",
+    "city": "Ranchi",
+    "state": "Jharkhand",
+    "country": "India",
+    "pincode": "226001",
+    "pan": "",
+    "sponsorId": "AYU100245",
+    "sponsorName": "Arjun Mehta",
+    "position": "right",
+    "parentId": "AYU100245",
+    "leftId": null,
+    "rightId": null,
+    "leftCount": 0,
+    "rightCount": 0,
+    "leftBv": 0,
+    "rightBv": 0,
+    "carryForwardLeftBv": 0,
+    "carryForwardRightBv": 0,
+    "selfBv": 0,
+    "selfDp": 0,
+    "level": 1,
+    "rankLevel": 0,
+    "status": "inactive",
+    "joinedAt": "2026-12-26T05:00:00.000Z",
+    "activatedAt": null,
+    "nominee": {
+      "name": "",
+      "relation": ""
+    },
+    "bank": {
+      "accountName": "",
+      "accountNumber": "",
+      "accountType": null,
+      "ifsc": "",
+      "bankName": "",
+      "branch": ""
+    },
+    "kyc": {
+      "aadhaar": {
+        "status": "approved",
+        "fileName": "aadhaar.jpg",
+        "updatedAt": "2026-04-29T05:00:00.000Z"
+      },
+      "pan": {
+        "status": "approved",
+        "fileName": "pan-card.jpg",
+        "updatedAt": "2026-04-29T05:00:00.000Z"
+      },
+      "bank": {
+        "status": "approved",
+        "fileName": "passbook.jpg",
+        "updatedAt": "2026-04-29T05:00:00.000Z"
+      }
+    },
+    "kycStatus": "approved",
+    "restrictions": {
+      "login": false,
+      "payout": false,
+      "withdrawal": false
+    },
+    "photoUrl": null,
+    "hasLogin": true,
+    "mustChangePassword": true,
+    "loginIssuedAt": "2026-12-26T05:00:00.000Z"
+  },
+  "credentials": {
+    "memberId": "AYU100327",
+    "password": "Start@1234",
+    "mustChangePassword": true
+  },
+  "request": {
+    "id": "JR5001",
+    "name": "Rakesh Chauhan",
+    "email": "rakesh.chauhan31@example.com",
+    "mobile": "9816651350",
+    "city": "Ranchi",
+    "state": "Jharkhand",
+    "dob": "1990-03-10",
+    "gender": "Male",
+    "pincode": "226001",
+    "sponsorId": "AYU100245",
+    "sponsorName": "Arjun Mehta",
+    "position": "right",
+    "requestedAt": "2026-12-26T05:00:00.000Z",
+    "status": "approved",
+    "memberId": "AYU100327",
+    "remark": null,
+    "reviewedAt": "2026-12-26T05:00:00.000Z"
+  }
+}

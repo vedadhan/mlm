@@ -1,0 +1,619 @@
+{
+  "cards": {
+    "income": {
+      "total": 407345,
+      "today": 0
+    },
+    "spend": {
+      "total": 32584,
+      "today": 6222
+    },
+    "withdrawalToday": 6222,
+    "registrationsToday": 0,
+    "paidToday": 0,
+    "freeToday": 0,
+    "totalMembers": 82,
+    "activeMembers": 60,
+    "inactiveMembers": 21,
+    "blockedMembers": 1,
+    "requestedWithdrawal": 59750,
+    "paidWithdrawal": 34300,
+    "unpaidWithdrawal": 25450,
+    "unrequestedWithdrawal": 115945,
+    "deductions": {
+      "total": 9806,
+      "today": 0
+    }
+  },
+  "turnover": {
+    "month": [
+      {
+        "label": "Jul",
+        "value": 61980
+      },
+      {
+        "label": "Aug",
+        "value": 45000
+      },
+      {
+        "label": "Sept",
+        "value": 47105
+      },
+      {
+        "label": "Oct",
+        "value": 42085
+      },
+      {
+        "label": "Nov",
+        "value": 66475
+      },
+      {
+        "label": "Dec",
+        "value": 13160
+      }
+    ],
+    "week": [
+      {
+        "label": "1 Nov",
+        "value": 26695
+      },
+      {
+        "label": "8 Nov",
+        "value": 4300
+      },
+      {
+        "label": "15 Nov",
+        "value": 12500
+      },
+      {
+        "label": "22 Nov",
+        "value": 12785
+      },
+      {
+        "label": "29 Nov",
+        "value": 10360
+      },
+      {
+        "label": "6 Dec",
+        "value": 1745
+      },
+      {
+        "label": "13 Dec",
+        "value": 9770
+      },
+      {
+        "label": "20 Dec",
+        "value": 1480
+      }
+    ]
+  },
+  "orders": {
+    "series": [
+      {
+        "label": "Jul",
+        "value": 2
+      },
+      {
+        "label": "Aug",
+        "value": 0
+      },
+      {
+        "label": "Sept",
+        "value": 1
+      },
+      {
+        "label": "Oct",
+        "value": 2
+      },
+      {
+        "label": "Nov",
+        "value": 8
+      },
+      {
+        "label": "Dec",
+        "value": 8
+      }
+    ],
+    "current": 8,
+    "previous": 8
+  },
+  "regions": [
+    {
+      "label": "West Bengal",
+      "value": 16
+    },
+    {
+      "label": "Uttar Pradesh",
+      "value": 15
+    },
+    {
+      "label": "Jharkhand",
+      "value": 10
+    },
+    {
+      "label": "Rajasthan",
+      "value": 9
+    },
+    {
+      "label": "Other",
+      "value": 32
+    }
+  ],
+  "yearly": {
+    "2024": {
+      "joinings": 0,
+      "activations": 0,
+      "activationAmount": 0,
+      "orders": 0,
+      "sales": 0,
+      "bv": 0,
+      "payouts": 0,
+      "incomes": 0,
+      "rewards": 0
+    },
+    "2025": {
+      "joinings": 0,
+      "activations": 0,
+      "activationAmount": 0,
+      "orders": 0,
+      "sales": 0,
+      "bv": 0,
+      "payouts": 0,
+      "incomes": 0,
+      "rewards": 0
+    },
+    "2026": {
+      "joinings": 82,
+      "activations": 60,
+      "activationAmount": 382500,
+      "orders": 23,
+      "sales": 24845,
+      "bv": 12580,
+      "payouts": 32584,
+      "incomes": 129728,
+      "rewards": 25
+    }
+  },
+  "pending": {
+    "joinRequests": 3,
+    "kyc": 31,
+    "withdrawals": 7,
+    "fundRequests": 5,
+    "orders": 5,
+    "deliveries": 2,
+    "rewards": 3,
+    "tickets": 5,
+    "enquiries": 2
+  },
+  "recentMembers": [
+    {
+      "id": "AYU100315",
+      "name": "Priya Sharma",
+      "email": "priya.sharma32@example.com",
+      "mobile": "9719328771",
+      "dob": "1990-05-14",
+      "gender": "Male",
+      "fatherName": "",
+      "altPhone": "",
+      "address": "",
+      "city": "Bhopal",
+      "state": "Madhya Pradesh",
+      "country": "India",
+      "pincode": "",
+      "pan": "",
+      "sponsorId": "AYU100001",
+      "sponsorName": "Ayuvexa Lifecare",
+      "position": "left",
+      "parentId": null,
+      "leftId": null,
+      "rightId": null,
+      "leftCount": 0,
+      "rightCount": 0,
+      "leftBv": 11600,
+      "rightBv": 4850,
+      "carryForwardLeftBv": 0,
+      "carryForwardRightBv": 0,
+      "selfBv": 0,
+      "selfDp": 0,
+      "level": 0,
+      "rankLevel": 0,
+      "status": "inactive",
+      "joinedAt": "2026-12-16T05:00:00.000Z",
+      "activatedAt": null,
+      "nominee": {
+        "name": "",
+        "relation": ""
+      },
+      "bank": {
+        "accountName": "",
+        "accountNumber": "",
+        "accountType": null,
+        "ifsc": "",
+        "bankName": "",
+        "branch": ""
+      },
+      "kyc": {
+        "aadhaar": {
+          "status": "rejected",
+          "fileName": "aadhaar.jpg",
+          "updatedAt": "2026-12-16T05:00:00.000Z",
+          "remark": "Image is not readable"
+        },
+        "pan": {
+          "status": "rejected",
+          "fileName": "pan-card.jpg",
+          "updatedAt": "2026-12-16T05:00:00.000Z",
+          "remark": "Image is not readable"
+        },
+        "bank": {
+          "status": "rejected",
+          "fileName": "passbook.jpg",
+          "updatedAt": "2026-12-16T05:00:00.000Z",
+          "remark": "Image is not readable"
+        }
+      },
+      "kycStatus": "rejected",
+      "restrictions": {
+        "login": true,
+        "payout": true,
+        "withdrawal": true
+      },
+      "photoUrl": null
+    },
+    {
+      "id": "AYU100289",
+      "name": "Vikas Verma",
+      "email": "vikas.verma78@example.com",
+      "mobile": "9409550830",
+      "dob": "1990-05-14",
+      "gender": "Male",
+      "fatherName": "",
+      "altPhone": "",
+      "address": "",
+      "city": "Kolkata",
+      "state": "West Bengal",
+      "country": "India",
+      "pincode": "",
+      "pan": "",
+      "sponsorId": "AYU100288",
+      "sponsorName": "Shalini Singh",
+      "position": "left",
+      "parentId": "AYU100288",
+      "leftId": null,
+      "rightId": null,
+      "leftCount": 0,
+      "rightCount": 0,
+      "leftBv": 0,
+      "rightBv": 0,
+      "carryForwardLeftBv": 0,
+      "carryForwardRightBv": 0,
+      "selfBv": 550,
+      "selfDp": 0,
+      "level": 6,
+      "rankLevel": 0,
+      "status": "active",
+      "joinedAt": "2026-12-14T05:00:00.000Z",
+      "activatedAt": "2026-12-15T05:00:00.000Z",
+      "nominee": {
+        "name": "",
+        "relation": ""
+      },
+      "bank": {
+        "accountName": "Vikas Verma",
+        "accountNumber": "50100000100289",
+        "accountType": "saving",
+        "ifsc": "HDFC0001234",
+        "bankName": "HDFC Bank",
+        "branch": "Kolkata"
+      },
+      "kyc": {
+        "aadhaar": {
+          "status": "not_uploaded",
+          "fileName": null,
+          "updatedAt": null
+        },
+        "pan": {
+          "status": "not_uploaded",
+          "fileName": null,
+          "updatedAt": null
+        },
+        "bank": {
+          "status": "not_uploaded",
+          "fileName": null,
+          "updatedAt": null
+        }
+      },
+      "kycStatus": "not_uploaded",
+      "restrictions": {
+        "login": false,
+        "payout": false,
+        "withdrawal": false
+      },
+      "photoUrl": null
+    },
+    {
+      "id": "AYU100304",
+      "name": "Manish Tripathi",
+      "email": "manish.tripathi46@example.com",
+      "mobile": "9441075816",
+      "dob": "1990-05-14",
+      "gender": "Male",
+      "fatherName": "",
+      "altPhone": "",
+      "address": "",
+      "city": "Varanasi",
+      "state": "Uttar Pradesh",
+      "country": "India",
+      "pincode": "",
+      "pan": "",
+      "sponsorId": "AYU100001",
+      "sponsorName": "Ayuvexa Lifecare",
+      "position": "right",
+      "parentId": null,
+      "leftId": null,
+      "rightId": null,
+      "leftCount": 0,
+      "rightCount": 0,
+      "leftBv": 13700,
+      "rightBv": 10750,
+      "carryForwardLeftBv": 0,
+      "carryForwardRightBv": 0,
+      "selfBv": 0,
+      "selfDp": 0,
+      "level": 0,
+      "rankLevel": 0,
+      "status": "inactive",
+      "joinedAt": "2026-12-02T05:00:00.000Z",
+      "activatedAt": null,
+      "nominee": {
+        "name": "",
+        "relation": ""
+      },
+      "bank": {
+        "accountName": "",
+        "accountNumber": "",
+        "accountType": null,
+        "ifsc": "",
+        "bankName": "",
+        "branch": ""
+      },
+      "kyc": {
+        "aadhaar": {
+          "status": "pending",
+          "fileName": "aadhaar.jpg",
+          "updatedAt": "2026-12-02T05:00:00.000Z"
+        },
+        "pan": {
+          "status": "pending",
+          "fileName": "pan-card.jpg",
+          "updatedAt": "2026-12-02T05:00:00.000Z"
+        },
+        "bank": {
+          "status": "pending",
+          "fileName": "passbook.jpg",
+          "updatedAt": "2026-12-02T05:00:00.000Z"
+        }
+      },
+      "kycStatus": "pending",
+      "restrictions": {
+        "login": false,
+        "payout": false,
+        "withdrawal": false
+      },
+      "photoUrl": null
+    },
+    {
+      "id": "AYU100299",
+      "name": "Sanjay Kumar",
+      "email": "sanjay.kumar76@example.com",
+      "mobile": "9626502463",
+      "dob": "1990-05-14",
+      "gender": "Male",
+      "fatherName": "",
+      "altPhone": "",
+      "address": "",
+      "city": "Guwahati",
+      "state": "Assam",
+      "country": "India",
+      "pincode": "",
+      "pan": "",
+      "sponsorId": "AYU100001",
+      "sponsorName": "Ayuvexa Lifecare",
+      "position": "right",
+      "parentId": null,
+      "leftId": null,
+      "rightId": null,
+      "leftCount": 0,
+      "rightCount": 0,
+      "leftBv": 16750,
+      "rightBv": 8900,
+      "carryForwardLeftBv": 0,
+      "carryForwardRightBv": 0,
+      "selfBv": 0,
+      "selfDp": 0,
+      "level": 0,
+      "rankLevel": 0,
+      "status": "inactive",
+      "joinedAt": "2026-12-01T05:00:00.000Z",
+      "activatedAt": null,
+      "nominee": {
+        "name": "",
+        "relation": ""
+      },
+      "bank": {
+        "accountName": "",
+        "accountNumber": "",
+        "accountType": null,
+        "ifsc": "",
+        "bankName": "",
+        "branch": ""
+      },
+      "kyc": {
+        "aadhaar": {
+          "status": "pending",
+          "fileName": "aadhaar.jpg",
+          "updatedAt": "2026-12-01T05:00:00.000Z"
+        },
+        "pan": {
+          "status": "pending",
+          "fileName": "pan-card.jpg",
+          "updatedAt": "2026-12-01T05:00:00.000Z"
+        },
+        "bank": {
+          "status": "pending",
+          "fileName": "passbook.jpg",
+          "updatedAt": "2026-12-01T05:00:00.000Z"
+        }
+      },
+      "kycStatus": "pending",
+      "restrictions": {
+        "login": false,
+        "payout": false,
+        "withdrawal": false
+      },
+      "photoUrl": null
+    },
+    {
+      "id": "AYU100292",
+      "name": "Ritu Yadav",
+      "email": "ritu.yadav65@example.com",
+      "mobile": "9799516542",
+      "dob": "1990-05-14",
+      "gender": "Male",
+      "fatherName": "",
+      "altPhone": "",
+      "address": "",
+      "city": "Delhi",
+      "state": "Delhi",
+      "country": "India",
+      "pincode": "",
+      "pan": "",
+      "sponsorId": "AYU100284",
+      "sponsorName": "Pankaj Singh",
+      "position": "left",
+      "parentId": "AYU100291",
+      "leftId": null,
+      "rightId": null,
+      "leftCount": 0,
+      "rightCount": 0,
+      "leftBv": 0,
+      "rightBv": 0,
+      "carryForwardLeftBv": 0,
+      "carryForwardRightBv": 0,
+      "selfBv": 600,
+      "selfDp": 0,
+      "level": 6,
+      "rankLevel": 0,
+      "status": "active",
+      "joinedAt": "2026-11-28T05:00:00.000Z",
+      "activatedAt": "2026-11-29T05:00:00.000Z",
+      "nominee": {
+        "name": "",
+        "relation": ""
+      },
+      "bank": {
+        "accountName": "Ritu Yadav",
+        "accountNumber": "50100000100292",
+        "accountType": "saving",
+        "ifsc": "HDFC0001234",
+        "bankName": "HDFC Bank",
+        "branch": "Delhi"
+      },
+      "kyc": {
+        "aadhaar": {
+          "status": "approved",
+          "fileName": "aadhaar.jpg",
+          "updatedAt": "2026-11-28T05:00:00.000Z"
+        },
+        "pan": {
+          "status": "approved",
+          "fileName": "pan-card.jpg",
+          "updatedAt": "2026-11-28T05:00:00.000Z"
+        },
+        "bank": {
+          "status": "approved",
+          "fileName": "passbook.jpg",
+          "updatedAt": "2026-11-28T05:00:00.000Z"
+        }
+      },
+      "kycStatus": "approved",
+      "restrictions": {
+        "login": false,
+        "payout": false,
+        "withdrawal": false
+      },
+      "photoUrl": null
+    },
+    {
+      "id": "AYU100265",
+      "name": "Aarti Verma",
+      "email": "aarti.verma93@example.com",
+      "mobile": "9117216766",
+      "dob": "1990-05-14",
+      "gender": "Male",
+      "fatherName": "",
+      "altPhone": "",
+      "address": "",
+      "city": "Siliguri",
+      "state": "West Bengal",
+      "country": "India",
+      "pincode": "",
+      "pan": "",
+      "sponsorId": "AYU100264",
+      "sponsorName": "Sanjay Tiwari",
+      "position": "left",
+      "parentId": "AYU100264",
+      "leftId": null,
+      "rightId": null,
+      "leftCount": 0,
+      "rightCount": 0,
+      "leftBv": 0,
+      "rightBv": 0,
+      "carryForwardLeftBv": 0,
+      "carryForwardRightBv": 0,
+      "selfBv": 700,
+      "selfDp": 0,
+      "level": 6,
+      "rankLevel": 0,
+      "status": "active",
+      "joinedAt": "2026-11-27T05:00:00.000Z",
+      "activatedAt": "2026-11-28T05:00:00.000Z",
+      "nominee": {
+        "name": "",
+        "relation": ""
+      },
+      "bank": {
+        "accountName": "Aarti Verma",
+        "accountNumber": "50100000100265",
+        "accountType": "saving",
+        "ifsc": "HDFC0001234",
+        "bankName": "HDFC Bank",
+        "branch": "Siliguri"
+      },
+      "kyc": {
+        "aadhaar": {
+          "status": "approved",
+          "fileName": "aadhaar.jpg",
+          "updatedAt": "2026-11-27T05:00:00.000Z"
+        },
+        "pan": {
+          "status": "approved",
+          "fileName": "pan-card.jpg",
+          "updatedAt": "2026-11-27T05:00:00.000Z"
+        },
+        "bank": {
+          "status": "approved",
+          "fileName": "passbook.jpg",
+          "updatedAt": "2026-11-27T05:00:00.000Z"
+        }
+      },
+      "kycStatus": "approved",
+      "restrictions": {
+        "login": false,
+        "payout": false,
+        "withdrawal": false
+      },
+      "photoUrl": null
+    }
+  ]
+}

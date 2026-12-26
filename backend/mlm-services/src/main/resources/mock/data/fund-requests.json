@@ -1,0 +1,6 @@
+[
+  {"id": "FR2204", "memberId": "AYU100245", "memberName": "Arjun Mehta", "amount": 2500, "mode": "UPI", "utr": "UPI858795350", "requestedAt": "2026-12-25T05:00:00.000Z", "status": "pending", "remark": null, "receiptUrl": "/api/members/AYU100245/fund-requests/FR2204/receipt"},
+  {"id": "FR2203", "memberId": "AYU100245", "memberName": "Arjun Mehta", "amount": 2000, "mode": "UPI", "utr": "UPI988492659", "requestedAt": "2026-12-08T05:00:00.000Z", "status": "rejected", "remark": "UTR not found", "receiptUrl": null},
+  {"id": "FR2202", "memberId": "AYU100245", "memberName": "Arjun Mehta", "amount": 3000, "mode": "NEFT", "utr": "NEFT651345298", "requestedAt": "2026-08-28T05:00:00.000Z", "status": "approved", "remark": null, "receiptUrl": "/api/members/AYU100245/fund-requests/FR2202/receipt"},
+  {"id": "FR2201", "memberId": "AYU100245", "memberName": "Arjun Mehta", "amount": 5000, "mode": "UPI", "utr": "UPI619783526", "requestedAt": "2026-05-10T05:00:00.000Z", "status": "approved", "remark": null, "receiptUrl": null}
+]

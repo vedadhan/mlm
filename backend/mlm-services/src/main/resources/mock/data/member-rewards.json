@@ -1,0 +1,17 @@
+[
+  {"rankLevel": 1, "rankName": "AYU-Spark", "gift": "Coffee Mug", "requiredBv": 7000, "leftBv": 12800, "rightBv": 7700, "status": "delivered", "achievedAt": "2026-06-04T05:00:00.000Z", "deliveredAt": "2026-06-11T05:00:00.000Z"},
+  {"rankLevel": 2, "rankName": "AYU-Crystel", "gift": "T-Shirt", "requiredBv": 15000, "leftBv": 12800, "rightBv": 7700, "status": "pending", "achievedAt": null, "deliveredAt": null},
+  {"rankLevel": 3, "rankName": "AYU-Pearl", "gift": "Company Bag", "requiredBv": 50000, "leftBv": 12800, "rightBv": 7700, "status": "pending", "achievedAt": null, "deliveredAt": null},
+  {"rankLevel": 4, "rankName": "AYU-Gold", "gift": "Suit Length", "requiredBv": 90000, "leftBv": 12800, "rightBv": 7700, "status": "pending", "achievedAt": null, "deliveredAt": null},
+  {"rankLevel": 5, "rankName": "AYU-Elite", "gift": "Mixer Grinder", "requiredBv": 180000, "leftBv": 12800, "rightBv": 7700, "status": "pending", "achievedAt": null, "deliveredAt": null},
+  {"rankLevel": 6, "rankName": "AYU-Imperial", "gift": "Water Heater", "requiredBv": 450000, "leftBv": 12800, "rightBv": 7700, "status": "pending", "achievedAt": null, "deliveredAt": null},
+  {"rankLevel": 7, "rankName": "AYU-Master", "gift": "Water Purifier", "requiredBv": 900000, "leftBv": 12800, "rightBv": 7700, "status": "pending", "achievedAt": null, "deliveredAt": null},
+  {"rankLevel": 8, "rankName": "AYU-Legend", "gift": "Refrigerator", "requiredBv": 2000000, "leftBv": 12800, "rightBv": 7700, "status": "pending", "achievedAt": null, "deliveredAt": null},
+  {"rankLevel": 9, "rankName": "AYU-Emperor", "gift": "Air Conditioner", "requiredBv": 5000000, "leftBv": 12800, "rightBv": 7700, "status": "pending", "achievedAt": null, "deliveredAt": null},
+  {"rankLevel": 10, "rankName": "AYU-Grand Master", "gift": "Trip 2N/3D (Gangtok)", "requiredBv": 10000000, "leftBv": 12800, "rightBv": 7700, "status": "pending", "achievedAt": null, "deliveredAt": null},
+  {"rankLevel": 11, "rankName": "AYU-Amrit", "gift": "Trip 2N/3D (Goa)", "requiredBv": 30000000, "leftBv": 12800, "rightBv": 7700, "status": "pending", "achievedAt": null, "deliveredAt": null},
+  {"rankLevel": 12, "rankName": "AYU-Shakti", "gift": "Trip 2N/3D (Nepal)", "requiredBv": 60000000, "leftBv": 12800, "rightBv": 7700, "status": "pending", "achievedAt": null, "deliveredAt": null},
+  {"rankLevel": 13, "rankName": "AYU-Tejas", "gift": "Trip 2N/3D (Thailand)", "requiredBv": 100000000, "leftBv": 12800, "rightBv": 7700, "status": "pending", "achievedAt": null, "deliveredAt": null},
+  {"rankLevel": 14, "rankName": "AYU-Ojas", "gift": "Trip 3N/4D (New York) with couple", "requiredBv": 200000000, "leftBv": 12800, "rightBv": 7700, "status": "pending", "achievedAt": null, "deliveredAt": null},
+  {"rankLevel": 15, "rankName": "AYU-Agni", "gift": "Trip 4N/5D (Dubai) with couple", "requiredBv": 400000000, "leftBv": 12800, "rightBv": 7700, "status": "pending", "achievedAt": null, "deliveredAt": null}
+]

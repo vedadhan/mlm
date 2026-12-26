@@ -1,0 +1,5 @@
+[
+  {"id": "starter", "name": "Starter Wellness Kit", "amount": 2500, "bv": 500, "pv": 0, "active": true},
+  {"id": "family", "name": "Family Care Kit", "amount": 5000, "bv": 1000, "pv": 0, "active": true},
+  {"id": "premium", "name": "Premium Lifecare Kit", "amount": 10000, "bv": 1500, "pv": 0, "active": true}
+]

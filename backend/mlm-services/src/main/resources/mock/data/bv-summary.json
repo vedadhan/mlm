@@ -1,0 +1,20 @@
+{
+  "memberId": "AYU100245",
+  "leftBv": 12800,
+  "rightBv": 7700,
+  "leftCount": 28,
+  "rightCount": 20,
+  "carryForwardLeftBv": 0,
+  "carryForwardRightBv": 600,
+  "currentPeriod": {
+    "frequency": "weekly",
+    "from": "2026-12-21",
+    "to": "2026-12-27",
+    "newLeftBv": 250,
+    "newRightBv": 100,
+    "matchableBv": 250,
+    "matchingPercent": 100,
+    "estimatedBonus": 250,
+    "cap": 5000
+  }
+}

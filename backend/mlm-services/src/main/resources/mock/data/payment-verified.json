@@ -1,0 +1,32 @@
+{
+  "id": "ORD7530",
+  "memberId": "AYU100245",
+  "memberName": "Arjun Mehta",
+  "date": "2026-12-26T05:00:00.000Z",
+  "items": [
+    {
+      "productId": "p102",
+      "name": "Liver Care Enzyme Tonic",
+      "qty": 1,
+      "dp": 420,
+      "mrp": 650,
+      "bv": 220
+    }
+  ],
+  "totalDp": 420,
+  "totalBv": 220,
+  "paymentMode": "UPI",
+  "status": "processing",
+  "address": "24, Civil Lines, Lucknow, Uttar Pradesh - 226001",
+  "totalPv": 0,
+  "payable": 420,
+  "walletAmount": 0,
+  "gatewayAmount": 420,
+  "type": "repurchase",
+  "invoiceNo": "AYU/26-27/007530",
+  "courier": null,
+  "trackingNo": null,
+  "cancelReason": null,
+  "paymentMethod": "RAZORPAY",
+  "orderStatus": "CONFIRMED"
+}

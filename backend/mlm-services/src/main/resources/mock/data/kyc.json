@@ -1,0 +1,17 @@
+{
+  "aadhaar": {
+    "status": "approved",
+    "fileName": "aadhaar-front.jpg",
+    "updatedAt": "2026-03-31T05:00:00.000Z"
+  },
+  "pan": {
+    "status": "pending",
+    "fileName": "pan-card.pdf",
+    "updatedAt": "2026-12-23T05:00:00.000Z"
+  },
+  "bank": {
+    "status": "not_uploaded",
+    "fileName": null,
+    "updatedAt": null
+  }
+}

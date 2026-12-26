@@ -1,0 +1,5 @@
+[
+  {"type": "weekly", "periodStart": "2026-12-14", "periodEnd": "2026-12-20", "status": "done", "members": 42, "matchedBv": 18400, "gross": 18400, "cappedAmount": 0, "periodSales": 61200, "payoutPercent": 30.1, "finishedAt": "2026-12-20T19:00:00.000Z"},
+  {"type": "weekly", "periodStart": "2026-12-07", "periodEnd": "2026-12-13", "status": "done", "members": 39, "matchedBv": 12950, "gross": 12950, "cappedAmount": 0, "periodSales": 44800, "payoutPercent": 28.9, "finishedAt": "2026-12-13T19:00:00.000Z"},
+  {"type": "weekly", "periodStart": "2026-11-30", "periodEnd": "2026-12-06", "status": "done", "members": 35, "matchedBv": 9100, "gross": 9100, "cappedAmount": 0, "periodSales": 38150, "payoutPercent": 23.9, "finishedAt": "2026-12-06T19:00:00.000Z"}
+]

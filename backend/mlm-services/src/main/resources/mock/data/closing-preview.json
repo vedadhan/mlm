@@ -1,0 +1,11 @@
+{
+  "type": "weekly",
+  "periodStart": "2026-12-14",
+  "periodEnd": "2026-12-20",
+  "members": 42,
+  "matchedBv": 18400,
+  "gross": 18400,
+  "cappedAmount": 0,
+  "periodSales": 61200,
+  "payoutPercent": 30.1
+}

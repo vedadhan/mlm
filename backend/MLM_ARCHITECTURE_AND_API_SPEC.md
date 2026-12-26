@@ -894,7 +894,9 @@ Ranks are seeded from the PDF. BV figures are required on **each** side.
 - A free ID becomes active through a **package** (paid from a top-up wallet, or recorded by the admin) or a **paid order** (decision 7).
 - A member can activate their own ID or any ID in their downline.
 - Activation debits the payer's top-up wallet, sets the ID active, posts the package BV and creates a kit delivery.
-- An already active ID returns `409`.
+- An already active ID returns `409`. This includes an ID that a product order activated: it cannot buy a package afterwards.
+- Packages can be changed or switched off at any time. Each activation keeps the name, price and BV it was sold with.
+- Not covered yet: kits are not taken from product stock, and no GST invoice is issued for a package. Ask the accountant whether packages need one.
 
 ### 5.8 Wallets
 
@@ -2526,7 +2528,7 @@ Saving and toggling take and return one record of the matching shape, without `i
 { "plan.confirmed": true, "matching.percent": 10, "matching.frequency": "WEEKLY", "matching.weekly_cap": 5000, "direct.percent": 5, "income.tds_rate": 0.02, "withdrawal.min": 500 }
 ```
 
-**Packages** ★ use the shape in `/config` plus `active`. **Audit log** ★ accepts `entity`, `user`, `from` and `to`:
+**Packages** ★ use the shape in `/config` plus `pv` and `active`. The `id` is made from the name. A PUT changes only the fields it contains. **Audit log** ★ accepts `entity`, `user`, `from` and `to`:
 
 ```json
 [ { "id": 901, "user": "ADMIN", "action": "withdrawal.approve", "entity": "withdrawal", "entityId": "WDR3306", "before": { "status": "pending" }, "after": { "status": "approved" }, "at": "2026-12-26T05:00:00.000Z" } ]
@@ -2555,7 +2557,7 @@ Saving and toggling take and return one record of the matching shape, without `i
 9. Sync the cart after sign-in with `/cart/merge`.
 10. Call `/auth/logout` when signing out.
 11. Add screens for the ★ admin features: batches, settings, rank editing, closing preview.
-12. Send an `Idempotency-Key` header (`crypto.randomUUID()`, one per form submission) with orders, withdrawals, transfers, conversions and fund requests, so that a retry after a lost connection does not move the money twice. The server already supports it.
+12. Send an `Idempotency-Key` header (`crypto.randomUUID()`, one per form submission) with orders, activations, withdrawals, transfers, conversions and fund requests, so that a retry after a lost connection does not move the money twice. The server already supports it.
 13. Show the member's bank account (`bank`) on the withdrawal review page.
 
 ---

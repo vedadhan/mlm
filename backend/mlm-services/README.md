@@ -1,7 +1,7 @@
 # MLM backend
 
 Spring Boot API for the Ayuvexa Lifecare website. The design is in
-[`../MLM_ARCHITECTURE_AND_API_SPEC.md`](../MLM_ARCHITECTURE_AND_API_SPEC.md). Phases 1 (foundation), 2 (members and binary tree), 3 (wallets) and 4 (catalogue, orders and payments) are built.
+[`../MLM_ARCHITECTURE_AND_API_SPEC.md`](../MLM_ARCHITECTURE_AND_API_SPEC.md). Phases 1 (foundation), 2 (members and binary tree), 3 (wallets), 4 (catalogue, orders and payments) and 5 (activation) are built.
 
 The API runs at `http://localhost:5000/api`, where the frontend's dev server expects it.
 

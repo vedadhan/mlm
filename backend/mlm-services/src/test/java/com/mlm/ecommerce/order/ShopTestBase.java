@@ -82,7 +82,7 @@ public abstract class ShopTestBase {
 	protected String member(String sponsor) {
 		int n = next();
 		Reply reply = api.post("/admin/members", """
-				{"profile":{"name":"Buyer %d","email":"%s%d@example.com","mobile":"6%09d","position":"left","sponsorId":"%s",
+				{"profile":{"name":"Buyer %d","email":"%s%d@example.com","mobile":"88%08d","position":"left","sponsorId":"%s",
 				 "address":"1 Main Road","city":"Lucknow","state":"Uttar Pradesh","pincode":"226001"},
 				 "login":{"password":"Start@1234","mustChangePassword":false}}"""
 			.formatted(n, getClass().getSimpleName().toLowerCase(), n, n, sponsor), admin);

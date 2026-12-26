@@ -11,9 +11,12 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.transaction.annotation.Transactional;
 
+// A setting of its own gives this class a database that no other test has changed
+@TestPropertySource(properties = "test.database=schema")
 @ApiTest
 @Transactional
 class SchemaTest {

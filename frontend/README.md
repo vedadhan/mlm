@@ -31,6 +31,7 @@ Then run `npm run dev` here. The dev server forwards `/api` to `VITE_API_PROXY_T
 - `src/services/api/request.js` - small helpers. Use `postOnce` for anything that moves money: a retry after a lost connection then does not pay twice.
 - `src/hooks/usePlan.js` - categories, ranks, packages and rates from `/config`, as set by the admin.
 - `src/config/company.js` - website texts, contact details, and the income types that build the menu.
+- `src/config/seo.js` - title and description of each public page for search engines. `seoPlugin.js` writes them into the built HTML files and the sitemap. A new public page must be added here, or it is kept out of search results.
 - `src/utils/razorpay.js` - opens Razorpay's checkout. A backend with `RAZORPAY_MOCK=true` (the default locally) confirms orders without it.
 
 ### Tests

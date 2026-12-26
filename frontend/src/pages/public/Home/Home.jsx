@@ -16,7 +16,8 @@ import Loader from '@/components/common/Loader/Loader';
 import ProductCard from '@/components/product/ProductCard/ProductCard';
 import SectionHeading from '@/components/site/SectionHeading/SectionHeading';
 import { ROUTES, toPath } from '@/config/constants';
-import useDocumentTitle from '@/hooks/useDocumentTitle';
+import { SEO_PAGES } from '@/config/seo';
+import useSeo from '@/hooks/useSeo';
 import { ABOUT_TEXT, COMPANY, INCENTIVE_TYPES, KYC_DOCUMENTS } from '@/config/company';
 import usePlan from '@/hooks/usePlan';
 import { formatIndianShort } from '@/utils/format';
@@ -43,7 +44,7 @@ const STEPS = [
 ];
 
 export default function Home() {
-  useDocumentTitle('Home');
+  useSeo(SEO_PAGES[ROUTES.HOME]);
   const { categories, ranks } = usePlan();
   const { data: bestSellers, loading } = queryState(useGetProductsQuery({ bestSeller: true }));
 
@@ -53,7 +54,7 @@ export default function Home() {
       <section className={styles.hero}>
         <div className={styles.heroInner}>
           <div className={styles.heroText}>
-            <span className={styles.heroEyebrow}>{COMPANY.motto}</span>
+            <span className={styles.heroEyebrow}>{COMPANY.name}</span>
             <h1>
               Ayurvedic wellness, <em>rewarding</em> opportunity.
             </h1>

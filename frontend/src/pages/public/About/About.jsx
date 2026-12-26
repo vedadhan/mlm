@@ -4,7 +4,8 @@ import { NavLink } from 'react-router';
 import Button from '@/components/common/Button/Button';
 import PageHero from '@/components/site/PageHero/PageHero';
 import { ROUTES } from '@/config/constants';
-import useDocumentTitle from '@/hooks/useDocumentTitle';
+import { SEO_PAGES } from '@/config/seo';
+import useSeo from '@/hooks/useSeo';
 import useRouteHandle from '@/hooks/useRouteHandle';
 import { ABOUT_TEXT, COMPANY, MISSION_TEXT, VISION_TEXT } from '@/config/company';
 import cx from '@/utils/cx';
@@ -13,18 +14,21 @@ import styles from './About.module.scss';
 
 const SECTIONS = {
   about: {
+    route: ROUTES.ABOUT,
     title: 'About Ayuvexa Lifecare',
     icon: Users,
     heading: 'Innovating care for a better tomorrow',
     body: ABOUT_TEXT,
   },
   mission: {
+    route: ROUTES.MISSION,
     title: 'Our Mission',
     icon: Target,
     heading: 'Financial freedom through Ayurvedic wellness',
     body: [MISSION_TEXT],
   },
   vision: {
+    route: ROUTES.VISION,
     title: 'Our Vision',
     icon: Eye,
     heading: 'Awareness of direct selling for every person',
@@ -53,7 +57,7 @@ const VALUES = [
 export default function About() {
   const { section = 'about' } = useRouteHandle();
   const content = SECTIONS[section];
-  useDocumentTitle(content.title);
+  useSeo(SEO_PAGES[content.route]);
 
   return (
     <>

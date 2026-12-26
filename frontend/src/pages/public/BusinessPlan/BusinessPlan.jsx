@@ -6,7 +6,8 @@ import PageHero from '@/components/site/PageHero/PageHero';
 import RankCard from '@/components/site/RankCard/RankCard';
 import SectionHeading from '@/components/site/SectionHeading/SectionHeading';
 import { ROUTES } from '@/config/constants';
-import useDocumentTitle from '@/hooks/useDocumentTitle';
+import { SEO_PAGES } from '@/config/seo';
+import useSeo from '@/hooks/useSeo';
 import { BUSINESS_PLAN_TEXT, INCENTIVE_TYPES, KYC_DOCUMENTS, RETAIL_PROFIT } from '@/config/company';
 import usePlan from '@/hooks/usePlan';
 import { formatCurrency } from '@/utils/format';
@@ -16,7 +17,7 @@ import styles from './BusinessPlan.module.scss';
 const { mrp, dp } = RETAIL_PROFIT.example;
 
 export default function BusinessPlan() {
-  useDocumentTitle('Business Plan');
+  useSeo(SEO_PAGES[ROUTES.BUSINESS_PLAN]);
   const { ranks } = usePlan();
 
   return (

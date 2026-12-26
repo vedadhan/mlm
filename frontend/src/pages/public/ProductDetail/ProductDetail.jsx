@@ -7,10 +7,11 @@ import Button from '@/components/common/Button/Button';
 import EmptyState from '@/components/common/EmptyState/EmptyState';
 import Loader from '@/components/common/Loader/Loader';
 import ProductImage from '@/components/product/ProductImage/ProductImage';
-import { ROUTES } from '@/config/constants';
+import { COMPANY } from '@/config/company';
+import { ROUTES, toPath } from '@/config/constants';
 import useAuth from '@/hooks/useAuth';
 import useCart from '@/hooks/useCart';
-import useDocumentTitle from '@/hooks/useDocumentTitle';
+import useSeo from '@/hooks/useSeo';
 import useToast from '@/hooks/useToast';
 import usePlan from '@/hooks/usePlan';
 import { retailMargin } from '@/utils/pricing';
@@ -28,7 +29,12 @@ export default function ProductDetail() {
   const cart = useCart();
   const toast = useToast();
   const navigate = useNavigate();
-  useDocumentTitle(product?.name ?? 'Product');
+  useSeo({
+    title: `${product?.name ?? 'Product'} | ${COMPANY.name}`,
+    description: product?.description,
+    // A product that does not exist is kept out of search results
+    path: error?.status === 404 ? undefined : toPath(ROUTES.PRODUCT_DETAIL, { productId }),
+  });
 
   if (loading) return <Loader />;
   if (error) {

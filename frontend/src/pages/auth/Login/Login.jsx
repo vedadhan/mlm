@@ -5,14 +5,15 @@ import Button from '@/components/common/Button/Button';
 import { CheckboxField, TextField } from '@/components/common/Form/Form';
 import Logo from '@/components/common/Logo/Logo';
 import { ROUTES } from '@/config/constants';
+import { SEO_PAGES } from '@/config/seo';
 import useAuth from '@/hooks/useAuth';
-import useDocumentTitle from '@/hooks/useDocumentTitle';
+import useSeo from '@/hooks/useSeo';
 
 import styles from '../auth.module.scss';
 import LoginSwitch from '../LoginSwitch';
 
 export default function Login() {
-  useDocumentTitle('Member Login');
+  useSeo(SEO_PAGES[ROUTES.LOGIN]);
   const { login, isMember } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();

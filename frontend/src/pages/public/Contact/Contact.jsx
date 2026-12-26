@@ -5,7 +5,9 @@ import Button from '@/components/common/Button/Button';
 import { FormGrid, TextAreaField, TextField } from '@/components/common/Form/Form';
 import PageHero from '@/components/site/PageHero/PageHero';
 import useAsyncAction from '@/hooks/useAsyncAction';
-import useDocumentTitle from '@/hooks/useDocumentTitle';
+import { ROUTES } from '@/config/constants';
+import { SEO_PAGES } from '@/config/seo';
+import useSeo from '@/hooks/useSeo';
 import { COMPANY } from '@/config/company';
 import { isEmail, isMobile, validate } from '@/utils/validation';
 import { useSendEnquiryMutation } from '@/store/api';
@@ -28,7 +30,7 @@ const CONTACTS = [
 ];
 
 export default function Contact() {
-  useDocumentTitle('Contact Us');
+  useSeo(SEO_PAGES[ROUTES.CONTACT]);
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState({});
   const { run, pending } = useAsyncAction();

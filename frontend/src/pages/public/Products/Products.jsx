@@ -6,9 +6,10 @@ import Loader from '@/components/common/Loader/Loader';
 import ProductCard from '@/components/product/ProductCard/ProductCard';
 import PageHero from '@/components/site/PageHero/PageHero';
 import { ROUTES, toPath } from '@/config/constants';
+import { SEO_PAGES } from '@/config/seo';
 import useAuth from '@/hooks/useAuth';
 import useCart from '@/hooks/useCart';
-import useDocumentTitle from '@/hooks/useDocumentTitle';
+import useSeo from '@/hooks/useSeo';
 import useToast from '@/hooks/useToast';
 import usePlan from '@/hooks/usePlan';
 import cx from '@/utils/cx';
@@ -17,7 +18,7 @@ import { queryState, useGetProductsQuery } from '@/store/api';
 import styles from './Products.module.scss';
 
 export default function Products() {
-  useDocumentTitle('Products');
+  useSeo(SEO_PAGES[ROUTES.PRODUCTS]);
   const { categories } = usePlan();
   const [params, setParams] = useSearchParams();
   const category = params.get('category') ?? '';

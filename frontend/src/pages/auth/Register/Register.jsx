@@ -7,8 +7,9 @@ import { CheckboxField, FormGrid, FormSection, SelectField, TextField } from '@/
 import Logo from '@/components/common/Logo/Logo';
 import Modal from '@/components/common/Modal/Modal';
 import { ROUTES } from '@/config/constants';
+import { SEO_PAGES } from '@/config/seo';
 import useAuth from '@/hooks/useAuth';
-import useDocumentTitle from '@/hooks/useDocumentTitle';
+import useSeo from '@/hooks/useSeo';
 import useMemberLookup from '@/hooks/useMemberLookup';
 import { ageFrom, INDIAN_STATES, isEmail, isMobile, isPincode, validate } from '@/utils/validation';
 import { useSubmitJoinRequestMutation } from '@/store/api';
@@ -32,7 +33,7 @@ const RULES = {
 // Public join form. It creates a join request, not a login: the admin verifies the applicant and issues
 // the Member ID and password (Admin → Join Requests). Members use it to refer someone into their downline.
 export default function Register() {
-  useDocumentTitle('Join Ayuvexa');
+  useSeo(SEO_PAGES[ROUTES.REGISTER]);
   const { isMember } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();

@@ -4,6 +4,8 @@ import react from '@vitejs/plugin-react';
 import { loadEnv } from 'vite';
 import { defineConfig } from 'vitest/config';
 
+import seoPlugin from './seoPlugin.js';
+
 const srcPath = fileURLToPath(new URL('./src', import.meta.url));
 const stylesPath = fileURLToPath(new URL('./src/styles', import.meta.url));
 
@@ -12,7 +14,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
 
   return {
-    plugins: [react()],
+    plugins: [react(), seoPlugin({ hidden: mode === 'staging' })],
 
     resolve: {
       alias: {

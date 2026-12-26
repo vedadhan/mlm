@@ -1,6 +1,6 @@
 # Ayuvexa Lifecare: MLM Architecture and API Specification
 
-**Status:** revision 2. Phase 1 of the [build order](#11-suggested-build-order) is built in `mlm-services`.
+**Status:** revision 2. Phases 1 and 2 of the [build order](#11-suggested-build-order) are built in `mlm-services`.
 **Changed in revision 2:** spillover placement, configurable pair matching with caps, direct referral bonus, BV summary endpoints, and the three-step Razorpay flow.
 **Target:** Spring Boot 4.2.1, Java 17, package `com.mlm.ecommerce` (the existing `backend/mlm-services` project).
 
@@ -116,8 +116,8 @@ flowchart LR
 | --- | --- |
 | Application | Cloud Run. The server port comes from the `PORT` variable, defaulting to 5000. |
 | Database | Cloud SQL for PostgreSQL 16. Keep the connection pool small, because each Cloud Run instance has its own. |
-| KYC files, receipts, product images | Cloud Storage; private bucket for KYC and receipts |
-| Secrets | Secret Manager: Razorpay keys, JWT key, encryption key, database password |
+| KYC files, receipts, product images | Cloud Storage; private bucket for KYC and receipts, mounted into Cloud Run as a folder (`FILES_DIR`) |
+| Secrets | Secret Manager: Razorpay keys, `JWT_SECRET`, `DATA_ENCRYPTION_KEY`, database password |
 | Scheduled jobs | Cloud Scheduler, 2 jobs, see [5.13](#513-scheduled-jobs-ist) |
 
 ### 3.1 Authentication
@@ -1704,7 +1704,7 @@ Returns the updated [Member](#member). Error: `422` if the email or mobile is in
 
 Errors: `409` if already approved; `422` for a wrong type or a file over 2 MB.
 
-**POST `/members/{memberId}/photo`** ★ takes `multipart/form-data` (`file`, JPG or PNG) for the ID card and returns `{ "photoUrl": "/api/files/photos/AYU100245" }`.
+**POST `/members/{memberId}/photo`** ★ takes `multipart/form-data` (`file`, JPG or PNG) for the ID card and returns `{ "photoUrl": "/api/files/photos/AYU100245" }`. **Not built yet:** no screen uses it.
 
 **GET `/members/{memberId}/rank-progress`** returns a [RankProgress](#rankprogress).
 

@@ -1,0 +1,107 @@
+package com.mlm.ecommerce.network;
+
+import java.util.List;
+import java.util.Locale;
+
+import com.mlm.ecommerce.auth.CurrentUser;
+import com.mlm.ecommerce.auth.Permission;
+import com.mlm.ecommerce.auth.RequirePermission;
+import com.mlm.ecommerce.common.error.ApiException;
+import com.mlm.ecommerce.compensation.BvSummaries;
+import com.mlm.ecommerce.compensation.BvSummaries.BvSummary;
+import com.mlm.ecommerce.network.TeamReports.DownlineMember;
+import com.mlm.ecommerce.network.TeamReports.Level;
+import com.mlm.ecommerce.network.TeamReports.Root;
+import com.mlm.ecommerce.network.TeamReports.TreeNode;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Genealogy for members (their own downline) and administrators (anyone's). */
+@RestController
+class TeamController {
+
+	private final BinaryTree tree;
+	private final TeamReports reports;
+	private final BvSummaries bv;
+
+	TeamController(BinaryTree tree, TeamReports reports, BvSummaries bv) {
+		this.tree = tree;
+		this.reports = reports;
+		this.bv = bv;
+	}
+
+	record MemberName(String id, String name) {
+	}
+
+	record LevelReport(MemberName member, List<Level> levels) {
+	}
+
+	@RequirePermission(Permission.TEAM_VIEW)
+	@GetMapping("/team/tree/{rootId}")
+	TreeNode tree(@AuthenticationPrincipal CurrentUser user, @PathVariable String rootId,
+			@RequestParam(defaultValue = "3") int depth) {
+		String root = code(rootId);
+		if (!tree.isInDownline(user.code(), root)) {
+			throw ApiException.forbidden("This member is not in your downline");
+		}
+		return reports.tree(root, depth);
+	}
+
+	@RequirePermission(Permission.TEAM_VIEW)
+	@GetMapping("/members/{memberId}/downline")
+	List<DownlineMember> downline(@AuthenticationPrincipal CurrentUser user,
+			@RequestParam(defaultValue = "all") String side) {
+		return reports.downline(user.code(), side);
+	}
+
+	@RequirePermission(Permission.TEAM_VIEW)
+	@GetMapping("/members/{memberId}/direct")
+	List<MemberSummary> direct(@AuthenticationPrincipal CurrentUser user) {
+		return reports.direct(user.code());
+	}
+
+	@RequirePermission(Permission.TEAM_VIEW)
+	@GetMapping("/members/{memberId}/levels")
+	List<Level> levels(@AuthenticationPrincipal CurrentUser user) {
+		return reports.levels(user.code());
+	}
+
+	@RequirePermission(Permission.TEAM_VIEW)
+	@GetMapping("/members/{memberId}/bv-summary")
+	BvSummary bvSummary(@AuthenticationPrincipal CurrentUser user) {
+		return bv.of(user.code(), !user.restrictions().payout());
+	}
+
+	@RequirePermission(Permission.GENEALOGY_VIEW)
+	@GetMapping("/admin/genealogy/roots")
+	List<Root> roots() {
+		return reports.roots();
+	}
+
+	@RequirePermission(Permission.GENEALOGY_VIEW)
+	@GetMapping("/admin/genealogy/{memberId}")
+	TreeNode anyTree(@PathVariable String memberId, @RequestParam(defaultValue = "3") int depth) {
+		return reports.tree(code(memberId), depth);
+	}
+
+	@RequirePermission(Permission.GENEALOGY_VIEW)
+	@GetMapping("/admin/genealogy/{memberId}/levels")
+	LevelReport anyLevels(@PathVariable String memberId) {
+		MemberSummary member = reports.tree(code(memberId), 0).member();
+		return new LevelReport(new MemberName(member.id(), member.name()), reports.levels(member.id()));
+	}
+
+	@RequirePermission(Permission.GENEALOGY_VIEW)
+	@GetMapping("/admin/genealogy/{memberId}/bv-summary")
+	BvSummary anyBvSummary(@PathVariable String memberId) {
+		return bv.of(code(memberId), true);
+	}
+
+	private static String code(String memberId) {
+		return memberId.trim().toUpperCase(Locale.ROOT);
+	}
+
+}

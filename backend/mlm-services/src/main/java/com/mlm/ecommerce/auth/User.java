@@ -63,6 +63,16 @@ public class User {
 		return user;
 	}
 
+	static User member(Member member, String username, String name, String email) {
+		User user = new User();
+		user.username = username;
+		user.member = member;
+		user.displayName = name;
+		user.email = email;
+		user.role = Role.ROLE_USER;
+		return user;
+	}
+
 	void changePassword(String passwordHash, boolean mustChange, Instant now) {
 		this.passwordHash = passwordHash;
 		this.mustChangePassword = mustChange;

@@ -7,6 +7,8 @@ package com.mlm.ecommerce;
 public class LocalServer {
 
 	public static void main(String[] args) {
+		// The dev tools restart would run this method again and start a second database
+		System.setProperty("spring.devtools.restart.enabled", "false");
 		System.setProperty("spring.datasource.url", TestDatabase.newDatabase());
 		System.setProperty("spring.profiles.active", "local");
 		MlmApplication.main(args);

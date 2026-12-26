@@ -5,6 +5,8 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -45,8 +47,12 @@ public class Api {
 		if (headers.length > 0) {
 			request.headers(headers);
 		}
+		return exchange(request.build());
+	}
+
+	private Reply exchange(HttpRequest request) {
 		try {
-			var response = http.send(request.build(), HttpResponse.BodyHandlers.ofString());
+			var response = http.send(request, HttpResponse.BodyHandlers.ofString());
 			String text = response.body();
 			boolean json = response.headers().firstValue("Content-Type").orElse("").contains("json");
 			return new Reply(response.statusCode(), json ? JSON.readTree(text) : JSON.createObjectNode(), response);
@@ -58,6 +64,20 @@ public class Api {
 			Thread.currentThread().interrupt();
 			throw new IllegalStateException(ex);
 		}
+	}
+
+	/** Sends one file the way a browser form does. */
+	public Reply upload(String path, String fileName, byte[] content, String token) {
+		String boundary = "----test-boundary";
+		byte[] head = ("--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"" + fileName
+				+ "\"\r\nContent-Type: application/octet-stream\r\n\r\n").getBytes(StandardCharsets.UTF_8);
+		byte[] tail = ("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8);
+		var request = HttpRequest.newBuilder(URI.create(base + path))
+			.header("Content-Type", "multipart/form-data; boundary=" + boundary)
+			.header("Authorization", "Bearer " + token)
+			.POST(HttpRequest.BodyPublishers.ofByteArrays(List.of(head, content, tail)))
+			.build();
+		return exchange(request);
 	}
 
 	public Reply login(String userId, String password) {

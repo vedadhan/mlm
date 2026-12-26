@@ -19,6 +19,8 @@ interface UserRepository extends JpaRepository<User, Long> {
 
 	boolean existsByRole(Role role);
 
+	Optional<User> findByMemberId(Long memberId);
+
 	/**
 	 * Counts a failed sign-in and locks the account at the limit. A single statement, so simultaneous
 	 * guesses are all counted. An expired lock starts a new count.
@@ -34,6 +36,11 @@ interface UserRepository extends JpaRepository<User, Long> {
 			  END
 			WHERE id = :id""")
 	void recordFailure(long id, Instant now, int limit, Instant lockUntil);
+
+	@Transactional
+	@Modifying
+	@Query(nativeQuery = true, value = "UPDATE users SET failed_attempts = 0, locked_until = NULL WHERE id = :id")
+	void unlock(long id);
 
 	/** Returns 0 if the account was locked while the password was being checked. */
 	@Transactional

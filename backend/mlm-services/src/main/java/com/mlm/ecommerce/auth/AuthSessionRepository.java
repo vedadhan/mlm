@@ -28,6 +28,13 @@ interface AuthSessionRepository extends JpaRepository<AuthSession, UUID> {
 
 	@Transactional
 	@Modifying
+	@Query("""
+			update AuthSession s set s.revokedAt = :now
+			where s.revokedAt is null and s.user.id in (select u.id from User u where u.member.id = :memberId)""")
+	void revokeAllOfMember(long memberId, Instant now);
+
+	@Transactional
+	@Modifying
 	@Query("delete from AuthSession s where s.user.id = :userId and s.expiresAt <= :now")
 	void deleteExpired(long userId, Instant now);
 

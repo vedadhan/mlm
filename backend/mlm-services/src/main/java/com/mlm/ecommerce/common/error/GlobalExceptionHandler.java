@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /** Turns every failure into an {@link ApiError}. Internal details go to the log, never to the caller. */
@@ -68,6 +69,13 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 			.forEach(error -> errors.putIfAbsent(error.getObjectName(), error.getDefaultMessage()));
 		return ResponseEntity.unprocessableContent()
 			.body(new ApiError(422, String.join(". ", new TreeSet<>(errors.values())), errors));
+	}
+
+	@Override
+	protected ResponseEntity<Object> handleMaxUploadSizeExceededException(MaxUploadSizeExceededException ex,
+			HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+		return ResponseEntity.unprocessableContent()
+			.body(new ApiError(422, "The file must be 2 MB or smaller", null));
 	}
 
 	@Override

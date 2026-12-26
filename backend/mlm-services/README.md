@@ -1,7 +1,7 @@
 # MLM backend
 
 Spring Boot API for the Ayuvexa Lifecare website. The design is in
-[`../MLM_ARCHITECTURE_AND_API_SPEC.md`](../MLM_ARCHITECTURE_AND_API_SPEC.md). Phase 1 (foundation) is built.
+[`../MLM_ARCHITECTURE_AND_API_SPEC.md`](../MLM_ARCHITECTURE_AND_API_SPEC.md). Phases 1 (foundation) and 2 (members and binary tree) are built.
 
 The API runs at `http://localhost:5000/api`, where the frontend's dev server expects it.
 
@@ -38,6 +38,8 @@ Tests start their own PostgreSQL 16. Docker is not needed.
 | --- | --- | --- |
 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | Yes | PostgreSQL connection |
 | `JWT_SECRET` | Yes | At least 32 random bytes. Changing it signs everyone out. |
+| `DATA_ENCRYPTION_KEY` | Yes | 32 random bytes in Base64, for PAN and bank account numbers. **Back it up: without it they cannot be read.** |
+| `FILES_DIR` | Yes | Folder for KYC documents. On Cloud Run, mount a private Cloud Storage bucket here; the container's own disk is lost at every restart. |
 | `ADMIN_USERNAME`, `ADMIN_PASSWORD` | First start | Creates the first administrator, only if none exists. At least 8 characters. |
 | `ADMIN_EMAIL` | No | Defaults to `admin@ayuvexa.com` |
 | `CORS_ORIGINS` | No | Website origins, if it is served from a different origin than the API |
@@ -49,4 +51,7 @@ Tests start their own PostgreSQL 16. Docker is not needed.
 - **Every endpoint needs** `@RequirePermission`, `@SignedIn` or `@PublicEndpoint`. Without one it answers `403`.
   Public paths must also be listed in `SecurityConfig`.
 - **Never return 401** except for a missing session or failed sign-in: the frontend signs the user out on any 401.
-- **Never edit a migration that has run.** Add a new `V8__...sql`. New tables need `created_at`, `updated_at` and the `set_updated_at` trigger (see `V6`).
+- **Change the tree or BV only through** `BinaryTree` and `BvLedger`, inside a transaction.
+- **Record every administrator change** with `AuditLog`. Never pass it a password, PAN or full account number.
+- **After a bulk import of members,** run `ANALYZE members`, or tree queries can be very slow until PostgreSQL catches up.
+- **Never edit a migration that has run.** Add the next number. New tables need `created_at`, `updated_at` and the `set_updated_at` trigger (see `V6`).

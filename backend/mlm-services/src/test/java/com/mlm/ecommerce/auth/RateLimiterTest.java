@@ -36,18 +36,17 @@ class RateLimiterTest {
 
 	@Test
 	void limitsEachAddressSeparatelyUntilTheNextMinute() {
-		limiter.check(from("1.1.1.1"));
-		limiter.check(from("1.1.1.1"));
-		assertThatThrownBy(() -> limiter.check(from("1.1.1.1"))).isInstanceOfSatisfying(ApiException.class,
+		limiter.check("login", from("1.1.1.1"));
+		limiter.check("login", from("1.1.1.1"));
+		assertThatThrownBy(() -> limiter.check("login", from("1.1.1.1"))).isInstanceOfSatisfying(ApiException.class,
 				ex -> assertThat(ex.getStatus().value()).isEqualTo(429));
-		assertThatCode(() -> limiter.check(from("2.2.2.2"))).doesNotThrowAnyException();
+		assertThatCode(() -> limiter.check("login", from("2.2.2.2"))).doesNotThrowAnyException();
 		now = now.plusSeconds(60);
-		assertThatCode(() -> limiter.check(from("1.1.1.1"))).doesNotThrowAnyException();
+		assertThatCode(() -> limiter.check("login", from("1.1.1.1"))).doesNotThrowAnyException();
 	}
 
 	private static MockHttpServletRequest from(String ip) {
 		var request = new MockHttpServletRequest("POST", "/auth/login");
-		request.setServletPath("/auth/login");
 		request.setRemoteAddr(ip);
 		return request;
 	}

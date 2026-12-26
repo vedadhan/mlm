@@ -24,9 +24,10 @@ public class RateLimiter {
 		this.clock = clock;
 	}
 
-	public void check(HttpServletRequest request) {
+	/** @param action counted separately from other actions */
+	public void check(String action, HttpServletRequest request) {
 		startNewMinute();
-		String key = request.getServletPath() + ' ' + request.getRemoteAddr();
+		String key = action + ' ' + request.getRemoteAddr();
 		if (counts.merge(key, 1, Integer::sum) > perMinute) {
 			throw ApiException.tooManyRequests("Too many attempts. Please try again in a minute.");
 		}

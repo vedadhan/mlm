@@ -52,8 +52,9 @@ class SecurityConfig implements WebMvcConfigurer {
 			.authorizeHttpRequests(requests -> requests
 				// Otherwise a failure in a filter would be reported as 401 and sign the user out
 				.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-				.requestMatchers(HttpMethod.POST, "/auth/login", "/auth/admin/login", "/auth/forgot-password").permitAll()
-				.requestMatchers(HttpMethod.GET, "/config", "/health", "/actuator/health").permitAll()
+				.requestMatchers(HttpMethod.POST, "/auth/login", "/auth/admin/login", "/auth/forgot-password",
+						"/join-requests").permitAll()
+				.requestMatchers(HttpMethod.GET, "/config", "/health", "/actuator/health", "/members/{memberId}/lookup").permitAll()
 				.anyRequest().authenticated())
 			.addFilterBefore(new BearerTokenFilter(tokens, sessions, clock), UsernamePasswordAuthenticationFilter.class)
 			.exceptionHandling(errors -> errors

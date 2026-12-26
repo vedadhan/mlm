@@ -14,9 +14,12 @@ import org.springframework.test.context.ContextConfiguration;
 /** Starts without the "local" profile, as Cloud Run would. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
 		properties = { "JWT_SECRET=a-production-like-secret-of-enough-length", "ADMIN_USERNAME=boss",
-				"ADMIN_PASSWORD=long-enough-1", "CORS_ORIGINS=https://www.ayuvexa.com" })
+				"ADMIN_PASSWORD=long-enough-1", "CORS_ORIGINS=https://www.ayuvexa.com",
+				"FILES_DIR=target/test-files", "DATA_ENCRYPTION_KEY=" + ProductionStartTest.KEY })
 @ContextConfiguration(initializers = TestDatabase.class)
 class ProductionStartTest {
+
+	static final String KEY = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=";
 
 	@LocalServerPort
 	int port;
@@ -52,8 +55,16 @@ class ProductionStartTest {
 
 	@Test
 	void refusesToStartWithoutAStrongSecret() {
-		assertThatThrownBy(() -> start("--JWT_SECRET=short")).rootCause().hasMessageContaining("at least 32 bytes");
-		assertThatThrownBy(() -> start()).rootCause().hasMessageContaining("JWT_SECRET");
+		assertThatThrownBy(() -> start("--JWT_SECRET=short", "--DATA_ENCRYPTION_KEY=" + KEY)).rootCause().hasMessageContaining("at least 32 bytes");
+		assertThatThrownBy(() -> start("--DATA_ENCRYPTION_KEY=" + KEY)).rootCause().hasMessageContaining("JWT_SECRET");
+	}
+
+	@Test
+	void refusesToStartWithoutAnEncryptionKey() {
+		String secret = "--JWT_SECRET=a-production-like-secret-of-enough-length";
+		assertThatThrownBy(() -> start(secret, "--DATA_ENCRYPTION_KEY=c2hvcnQ=")).rootCause()
+			.hasMessageContaining("32 random bytes");
+		assertThatThrownBy(() -> start(secret)).rootCause().hasMessageContaining("DATA_ENCRYPTION_KEY");
 	}
 
 	@Test
@@ -70,7 +81,7 @@ class ProductionStartTest {
 
 	private static void start(String... args) {
 		new SpringApplicationBuilder(MlmApplication.class).initializers(new TestDatabase())
-			.properties("server.port=0").run(args).close();
+			.properties("server.port=0", "FILES_DIR=target/test-files").run(args).close();
 	}
 
 }

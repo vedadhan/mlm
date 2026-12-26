@@ -33,7 +33,9 @@ class AccessInterceptor implements HandlerInterceptor {
 		if (required == null) {
 			throw ApiException.forbidden("You do not have permission to perform this action");
 		}
-		user.require(required.value());
+		for (Permission permission : required.value()) {
+			user.require(permission);
+		}
 		if (request.getAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE) instanceof Map<?, ?> path
 				&& path.get("memberId") instanceof String memberId) {
 			user.requireSelf(memberId);

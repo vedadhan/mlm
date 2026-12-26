@@ -1,4 +1,4 @@
-# MLM
+# Ayuvexa Lifecare
 
 | Folder                  | Description                      |
 | ----------------------- | -------------------------------- |

@@ -1,9 +1,9 @@
 export const STORAGE_KEYS = Object.freeze({
-  AUTH_TOKEN: 'mlm.authToken',
-  SESSION: 'mlm.session',
-  CART: 'mlm.cart',
-  THEME: 'mlm.theme',
-  UI: 'mlm.ui',
+  AUTH_TOKEN: 'ayuvexa.authToken',
+  SESSION: 'ayuvexa.session',
+  CART: 'ayuvexa.cart',
+  THEME: 'ayuvexa.theme',
+  UI: 'ayuvexa.ui',
 });
 
 export const ROLES = Object.freeze({

@@ -1,4 +1,4 @@
-# MLM — Frontend
+# Ayuvexa frontend
 
 React 19 + Vite 8 + SCSS (CSS Modules), React Router 8, Axios.
 
@@ -12,11 +12,11 @@ npm run dev        # http://localhost:3000
 
 ## Connecting to the API
 
-Every page reads and saves through the Spring Boot API. Start it first, from `backend/mlm-services`:
+Every page reads and saves through the Spring Boot API. Start it first, from `backend/ayuvexa-backend`:
 
 ```powershell
 $env:MOCK_DATA = "false"   # "true" answers with sample data and saves nothing
-mvn spring-boot:test-run "-Dspring-boot.run.main-class=com.mlm.ecommerce.LocalServer"
+mvn spring-boot:test-run "-Dspring-boot.run.main-class=com.ayuvexa.backend.LocalServer"
 ```
 
 Then run `npm run dev` here. The dev server forwards `/api` to `VITE_API_PROXY_TARGET` (`http://localhost:5000`), so no CORS setup is needed.
@@ -35,7 +35,7 @@ Then run `npm run dev` here. The dev server forwards `/api` to `VITE_API_PROXY_T
 
 ### Tests
 
-`src/test/fakeApi.js` answers with the backend's sample data (`backend/mlm-services/src/main/resources/mock`). A test therefore fails if a service calls an endpoint the backend does not have.
+`src/test/fakeApi.js` answers with the backend's sample data (`backend/ayuvexa-backend/src/main/resources/mock`). A test therefore fails if a service calls an endpoint the backend does not have.
 
 ## State management (Redux Toolkit)
 
@@ -170,8 +170,8 @@ Defined in `.env.development`, `.env.staging`, `.env.production`; see `.env.exam
 ## Deployment (Docker + nginx)
 
 ```bash
-docker build -t mlm-frontend --build-arg VITE_API_BASE_URL=/api .
-docker run -p 8080:80 mlm-frontend
+docker build -t ayuvexa-frontend --build-arg VITE_API_BASE_URL=/api .
+docker run -p 8080:80 ayuvexa-frontend
 ```
 
 `nginx.conf` provides SPA fallback routing, gzip, long-term caching for hashed assets, no-cache for `index.html`, and basic security headers. Uncomment the `/api/` block to proxy to the backend container.

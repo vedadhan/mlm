@@ -1,8 +1,8 @@
 # Ayuvexa Lifecare: MLM Architecture and API Specification
 
-**Status:** revision 2. All seven phases of the [build order](#11-suggested-build-order) are built in `mlm-services`.
+**Status:** revision 2. All seven phases of the [build order](#11-suggested-build-order) are built in `ayuvexa-backend`.
 **Changed in revision 2:** spillover placement, configurable pair matching with caps, direct referral bonus, BV summary endpoints, and the three-step Razorpay flow.
-**Target:** Spring Boot 4.2.1, Java 17, package `com.mlm.ecommerce` (the existing `backend/mlm-services` project).
+**Target:** Spring Boot 4.2.1, Java 17, package `com.ayuvexa.backend` (the existing `backend/ayuvexa-backend` project).
 
 ## Contents
 

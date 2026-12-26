@@ -17,7 +17,7 @@ have free allowances. Check the [pricing calculator](https://cloud.google.com/pr
 ## Before you start
 
 - A Google Cloud project with billing switched on, and the Owner role in it.
-- The code pushed to GitHub, including `frontend/firebase.json` and `backend/mlm-services/.gcloudignore`.
+- The code pushed to GitHub, including `frontend/firebase.json` and `backend/ayuvexa-backend/.gcloudignore`.
 - **Use [Cloud Shell](https://shell.cloud.google.com)** for every command below. It is a Linux terminal in the browser with `gcloud`,
   `git` and Node already installed. The commands are not written for PowerShell, where a secret would also get an unwanted line break at its end.
 
@@ -26,21 +26,21 @@ have free allowances. Check the [pricing calculator](https://cloud.google.com/pr
 Cloud Shell forgets variables when it closes, so keep them in a file. Change the first two lines.
 
 ```bash
-cat > ~/mlm.env <<'EOF'
+cat > ~/ayuvexa.env <<'EOF'
 export PROJECT_ID=your-project-id
 export BUCKET=your-project-id-private-files
 export REGION=asia-south1
-export DB_INSTANCE=mlm-db
-export BACKEND_SA=mlm-backend@$PROJECT_ID.iam.gserviceaccount.com
-export JOBS_SA=mlm-jobs@$PROJECT_ID.iam.gserviceaccount.com
+export DB_INSTANCE=ayuvexa-db
+export BACKEND_SA=ayuvexa-backend@$PROJECT_ID.iam.gserviceaccount.com
+export JOBS_SA=ayuvexa-jobs@$PROJECT_ID.iam.gserviceaccount.com
 gcloud config set project $PROJECT_ID
 export PROJECT_NUMBER=$(gcloud projects describe $PROJECT_ID --format='value(projectNumber)')
-export API_URL=https://mlm-backend-$PROJECT_NUMBER.$REGION.run.app
+export API_URL=https://ayuvexa-backend-$PROJECT_NUMBER.$REGION.run.app
 EOF
-source ~/mlm.env
+source ~/ayuvexa.env
 ```
 
-**Run `source ~/mlm.env` again whenever you open a new Cloud Shell.** There is nothing secret in the file.
+**Run `source ~/ayuvexa.env` again whenever you open a new Cloud Shell.** There is nothing secret in the file.
 
 Get the code, and switch on the services:
 
@@ -57,8 +57,8 @@ gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregi
 One account for the backend, one for the scheduled jobs, and the right to build for Google's default build account:
 
 ```bash
-gcloud iam service-accounts create mlm-backend --display-name="MLM backend"
-gcloud iam service-accounts create mlm-jobs --display-name="MLM scheduled jobs"
+gcloud iam service-accounts create ayuvexa-backend --display-name="Ayuvexa backend"
+gcloud iam service-accounts create ayuvexa-jobs --display-name="Ayuvexa scheduled jobs"
 
 gcloud projects add-iam-policy-binding $PROJECT_ID --condition=None \
   --member=serviceAccount:$PROJECT_NUMBER-compute@developer.gserviceaccount.com --role=roles/run.builder
@@ -129,10 +129,10 @@ Never make it public. Product pictures are in it too, but the backend serves the
 ## 6. Backend
 
 ```bash
-cd ~/mlm/backend/mlm-services
+cd ~/mlm/backend/ayuvexa-backend
 DB_IP=$(gcloud sql instances describe $DB_INSTANCE --format='value(ipAddresses[0].ipAddress)')
 
-gcloud run deploy mlm-backend --source . --region=$REGION --allow-unauthenticated \
+gcloud run deploy ayuvexa-backend --source . --region=$REGION --allow-unauthenticated \
   --set-build-env-vars=GOOGLE_RUNTIME_VERSION=17 \
   --service-account=$BACKEND_SA --execution-environment=gen2 \
   --memory=1Gi --cpu=1 --max-instances=3 --timeout=900 \
@@ -157,7 +157,7 @@ curl -s $API_URL/api/config | head -c 200; echo
 If it does not start, read the reason:
 
 ```bash
-gcloud run services logs read mlm-backend --region=$REGION --limit=100
+gcloud run services logs read ayuvexa-backend --region=$REGION --limit=100
 ```
 
 | Message in the log | Reason |
@@ -173,18 +173,18 @@ They cancel unpaid orders, send refunds and calculate the weekly and monthly bon
 Two of Google's three free jobs are used.
 
 ```bash
-gcloud scheduler jobs create http mlm-payments --location=$REGION --schedule="*/5 * * * *" --time-zone=Asia/Kolkata \
+gcloud scheduler jobs create http ayuvexa-payments --location=$REGION --schedule="*/5 * * * *" --time-zone=Asia/Kolkata \
   --uri=$API_URL/api/internal/jobs/payments --http-method=POST --attempt-deadline=300s \
   --oidc-service-account-email=$JOBS_SA --oidc-token-audience=$API_URL
 
-gcloud scheduler jobs create http mlm-nightly --location=$REGION --schedule="30 0 * * *" --time-zone=Asia/Kolkata \
+gcloud scheduler jobs create http ayuvexa-nightly --location=$REGION --schedule="30 0 * * *" --time-zone=Asia/Kolkata \
   --uri=$API_URL/api/internal/jobs/nightly --http-method=POST --attempt-deadline=900s \
   --oidc-service-account-email=$JOBS_SA --oidc-token-audience=$API_URL
 
-gcloud scheduler jobs run mlm-payments --location=$REGION
+gcloud scheduler jobs run ayuvexa-payments --location=$REGION
 ```
 
-After a minute, **Cloud Scheduler** in the console must show **Success** for `mlm-payments`. If it failed with `401`, `JOBS_OIDC_AUDIENCE` or
+After a minute, **Cloud Scheduler** in the console must show **Success** for `ayuvexa-payments`. If it failed with `401`, `JOBS_OIDC_AUDIENCE` or
 `JOBS_SERVICE_ACCOUNT` of the backend differs from the job.
 
 ## 8. Website
@@ -209,7 +209,7 @@ firebase deploy --only hosting --project $PROJECT_ID
 The website is now at `https://PROJECT_ID.web.app`. For your own domain, open **Firebase console → Hosting → Add custom domain** and follow
 the steps. The HTTPS certificate is free.
 
-`firebase.json` holds the name `mlm-backend` and the region. If you change either in step 6, change it there too.
+`firebase.json` holds the name `ayuvexa-backend` and the region. If you change either in step 6, change it there too.
 
 ## 9. Test before telling anyone
 
@@ -223,13 +223,13 @@ the steps. The HTTPS certificate is free.
    Raise it then; the lock after five wrong passwords still protects each account:
 
    ```bash
-   gcloud run services update mlm-backend --region=$REGION --update-env-vars=APP_SECURITY_PUBLICREQUESTSPERMINUTE=600
+   gcloud run services update ayuvexa-backend --region=$REGION --update-env-vars=APP_SECURITY_PUBLICREQUESTSPERMINUTE=600
    ```
 
 6. Remove the first administrator's password from the settings. It is not needed any more:
 
    ```bash
-   gcloud run services update mlm-backend --region=$REGION --remove-secrets=ADMIN_PASSWORD
+   gcloud run services update ayuvexa-backend --region=$REGION --remove-secrets=ADMIN_PASSWORD
    gcloud secrets delete ADMIN_PASSWORD
    ```
 
@@ -238,25 +238,25 @@ the steps. The HTTPS certificate is free.
 - **Company details for invoices.** The `^|^` allows commas in the address:
 
   ```bash
-  gcloud run services update mlm-backend --region=$REGION \
+  gcloud run services update ayuvexa-backend --region=$REGION \
     --update-env-vars="^|^COMPANY_GSTIN=YOUR_GSTIN|COMPANY_ADDRESS=Street, City, PIN|COMPANY_STATE=Uttar Pradesh"
   ```
 
 - **Razorpay,** once it has approved the business. Create the secrets `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET`
-  as in step 4, including the right to read them, and add all three with `gcloud run services update mlm-backend --region=$REGION --update-secrets=...`.
+  as in step 4, including the right to read them, and add all three with `gcloud run services update ayuvexa-backend --region=$REGION --update-secrets=...`.
   In the Razorpay dashboard, register `https://YOUR_DOMAIN/api/payments/webhook` for `payment.captured`, `payment.failed`, `order.paid` and `refund.processed`.
   Try it with test keys first. Until then members can pay only from their wallet. **Never set `RAZORPAY_MOCK=true`:** orders would be free.
 - **The plan.** Set the approved percentages and caps, then switch `plan.confirmed` on. Until then no matching, direct referral or monthly bonus is paid.
-  There is no screen for this yet; see [the backend README](backend/mlm-services/README.md#before-the-first-live-order).
+  There is no screen for this yet; see [the backend README](backend/ayuvexa-backend/README.md#before-the-first-live-order).
 - Company bank accounts, products, and the phone number and address in `frontend/src/config/company.js`.
 
 ## Updating later
 
 ```bash
-source ~/mlm.env && cd ~/mlm && git pull
+source ~/ayuvexa.env && cd ~/mlm && git pull
 
 # Backend: keeps all settings. New database scripts run by themselves.
-cd ~/mlm/backend/mlm-services && gcloud run deploy mlm-backend --source . --region=$REGION
+cd ~/mlm/backend/ayuvexa-backend && gcloud run deploy ayuvexa-backend --source . --region=$REGION
 
 # Website
 cd ~/mlm/frontend && npm ci --ignore-scripts && npm run build && firebase deploy --only hosting --project $PROJECT_ID
@@ -267,8 +267,8 @@ Publish the backend first when both change.
 **To go back:**
 
 - **Website:** Firebase console → Hosting → the older release → **Roll back**.
-- **Backend:** `gcloud run revisions list --service=mlm-backend --region=$REGION`, then
-  `gcloud run services update-traffic mlm-backend --region=$REGION --to-revisions=REVISION=100`.
+- **Backend:** `gcloud run revisions list --service=ayuvexa-backend --region=$REGION`, then
+  `gcloud run services update-traffic ayuvexa-backend --region=$REGION --to-revisions=REVISION=100`.
   Afterwards new versions stay switched off until you run the same command with `--to-latest`.
 - **Database changes are not undone** by going back. Take a backup before a release that contains a new `V` script:
   `gcloud sql backups create --instance=$DB_INSTANCE`.
@@ -279,5 +279,5 @@ Cloud Run stops the backend when nobody uses it, and Spring Boot needs a while t
 keeps it awake. If the first page is still slow, keep one instance running (this costs more):
 
 ```bash
-gcloud run services update mlm-backend --region=$REGION --min-instances=1
+gcloud run services update ayuvexa-backend --region=$REGION --min-instances=1
 ```

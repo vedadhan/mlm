@@ -3,7 +3,7 @@
     "public": "dist",
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
     "rewrites": [
-      { "source": "/api/**", "run": { "serviceId": "mlm-backend", "region": "asia-south1" } },
+      { "source": "/api/**", "run": { "serviceId": "ayuvexa-backend", "region": "asia-south1" } },
       { "source": "!/assets/**", "destination": "/index.html" }
     ],
     "headers": [

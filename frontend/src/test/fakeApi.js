@@ -7,7 +7,7 @@ import apiClient from '@/services/api/client';
 
 // Answers API calls in tests with the backend's own sample data (what MOCK_DATA=true serves), so a test
 // fails when a service calls an endpoint the backend does not have.
-const MOCK_DIR = resolve(process.cwd(), '../backend/mlm-services/src/main/resources/mock');
+const MOCK_DIR = resolve(process.cwd(), '../backend/ayuvexa-backend/src/main/resources/mock');
 const json = (file) => JSON.parse(readFileSync(resolve(MOCK_DIR, file), 'utf8'));
 
 export const MEMBER = Object.freeze({ userId: 'AYU100245', password: 'demo@123' });

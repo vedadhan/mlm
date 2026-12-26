@@ -20,8 +20,9 @@ const adminService = {
 
   // ---------- KYC ----------
   getKycRequests: () => get('/admin/kyc'),
-  // Applies to every document that is waiting for review
-  reviewKyc: (id, status, remark = null) => put(path`/admin/kyc/${id}`, { status, remark }),
+  // Decides about one document. Returns the member, with the new state of all documents.
+  reviewKyc: (id, { documentId, status, remark = null }) =>
+    put(path`/admin/kyc/${id}`, { documentId, status, remark }),
 
   // ---------- finance ----------
   getWithdrawals: () => get('/admin/withdrawals'),

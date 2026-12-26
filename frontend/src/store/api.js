@@ -169,7 +169,7 @@ export const api = createApi({
 
     getKycRequests: build.query(query(() => adminService.getKycRequests(), ['Members'])),
     reviewKyc: build.mutation(
-      mutation(({ id, status, remark }) => adminService.reviewKyc(id, status, remark), ['Members']),
+      mutation(({ id, ...decision }) => adminService.reviewKyc(id, decision), ['Members']),
     ),
 
     getWithdrawals: build.query(query(() => adminService.getWithdrawals(), ['Withdrawals'])),

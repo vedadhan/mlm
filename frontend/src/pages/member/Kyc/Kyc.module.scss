@@ -15,6 +15,13 @@
   }
 }
 
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: space(2);
+  margin-bottom: space(6);
+}
+
 .grid {
   display: grid;
   gap: space(5);

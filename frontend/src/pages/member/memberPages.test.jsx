@@ -19,6 +19,23 @@ const bodyOf = (calls, endpoint) => calls.filter((c) => c.endpoint === endpoint)
 describe('member pages', () => {
   beforeEach(() => window.localStorage.clear());
 
+  it('tells the member which documents are open and why one was rejected', async () => {
+    const pan = { status: 'rejected', fileName: 'pan.png', updatedAt: null, remark: 'Not readable' };
+    fakeApi({
+      'GET /members/{memberId}': () => ({
+        id: 'AYU100245',
+        kycStatus: 'rejected',
+        kyc: { pan, bank: { status: 'pending', fileName: 'b.png' } },
+      }),
+    });
+    await renderPage(Kyc, 'member');
+    expect(await screen.findByText(/Reason: Not readable\./)).toBeInTheDocument();
+    const summary = screen.getByRole('status');
+    expect(summary).toHaveTextContent('Still to upload: Aadhaar Card');
+    expect(summary).toHaveTextContent('Rejected, to upload again: PAN Card');
+    expect(summary).toHaveTextContent('Waiting for approval: Bank Passbook');
+  });
+
   it('shows the dashboard tiles and referral links', async () => {
     fakeApi();
     await renderPage(Dashboard, 'member');

@@ -1,12 +1,13 @@
 import { Info } from 'lucide-react';
 
+import { StatusBadge } from '@/components/common/Badge/Badge';
 import Card from '@/components/common/Card/Card';
 import FileDrop from '@/components/common/FileDrop/FileDrop';
 import Loader from '@/components/common/Loader/Loader';
 import useAsyncAction from '@/hooks/useAsyncAction';
 import useAuth from '@/hooks/useAuth';
 import useToast from '@/hooks/useToast';
-import { KYC_DOCUMENTS } from '@/config/company';
+import { kycDocuments, kycOpenItems } from '@/utils/kyc';
 import { queryState, useGetProfileQuery, useUploadKycMutation } from '@/store/api';
 
 import styles from './Kyc.module.scss';
@@ -19,6 +20,8 @@ export default function Kyc() {
   const { run, pending } = useAsyncAction();
 
   if (loading) return <Loader />;
+
+  const open = kycOpenItems(member);
 
   const upload = async (doc, file) => {
     await run(
@@ -36,22 +39,31 @@ export default function Kyc() {
           is approved. Approved documents cannot be changed — contact support if you need an update.
         </span>
       </div>
+      <div className={styles.summary} role="status">
+        {open.length === 0 ? (
+          <p>All your documents are approved.</p>
+        ) : (
+          open.map((group) => (
+            <p key={group.status}>
+              <StatusBadge status={group.status} /> {group.label}: <strong>{group.names}</strong>
+            </p>
+          ))
+        )}
+      </div>
       <div className={styles.grid}>
-        {KYC_DOCUMENTS.map((doc) => {
-          const state = member.kyc?.[doc.id] ?? { status: 'not_uploaded' };
-          return (
-            <FileDrop
-              key={doc.id}
-              title={doc.name}
-              purpose={doc.purpose}
-              status={state.status}
-              fileName={state.fileName}
-              disabled={pending}
-              onSelect={(file) => upload(doc, file)}
-              onError={toast.error}
-            />
-          );
-        })}
+        {kycDocuments(member).map((doc) => (
+          <FileDrop
+            key={doc.id}
+            title={doc.name}
+            purpose={doc.purpose}
+            status={doc.status}
+            fileName={doc.fileName}
+            remark={doc.remark}
+            disabled={pending}
+            onSelect={(file) => upload(doc, file)}
+            onError={toast.error}
+          />
+        ))}
       </div>
     </Card>
   );

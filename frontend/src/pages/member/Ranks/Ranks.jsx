@@ -52,7 +52,10 @@ export default function Ranks() {
 
       <div className="grid-2">
         {next && (
-          <Card title={`Promotion to ${next.name}`} subtitle="Cumulative BV since joining">
+          <Card
+            title={`Promotion to ${next.name}`}
+            subtitle="BV since joining, from delivered orders and activations"
+          >
             <div className={styles.stack}>
               <ProgressBar label="Self BV" value={progress.selfBv} max={next.selfBv} format={formatNumber} />
               <ProgressBar
@@ -71,7 +74,10 @@ export default function Ranks() {
           </Card>
         )}
         {current && (
-          <Card title={`Maintaining ${current.name}`} subtitle="New BV in the last 4 weeks">
+          <Card
+            title={`Maintaining ${current.name}`}
+            subtitle="New BV this month, from delivered orders and activations"
+          >
             <div className={styles.stack}>
               <ProgressBar
                 label="Left group BV"

@@ -69,6 +69,16 @@ public abstract class ShopTestBase {
 				SELECT m.code FROM members m WHERE m.parent_id IS NULL AND m.left_bv + m.right_bv + m.self_bv <> (
 				  WITH RECURSIVE down AS (SELECT m.id UNION ALL SELECT c.id FROM down JOIN members c ON c.parent_id = down.id)
 				  SELECT COALESCE(SUM(e.bv), 0) FROM bv_entries e JOIN down ON down.id = e.member_id)""");
+		assertNone("members whose rank totals disagree with delivered orders", """
+				WITH counted AS (SELECT e.member_id, e.bv, e.dp_amount FROM bv_entries e
+				  WHERE e.source_type IN ('ACTIVATION', 'ADJUSTMENT')
+				     OR (e.source_type = 'ORDER' AND e.source_ref IN (SELECT code FROM orders WHERE status = 'DELIVERED')))
+				SELECT m.code FROM members m
+				WHERE m.rank_self_bv <> (SELECT COALESCE(SUM(bv), 0) FROM counted WHERE member_id = m.id)
+				   OR m.rank_self_dp <> (SELECT COALESCE(SUM(dp_amount), 0) FROM counted WHERE member_id = m.id)
+				   OR (m.parent_id IS NULL AND m.rank_left_bv + m.rank_right_bv + m.rank_self_bv <> (
+				  WITH RECURSIVE down AS (SELECT m.id UNION ALL SELECT c.id FROM down JOIN members c ON c.parent_id = down.id)
+				  SELECT COALESCE(SUM(e.bv), 0) FROM counted e JOIN down ON down.id = e.member_id))""");
 	}
 
 	private void assertNone(String what, String sql) {

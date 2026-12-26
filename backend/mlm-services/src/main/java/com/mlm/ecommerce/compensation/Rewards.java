@@ -49,7 +49,8 @@ class Rewards {
 	/** Every rank, lowest first, with how far the member has come. */
 	List<RewardStatus> of(String memberCode) {
 		return jdbc.sql("""
-				SELECT r.level, r.name, COALESCE(a.gift, r.gift) AS gift, r.promo_bv, m.left_bv, m.right_bv,
+				SELECT r.level, r.name, COALESCE(a.gift, r.gift) AS gift, r.promo_bv,
+				       m.rank_left_bv AS left_bv, m.rank_right_bv AS right_bv,
 				       CASE a.delivery_status WHEN 'DELIVERED' THEN 'delivered' WHEN 'PENDING' THEN 'achieved' ELSE 'pending' END AS status,
 				       a.achieved_at, a.delivered_at
 				FROM members m CROSS JOIN ranks r LEFT JOIN member_ranks a ON a.member_id = m.id AND a.rank_level = r.level

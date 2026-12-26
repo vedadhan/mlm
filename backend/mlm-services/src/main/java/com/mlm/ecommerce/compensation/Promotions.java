@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Awards ranks as soon as they are reached. A rank is never taken back. */
+/** Awards ranks as soon as they are reached. A rank is never taken back, so only delivered orders count. */
 @Component
 public class Promotions {
 
@@ -38,10 +38,12 @@ public class Promotions {
 	@Transactional(propagation = Propagation.MANDATORY)
 	public void check(long buyerId) {
 		List<Candidate> candidates = jdbc.sql(BinaryTree.ANCESTORS + """
-				SELECT m.id, m.code, m.rank_level, m.self_dp, m.self_bv, m.left_bv, m.right_bv
+				SELECT m.id, m.code, m.rank_level, m.rank_self_dp AS self_dp, m.rank_self_bv AS self_bv,
+				       m.rank_left_bv AS left_bv, m.rank_right_bv AS right_bv
 				FROM members m JOIN ranks r ON r.level = m.rank_level + 1
-				WHERE (m.id = :member OR m.id IN (SELECT id FROM up)) AND m.self_bv >= r.self_bv
-				  AND m.left_bv >= r.promo_bv AND m.right_bv >= r.promo_bv AND m.self_dp >= COALESCE(r.qualify_dp, 0)""")
+				WHERE (m.id = :member OR m.id IN (SELECT id FROM up)) AND m.rank_self_bv >= r.self_bv
+				  AND m.rank_left_bv >= r.promo_bv AND m.rank_right_bv >= r.promo_bv
+				  AND m.rank_self_dp >= COALESCE(r.qualify_dp, 0)""")
 			.param("member", buyerId)
 			.query(Candidate.class)
 			.list();

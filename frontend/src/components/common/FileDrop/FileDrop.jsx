@@ -9,7 +9,7 @@ const ACCEPT = '.jpg,.jpeg,.png,.pdf';
 const MAX_BYTES = 2 * 1024 * 1024;
 
 // KYC document tile. Calls onSelect(file) for valid files and onError(message) otherwise.
-export default function FileDrop({ title, purpose, status, fileName, onSelect, onError, disabled }) {
+export default function FileDrop({ title, purpose, status, fileName, remark, onSelect, onError, disabled }) {
   const id = useId();
   const locked = disabled || status === 'approved';
 
@@ -35,6 +35,11 @@ export default function FileDrop({ title, purpose, status, fileName, onSelect, o
       <span className={styles.purpose}>{purpose}</span>
       <span className={styles.file}>{fileName ?? 'JPG, PNG or PDF · max 2 MB'}</span>
       <StatusBadge status={status} />
+      {status === 'rejected' && (
+        <span className={styles.remark}>
+          {remark ? `Reason: ${remark}. ` : ''}Choose a new file to upload it again.
+        </span>
+      )}
     </label>
   );
 }

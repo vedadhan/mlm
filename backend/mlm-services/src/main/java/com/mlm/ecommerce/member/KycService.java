@@ -102,7 +102,7 @@ class KycService {
 		return document;
 	}
 
-	/** Section 5.11: pending first, then rejected, then approved only if all three are. */
+	/** Section 5.11: pending first, then rejected, then approved only if all three are; partial if some are. */
 	private void updateOverallStatus(long memberId) {
 		jdbc.sql("""
 				UPDATE members SET kyc_status = (
@@ -110,6 +110,7 @@ class KycService {
 				    WHEN bool_or(status = 'PENDING') THEN 'PENDING'
 				    WHEN bool_or(status = 'REJECTED') THEN 'REJECTED'
 				    WHEN count(*) FILTER (WHERE status = 'APPROVED') = 3 THEN 'APPROVED'
+				    WHEN bool_or(status = 'APPROVED') THEN 'PARTIAL'
 				    ELSE 'NOT_UPLOADED' END
 				  FROM kyc_documents WHERE member_id = :id AND is_current)
 				WHERE id = :id""").param("id", memberId).update();

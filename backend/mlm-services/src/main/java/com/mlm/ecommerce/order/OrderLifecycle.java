@@ -145,6 +145,7 @@ public class OrderLifecycle {
 				}
 				setStatus(order.id(), "SHIPPED", "DELIVERED", admin.userId());
 				incomes.orderDelivered(code);
+				bv.orderDelivered(code);
 			}
 			case "cancelled" -> {
 				require(Set.of("PENDING", "CONFIRMED", "SHIPPED").contains(from), from);

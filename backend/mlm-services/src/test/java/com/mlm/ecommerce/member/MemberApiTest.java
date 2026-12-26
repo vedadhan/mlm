@@ -328,7 +328,10 @@ class MemberApiTest {
 
 		api.upload(path + "pan", "pan.png", PNG, token);
 		api.upload(path + "aadhaar", "a.png", PNG, token);
-		assertThat(api.send("PUT", "/admin/kyc/" + id, "{\"status\":\"approved\"}", admin).text("kycStatus")).isEqualTo("not_uploaded");
+		assertThat(api.send("PUT", "/admin/kyc/" + id, "{\"status\":\"approved\"}", admin).text("kycStatus")).isEqualTo("partial");
+		assertThat(api.get("/admin/kyc", admin).raw().body()).as("still listed, so the approval can be seen").contains(id);
+		assertThat(api.get("/admin/kyc?status=partial", admin).raw().body()).contains(id);
+		assertThat(api.get("/admin/kyc?status=approved", admin).raw().body()).doesNotContain(id);
 		api.upload(path + "bank", "b.png", PNG, token);
 		assertThat(api.send("PUT", "/admin/kyc/" + id, "{\"status\":\"approved\"}", admin).text("kycStatus")).isEqualTo("approved");
 		assertThat(api.upload(path + "bank", "b.png", PNG, token).status()).isEqualTo(409);

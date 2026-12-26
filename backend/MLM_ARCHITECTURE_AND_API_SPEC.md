@@ -247,6 +247,10 @@ CREATE TABLE members (
   self_dp       NUMERIC(14,2) NOT NULL DEFAULT 0,
   left_bv       BIGINT NOT NULL DEFAULT 0,                -- lifetime
   right_bv      BIGINT NOT NULL DEFAULT 0,                -- lifetime
+  rank_self_bv  BIGINT NOT NULL DEFAULT 0,                -- the same four without undelivered orders, for ranks
+  rank_self_dp  NUMERIC(14,2) NOT NULL DEFAULT 0,
+  rank_left_bv  BIGINT NOT NULL DEFAULT 0,
+  rank_right_bv BIGINT NOT NULL DEFAULT 0,
   carry_forward_left_bv  BIGINT NOT NULL DEFAULT 0,       -- unmatched after the last closing
   carry_forward_right_bv BIGINT NOT NULL DEFAULT 0,
   rank_level    INT    NOT NULL DEFAULT 0,
@@ -756,12 +760,13 @@ Placement and BV posting both take one PostgreSQL advisory lock (`pg_advisory_xa
 - Each member has four running totals: `leftBv` and `rightBv` (lifetime), and `carryForwardLeftBv` and `carryForwardRightBv` (unmatched after the last closing).
 - **PV** is stored on products and packages and totalled on orders, because you asked for it and the demo screens show it. No rule in the company plan uses it.
 - BV is posted when an order is **paid** or an ID is **activated**. It is reversed when an order is cancelled.
+- **Ranks count an order only from its delivery**, in separate `rank_` totals. See [5.6](#56-ranks).
 
 Posting BV for a member, in the same transaction that confirms the order:
 
 1. Insert a `bv_entries` row.
 2. Add the BV to the buyer's `self_bv`, and for orders the DP to `self_dp`.
-3. Add the BV to the correct side of every ancestor, in lifetime, day, week and month totals.
+3. Add the BV to the correct side of every ancestor, in lifetime, day and week totals.
 
 ```sql
 WITH RECURSIVE up AS (
@@ -775,7 +780,10 @@ UPDATE members m
   FROM up WHERE m.id = up.id;
 ```
 
-4. Check rank promotion for the buyer and those ancestors.
+When the order is **delivered**, or at once for an activation:
+
+1. Add the same amounts to the `rank_` totals of the buyer and every ancestor, and to the ancestors' month totals.
+2. Check rank promotion for the buyer and those ancestors.
 
 ### 5.3 Incentives
 
@@ -895,10 +903,11 @@ Ranks are seeded from the PDF. BV figures are required on **each** side.
 | 14 | AYU-Ojas | – | 5,000 | 20 crore | 1 crore | 7.6 crore | 1 crore | Trip 3N/4D (New York) with couple |
 | 15 | AYU-Agni | – | 5,000 | 40 crore | 2 crore | 15.5 crore | 2 crore | Trip 4N/5D (Dubai) with couple |
 
-- **Promotion** uses lifetime totals: `self_dp`, `self_bv`, `left_bv` and `right_bv` must all reach the rank's values.
+- **Promotion** uses lifetime totals: self DP, self BV, left BV and right BV must all reach the rank's values.
+- **Only delivered orders count**, for the member's own purchases and the team's. Until delivery an order can be cancelled for a full refund, but a rank and its bonuses are never taken back. Activations cannot be cancelled and count at once. Matching still counts an order when it is paid, because a cancellation is recovered from later BV.
 - Ranks are awarded in order. A member who qualifies for two at once receives both sets of rewards.
-- **A rank is never lost.** Later cancellations do not remove it.
-- **Maintenance** checks one calendar month's new BV on both sides, against the rank held **when the month began**. The first check therefore covers the first full month after promotion, and a member promoted mid-month is still paid for the old rank that month. The member must be active. (The mock approximates a month as the last four weekly closings.)
+- **A rank is never lost.**
+- **Maintenance** checks one calendar month's new BV on both sides (an order counts in the month it is delivered), against the rank held **when the month began**. The first check therefore covers the first full month after promotion, and a member promoted mid-month is still paid for the old rank that month. The member must be active. (The mock approximates a month as the last four weekly closings.)
 - The bonus is for that rank only. Missing its target pays nothing, even if a lower rank's target was met.
 
 ### 5.7 Activation
@@ -958,6 +967,8 @@ The frontend has no "confirmed" status, so names are translated:
 | `CANCELLED` | `cancelled` | Final |
 
 **On creating an order:** prices are read from the database, never from the request. Stock is **reserved** from the batch that expires first, skipping expired batches, so two people cannot pay for the last item. The wallet part is debited.
+
+**On delivery:** the order starts to count for ranks, and retail profit and the direct referral bonus are paid.
 
 **On confirmation:** reserved stock is **deducted**, BV is propagated up the tree, the ID is activated if applicable, the invoice is issued, and ordered items leave the cart.
 
@@ -1042,7 +1053,12 @@ A member's overall `kycStatus` is the first match:
 1. Any document pending: `pending`
 2. Any document rejected: `rejected`
 3. All three approved: `approved`
-4. Otherwise: `not_uploaded` (incomplete)
+4. One or two approved, the rest not uploaded: `partial`
+5. Otherwise: `not_uploaded`
+
+**Screens.** The admin approves or rejects each document separately (`documentId` in the request), and sees all three with their status, including those not uploaded yet. The member's Upload KYC page lists what is still to upload, to upload again, and waiting for approval.
+
+The admin's **Approved** tab lists `approved` and `partial` members, and shows the status of each document. With `withdrawal.kyc_policy` set to `ALL`, a `partial` member cannot withdraw yet.
 
 Ask members for a **masked Aadhaar** (last four digits visible). Files are stored privately, and each admin view is written to the audit log.
 
@@ -1342,7 +1358,7 @@ A **MemberSummary** plus child nodes. At the deepest level returned, `left` and 
 
 ### RankProgress
 
-`current` is null for an unranked member; `next` is null at the top rank.
+`current` is null for an unranked member; `next` is null at the top rank. All volumes leave out orders that are not delivered yet, so they can be lower than the BV on the [Member](#member).
 
 <!-- shape: member.getRankProgress -->
 ```json

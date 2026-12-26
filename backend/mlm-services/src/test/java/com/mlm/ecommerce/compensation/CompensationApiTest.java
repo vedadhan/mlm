@@ -425,7 +425,8 @@ class CompensationApiTest extends ShopTestBase {
 		assertThat(mine.get(0).get("status").asString()).isEqualTo("achieved");
 		assertThat(mine.get(3).get("status").asString()).isEqualTo("pending");
 		assertThat(mine.get(3).get("achievedAt").isNull()).isTrue();
-		JsonNode rewards = api.get("/admin/rewards", admin).body();
+		List<JsonNode> rewards = api.get("/admin/rewards", admin).body().valueStream()
+			.filter(row -> row.get("memberId").asString().equals(me)).toList();
 		assertThat(rewards).hasSize(3);
 		String id = rewards.get(2).get("id").asString();
 		Reply delivered = api.post("/admin/rewards/" + id + "/deliver", "{\"remark\":\" Handed over \"}", admin);
@@ -436,6 +437,46 @@ class CompensationApiTest extends ShopTestBase {
 		assertThat(again.text("message")).isEqualTo("This reward is already delivered");
 		assertThat(api.post("/admin/rewards/RWD1/deliver", "{}", admin).status()).isEqualTo(404);
 		assertThat(mine("/rewards").body().valueStream().filter(row -> row.get("status").asString().equals("delivered"))).hasSize(1);
+	}
+
+	/** Otherwise a member could order, collect the rank bonus, and cancel for a full refund. */
+	@Test
+	void anOrderCountsForRanksOnlyWhenDelivered() {
+		LocalDate today = BusinessTime.today(clock);
+		post(left, 7000, today);
+		post(right, 6900, today);
+		post(me, 500, "2500", today);
+		String cancelled = orderBy(right);
+		assertThat(rank(me)).as("7100 on the right, 200 of it not delivered").isZero();
+		JsonNode progress = mine("/rank-progress").body();
+		assertThat(progress.get("rightBv").asInt()).isEqualTo(6900);
+		assertThat(progress.get("monthRightBv").asInt()).isEqualTo(6900);
+		assertThat(mine("/rewards").body().get(0).get("rightBv").asInt()).isEqualTo(6900);
+		assertThat(mine("").body().get("rightBv").asInt()).as("matching counts it already").isEqualTo(7100);
+		setOrder(cancelled, "cancelled");
+		assertThat(mine("/rank-progress").body().get("rightBv").asInt()).as("nothing to take back").isEqualTo(6900);
+		assertThat(rank(me)).isZero();
+		assertThat(mine("/incomes").body()).isEmpty();
+
+		String kept = orderBy(right);
+		setOrder(kept, "shipped");
+		assertThat(rank(me)).as("a shipped order can still be cancelled").isZero();
+		deliver(kept);
+		assertThat(rank(me)).isEqualTo(1);
+		assertThat(mine("/rank-progress").body().get("monthRightBv").asInt()).isEqualTo(7100);
+		assertThat(mine("/incomes?type=growth-bonus").body()).hasSize(1);
+	}
+
+	@Test
+	void ownPurchasesCountForRanksOnlyWhenDelivered() {
+		LocalDate today = BusinessTime.today(clock);
+		post(left, 7000, today);
+		post(right, 7000, today);
+		post(me, 300, "2080", today);
+		String order = orderBy(me); // 200 BV and 420 DP
+		assertThat(rank(me)).isZero();
+		deliver(order);
+		assertThat(rank(me)).isEqualTo(1);
 	}
 
 	@Test
@@ -673,7 +714,11 @@ class CompensationApiTest extends ShopTestBase {
 	}
 
 	private void deliver(String order) {
-		Reply reply = api.send("PUT", "/admin/orders/" + order + "/status", "{\"status\":\"delivered\"}", admin);
+		setOrder(order, "delivered");
+	}
+
+	private void setOrder(String order, String status) {
+		Reply reply = api.send("PUT", "/admin/orders/" + order + "/status", "{\"status\":\"%s\"}".formatted(status), admin);
 		assertThat(reply.status()).as(reply.raw().body()).isEqualTo(200);
 	}
 

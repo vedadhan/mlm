@@ -10,6 +10,7 @@ const STATUS = {
   paid: ['success', 'Paid'],
   unpaid: ['warning', 'Unpaid'],
   approved: ['success', 'Approved'],
+  partial: ['info', 'Partly approved'],
   pending: ['warning', 'Pending'],
   rejected: ['danger', 'Rejected'],
   not_uploaded: ['neutral', 'Not uploaded'],

@@ -60,6 +60,10 @@ class TreeAndBvTest {
 		long self;
 		long leftBv;
 		long rightBv;
+		/** Delivered volume only. */
+		long rankSelf;
+		long rankLeft;
+		long rankRight;
 
 		Node endOf(String side) {
 			Node node = this;
@@ -82,22 +86,33 @@ class TreeAndBvTest {
 			Node buyer = nodes.get(random.nextInt(nodes.size()));
 			long bv = random.nextInt(-200, 1000);
 			post(buyer.id, "R" + i, bv);
+			boolean delivered = random.nextBoolean();
+			if (delivered) {
+				ledger.orderDelivered("R" + i);
+				buyer.rankSelf += bv;
+			}
 			buyer.self += bv;
 			for (Node child = buyer, up = buyer.parent; up != null; child = up, up = up.parent) {
 				if (up.left == child) {
 					up.leftBv += bv;
+					up.rankLeft += delivered ? bv : 0;
 				}
 				else {
 					up.rightBv += bv;
+					up.rankRight += delivered ? bv : 0;
 				}
 			}
 		}
 		for (Node node : nodes) {
 			assertThat(row(node.id)).as(node.code).isEqualTo(new Row(node.parent == null ? null : node.parent.id,
 					node.depth, node.leftCount, node.rightCount, node.self, node.leftBv, node.rightBv));
-			for (String period : List.of("DAY", "WEEK", "MONTH")) {
+			for (String period : List.of("DAY", "WEEK")) {
 				assertThat(period(node.id, period)).isEqualTo(List.of(node.leftBv, node.rightBv));
 			}
+			assertThat(period(node.id, "MONTH")).isEqualTo(List.of(node.rankLeft, node.rankRight));
+			assertThat(jdbc.sql("SELECT rank_self_bv || '/' || rank_left_bv || '/' || rank_right_bv FROM members WHERE id = :id")
+				.param("id", node.id).query(String.class).single())
+				.isEqualTo(node.rankSelf + "/" + node.rankLeft + "/" + node.rankRight);
 		}
 		Node root = nodes.get(0);
 		assertThat(reports.downline(root.code, "all")).hasSize(80);

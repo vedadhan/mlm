@@ -74,16 +74,68 @@ describe('admin pages', () => {
     );
   });
 
-  it('shows the uploaded document before a KYC decision', async () => {
-    const calls = fakeApi();
+  it('decides about each KYC document separately', async () => {
+    const doc = (status, remark = null) => ({ status, fileName: 'scan.png', updatedAt: null, remark });
+    const missing = { status: 'not_uploaded', fileName: null, updatedAt: null, remark: null };
+    let member = {
+      id: 'AYU1',
+      name: 'Two Docs',
+      kycStatus: 'pending',
+      kyc: { aadhaar: doc('pending'), pan: doc('pending'), bank: missing },
+    };
+    const calls = fakeApi({
+      'GET /admin/kyc': () => [member],
+      'PUT /admin/kyc/{memberId}': ({ body }) => {
+        const kyc = { ...member.kyc, [body.documentId]: doc(body.status, body.remark) };
+        const waiting = Object.values(kyc).some((d) => d.status === 'pending');
+        member = { ...member, kyc, kycStatus: waiting ? 'pending' : 'rejected' };
+        return member;
+      },
+    });
     await renderPage(AdminKyc, 'admin');
+    expect(await screen.findByText('Not uploaded')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Review' }));
     await userEvent.click((await screen.findAllByRole('button', { name: 'Review' }))[0]);
     expect(await dialog().findByRole('img')).toHaveAttribute('src', 'blob:picture');
-    expect(dialog().getByRole('button', { name: 'Reject' })).toBeDisabled();
-    await userEvent.click(dialog().getByRole('button', { name: 'Approve' }));
+    await userEvent.click(dialog().getByRole('tab', { name: 'Bank Passbook' }));
+    expect(dialog().getByText('Bank Passbook is not uploaded yet')).toBeInTheDocument();
+    expect(dialog().queryByRole('button', { name: /^Approve/ })).toBeNull();
+
+    await userEvent.click(dialog().getByRole('tab', { name: 'Aadhaar Card' }));
+    expect(dialog().getByRole('button', { name: 'Reject Aadhaar Card' })).toBeDisabled();
+    await userEvent.click(dialog().getByRole('button', { name: 'Approve Aadhaar Card' }));
+    // The dialog moves on to the next waiting document
+    await userEvent.type(await dialog().findByLabelText(/Remark/), 'Blurred');
+    await userEvent.click(await dialog().findByRole('button', { name: 'Reject PAN Card' }));
     await waitFor(() =>
-      expect(bodyOf(calls, 'PUT /admin/kyc/{memberId}')).toEqual([{ status: 'approved', remark: null }]),
+      expect(bodyOf(calls, 'PUT /admin/kyc/{memberId}')).toEqual([
+        { documentId: 'aadhaar', status: 'approved', remark: null },
+        { documentId: 'pan', status: 'rejected', remark: 'Blurred' },
+      ]),
     );
+    await waitFor(() => expect(document.querySelector('dialog[open]')).toBeNull());
+  });
+
+  it('keeps a partly approved member under Approved', async () => {
+    const doc = (status) => ({ status, fileName: `${status}.pdf`, updatedAt: null, remark: null });
+    const missing = { status: 'not_uploaded', fileName: null, updatedAt: null, remark: null };
+    fakeApi({
+      'GET /admin/kyc': () => [
+        {
+          id: 'AYU1',
+          name: 'Part Done',
+          kycStatus: 'partial',
+          kyc: { aadhaar: doc('approved'), pan: missing, bank: missing },
+        },
+      ],
+    });
+    await renderPage(AdminKyc, 'admin');
+    await userEvent.click(await screen.findByRole('tab', { name: /Approved/ }));
+    expect(await screen.findByText('Part Done')).toBeInTheDocument();
+    expect(screen.getByText('Partly approved')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'View' }));
+    expect(await dialog().findByText(/approved.pdf/)).toBeInTheDocument();
+    expect(dialog().queryByRole('button', { name: /^Approve/ })).toBeNull();
   });
 
   it('opens the largest tree and downline first', async () => {

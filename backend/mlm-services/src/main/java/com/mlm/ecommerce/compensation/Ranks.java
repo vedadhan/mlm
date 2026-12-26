@@ -27,7 +27,10 @@ public class Ranks {
 			long maintBv, BigDecimal maintBonus, String gift, String giftIcon) {
 	}
 
-	/** @param current null when unranked; {@code next} is null at the top */
+	/**
+	 * All volumes are those that count for ranks: orders from their delivery on, and activations.
+	 * @param current null when unranked; {@code next} is null at the top
+	 */
 	public record RankProgress(Rank current, Rank next, long selfBv, BigDecimal selfDp, long leftBv, long rightBv,
 			long monthLeftBv, long monthRightBv, boolean maintained) {
 	}
@@ -44,7 +47,8 @@ public class Ranks {
 
 	public RankProgress progress(String memberCode) {
 		Totals t = jdbc.sql("""
-				SELECT m.rank_level, m.self_bv, m.self_dp, m.left_bv, m.right_bv,
+				SELECT m.rank_level, m.rank_self_bv AS self_bv, m.rank_self_dp AS self_dp,
+				       m.rank_left_bv AS left_bv, m.rank_right_bv AS right_bv,
 				       COALESCE(p.left_bv, 0) AS month_left, COALESCE(p.right_bv, 0) AS month_right
 				FROM members m
 				LEFT JOIN member_period_bv p ON p.member_id = m.id AND p.period_type = 'MONTH' AND p.period_start = :month

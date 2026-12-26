@@ -69,6 +69,19 @@ SELECT m.id, t.type FROM members m CROSS JOIN (VALUES ('INCOME'), ('TOPUP')) AS 
 WHERE m.code = 'AYU100245'
 ON CONFLICT DO NOTHING;
 
+-- Opening balances, with the ledger entries that explain them.
+WITH opening AS (
+  INSERT INTO wallet_entries (code, wallet_id, type, amount, balance_after, source, ref, description, entry_date)
+  SELECT CASE w.type WHEN 'INCOME' THEN 'TXN0' ELSE 'TOP0' END, w.id, 'CREDIT', o.amount, w.balance + o.amount,
+         'opening', 'DEMO', 'Demo opening balance', now()
+  FROM wallets w JOIN members m ON m.id = w.member_id
+  JOIN (VALUES ('INCOME', 15000), ('TOPUP', 5000)) AS o(type, amount) ON o.type = w.type
+  WHERE m.code = 'AYU100245'
+  ON CONFLICT DO NOTHING
+  RETURNING wallet_id, amount
+)
+UPDATE wallets w SET balance = w.balance + opening.amount FROM opening WHERE w.id = opening.wallet_id;
+
 INSERT INTO users (username, member_id, display_name, email, password_hash, role, must_change_password, password_issued_at)
 SELECT m.code, m.id, m.name, m.email, '$2a$12$RIdsvLp1miM79fH8xvIO6e1T1GJvTT4yvt7IXGk1FQH3gm4Bw2iqu', 'ROLE_USER', FALSE, now()
 FROM members m WHERE m.code = 'AYU100245'

@@ -1,7 +1,7 @@
 # MLM backend
 
 Spring Boot API for the Ayuvexa Lifecare website. The design is in
-[`../MLM_ARCHITECTURE_AND_API_SPEC.md`](../MLM_ARCHITECTURE_AND_API_SPEC.md). Phases 1 (foundation) and 2 (members and binary tree) are built.
+[`../MLM_ARCHITECTURE_AND_API_SPEC.md`](../MLM_ARCHITECTURE_AND_API_SPEC.md). Phases 1 (foundation), 2 (members and binary tree) and 3 (wallets) are built.
 
 The API runs at `http://localhost:5000/api`, where the frontend's dev server expects it.
 
@@ -52,6 +52,8 @@ Tests start their own PostgreSQL 16. Docker is not needed.
   Public paths must also be listed in `SecurityConfig`.
 - **Never return 401** except for a missing session or failed sign-in: the frontend signs the user out on any 401.
 - **Change the tree or BV only through** `BinaryTree` and `BvLedger`, inside a transaction.
+- **Move money only through** `WalletLedger`, inside a transaction. Call `lockAll` first when two wallets are involved.
+  Wrap requests that move money in `Idempotency`.
 - **Record every administrator change** with `AuditLog`. Never pass it a password, PAN or full account number.
 - **After a bulk import of members,** run `ANALYZE members`, or tree queries can be very slow until PostgreSQL catches up.
 - **Never edit a migration that has run.** Add the next number. New tables need `created_at`, `updated_at` and the `set_updated_at` trigger (see `V6`).

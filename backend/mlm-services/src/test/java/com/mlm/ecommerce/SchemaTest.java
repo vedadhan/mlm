@@ -63,6 +63,7 @@ class SchemaTest {
 		new ResourceDatabasePopulator(new ClassPathResource("db/local/R__demo_data.sql")).execute(dataSource);
 		assertThat(count("products")).isEqualTo(18);
 		assertThat(count("product_batches")).isEqualTo(count("stock_movements"));
+		assertThat(count("wallet_entries WHERE ref = 'DEMO'")).isEqualTo(2);
 		assertThat(count("users WHERE username IN ('ADMIN', 'AYU100245')")).isEqualTo(2);
 	}
 

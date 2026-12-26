@@ -2040,7 +2040,7 @@ All are role USER.
 { "id": "CNV401", "memberId": "AYU100245", "amount": 1000, "date": "2026-10-27T05:00:00.000Z" }
 ```
 
-**POST fund-requests**: JSON, or `multipart/form-data` with an optional `receipt` file ★. Returns `201` and a [FundRequest](#fundrequest).
+**POST fund-requests**: JSON. Uploading a receipt file ★ is not built yet. Returns `201` and a [FundRequest](#fundrequest).
 
 ```json
 { "amount": 2500, "mode": "UPI", "utr": "UPI858795350" }
@@ -2308,7 +2308,7 @@ Error: `409` for a change not allowed in [5.9](#59-orders). The UI's dropdown le
 { "status": "approved", "remark": null, "utr": "HDFCN52026122612345" }
 ```
 
-Returns the [Withdrawal](#withdrawal). `utr` ★ should be the bank's real reference. The current Approve button does not send one; until it does, the server stores a generated `PAY…` reference. A `remark` is required to reject. Error: `409` if already reviewed.
+Returns the [Withdrawal](#withdrawal). `utr` ★ should be the bank's real reference. The current Approve button does not send one; until it does, the server stores a generated `PAY…` reference. A `remark` is required to reject. For administrators, a [Withdrawal](#withdrawal) also carries ★ `bank` (`accountName`, `accountNumber`, `ifsc`, `bankName`, `branch`): the account to pay, as it was when the member asked. Error: `409` if already reviewed.
 
 **PUT fund request review**: body `{ "status": "approved", "remark": null }`. Approval credits the top-up wallet. Returns the [FundRequest](#fundrequest). Error: `409` if already reviewed.
 
@@ -2343,7 +2343,7 @@ Returns the [Withdrawal](#withdrawal). `utr` ★ should be the bank's real refer
 { "memberIds": ["AYU100245"], "gross": 1500, "description": "Diwali Bonanza, top performer reward" }
 ```
 
-**GET transactions**: every wallet movement in the company, newest first. Optional ★ `category`, `memberId`.
+**GET transactions**: every wallet movement in the company, newest first. Optional ★ `category`, `memberId`, `from`, `to`.
 
 <!-- shape: admin.getTransactions -->
 ```json
@@ -2352,7 +2352,7 @@ Returns the [Withdrawal](#withdrawal). `utr` ★ should be the bank's real refer
 ]
 ```
 
-`category` is one of `Income`, `Fund added`, `Withdrawal`, `Transfer`, `Purchase`, `Income to top-up`, `Activation`. Transfers and conversions give two rows, with `-D` and `-C` added to the reference.
+`category` is one of `Income`, `Fund added`, `Withdrawal`, `Transfer`, `Purchase`, `Income to top-up`, `Activation`, or `Adjustment` ★ for opening balances and corrections. Transfers and conversions give two rows, with `-D` and `-C` added to the reference. A returned withdrawal or order refund has `-R`.
 
 **POST closings/preview** ★: calculates a closing without saving it, so the admin can check the total before money is committed.
 
@@ -2545,6 +2545,8 @@ Saving and toggling take and return one record of the matching shape, without `i
 9. Sync the cart after sign-in with `/cart/merge`.
 10. Call `/auth/logout` when signing out.
 11. Add screens for the ★ admin features: batches, settings, rank editing, closing preview.
+12. Send an `Idempotency-Key` header (`crypto.randomUUID()`, one per form submission) with withdrawals, transfers, conversions and fund requests, so that a retry after a lost connection does not move the money twice. The server already supports it.
+13. Show the member's bank account (`bank`) on the withdrawal review page.
 
 ---
 

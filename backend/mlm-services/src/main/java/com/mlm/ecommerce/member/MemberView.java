@@ -7,14 +7,17 @@ import java.time.LocalDate;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.mlm.ecommerce.auth.Restrictions;
 
-/** A member's full record. Only for the member and administrators; use {@link #forOthers()} elsewhere. */
+/**
+ * A member's full record. Only for the member and administrators; use {@link #forOthers()} elsewhere.
+ * @param photoUrl null without a photo
+ */
 public record MemberView(String id, String name, String email, String mobile, LocalDate dob, String gender,
 		String fatherName, String altPhone, String address, String city, String state, String country, String pincode,
 		String pan, String sponsorId, String sponsorName, String position, String parentId, String leftId,
 		String rightId, int leftCount, int rightCount, long leftBv, long rightBv, long carryForwardLeftBv,
 		long carryForwardRightBv, long selfBv, BigDecimal selfDp, int level, int rankLevel, String status,
 		Instant joinedAt, Instant activatedAt, Nominee nominee, Bank bank, Kyc kyc, String kycStatus,
-		Restrictions restrictions) {
+		Restrictions restrictions, String photoUrl) {
 
 	public record Nominee(String name, String relation) {
 	}
@@ -44,7 +47,7 @@ public record MemberView(String id, String name, String email, String mobile, Lo
 		return new MemberView(id, name, "", mobile, null, gender, "", "", "", city, state, country, "", "", sponsorId,
 				sponsorName, position, parentId, leftId, rightId, leftCount, rightCount, leftBv, rightBv,
 				carryForwardLeftBv, carryForwardRightBv, selfBv, selfDp, level, rankLevel, status, joinedAt, activatedAt,
-				new Nominee("", ""), Bank.EMPTY, Kyc.EMPTY, "not_uploaded", Restrictions.NONE);
+				new Nominee("", ""), Bank.EMPTY, Kyc.EMPTY, "not_uploaded", Restrictions.NONE, null);
 	}
 
 }

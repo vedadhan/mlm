@@ -102,10 +102,6 @@ class KycService {
 		return document;
 	}
 
-	byte[] content(StoredFiles.StoredFile document) {
-		return files.read(document);
-	}
-
 	/** Section 5.11: pending first, then rejected, then approved only if all three are. */
 	private void updateOverallStatus(long memberId) {
 		jdbc.sql("""

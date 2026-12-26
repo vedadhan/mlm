@@ -1,0 +1,642 @@
+{
+  "member": {
+    "id": "AYU100245",
+    "name": "Arjun Mehta",
+    "email": "arjun.mehta@example.com",
+    "mobile": "9876500245",
+    "dob": "1992-08-17",
+    "gender": "Male",
+    "fatherName": "",
+    "altPhone": "",
+    "address": "24, Civil Lines",
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "country": "India",
+    "pincode": "226001",
+    "pan": "ABCPM1234K",
+    "sponsorId": "AYU100001",
+    "sponsorName": "Ayuvexa Lifecare",
+    "position": "left",
+    "parentId": null,
+    "leftId": "AYU100246",
+    "rightId": "AYU100273",
+    "leftCount": 28,
+    "rightCount": 20,
+    "leftBv": 12800,
+    "rightBv": 7700,
+    "carryForwardLeftBv": 0,
+    "carryForwardRightBv": 600,
+    "selfBv": 2650,
+    "selfDp": 4100,
+    "level": 0,
+    "rankLevel": 1,
+    "status": "active",
+    "joinedAt": "2026-03-18T05:00:00.000Z",
+    "activatedAt": "2026-03-21T05:00:00.000Z",
+    "nominee": {
+      "name": "Sneha Mehta",
+      "relation": "Spouse"
+    },
+    "bank": {
+      "accountName": "Arjun Mehta",
+      "accountNumber": "50100234567812",
+      "accountType": "saving",
+      "ifsc": "HDFC0001234",
+      "bankName": "HDFC Bank",
+      "branch": "Hazratganj, Lucknow"
+    },
+    "kyc": {
+      "aadhaar": {
+        "status": "approved",
+        "fileName": "aadhaar-front.jpg",
+        "updatedAt": "2026-03-31T05:00:00.000Z"
+      },
+      "pan": {
+        "status": "pending",
+        "fileName": "pan-card.pdf",
+        "updatedAt": "2026-12-23T05:00:00.000Z"
+      },
+      "bank": {
+        "status": "not_uploaded",
+        "fileName": null,
+        "updatedAt": null
+      }
+    },
+    "kycStatus": "pending",
+    "restrictions": {
+      "login": false,
+      "payout": false,
+      "withdrawal": false
+    },
+    "photoUrl": "/api/members/AYU100245/photo?v=1"
+  },
+  "canViewIncome": true,
+  "totalEarnings": 16779,
+  "unpaidEarnings": 159,
+  "walletBalance": 5845,
+  "topupBalance": 5000,
+  "package": {
+    "name": "Family Care Kit",
+    "amount": 5000,
+    "bv": 1000
+  },
+  "team": {
+    "total": 48,
+    "active": 38,
+    "inactive": 10,
+    "left": 28,
+    "right": 20,
+    "direct": 19,
+    "directActive": 16
+  },
+  "bv": {
+    "self": 2650,
+    "left": 12800,
+    "right": 7700,
+    "carryLeft": 0,
+    "carryRight": 600,
+    "matched": 8950
+  },
+  "rank": {
+    "current": {
+      "level": 1,
+      "name": "AYU-Spark",
+      "qualifyDp": 2500,
+      "selfBv": 500,
+      "promoBv": 7000,
+      "growthBonus": 1000,
+      "maintBv": 1500,
+      "maintBonus": 1000,
+      "gift": "Coffee Mug",
+      "giftIcon": "Coffee"
+    },
+    "next": {
+      "level": 2,
+      "name": "AYU-Crystel",
+      "qualifyDp": 5000,
+      "selfBv": 1000,
+      "promoBv": 15000,
+      "growthBonus": 2500,
+      "maintBv": 4500,
+      "maintBonus": 2500,
+      "gift": "T-Shirt",
+      "giftIcon": "Shirt"
+    },
+    "selfBv": 2650,
+    "selfDp": 4100,
+    "leftBv": 12800,
+    "rightBv": 7700,
+    "monthLeftBv": 900,
+    "monthRightBv": 1050,
+    "maintained": false
+  },
+  "incomeSeries": [
+    {
+      "label": "Jul",
+      "value": 1691
+    },
+    {
+      "label": "Aug",
+      "value": 1812
+    },
+    {
+      "label": "Sept",
+      "value": 2257
+    },
+    {
+      "label": "Oct",
+      "value": 3834
+    },
+    {
+      "label": "Nov",
+      "value": 3805
+    },
+    {
+      "label": "Dec",
+      "value": 809
+    }
+  ],
+  "incomeByType": [
+    {
+      "id": "retail-profit",
+      "name": "Retail Profit",
+      "short": "Up to 40% margin on MRP",
+      "icon": "Tag",
+      "total": 3281,
+      "unpaid": 0
+    },
+    {
+      "id": "direct-referral",
+      "name": "Direct Referral Bonus",
+      "short": "On purchases by members you sponsor",
+      "icon": "UserPlus",
+      "total": 66,
+      "unpaid": 66
+    },
+    {
+      "id": "matching-bonus",
+      "name": "Weekly Matching Bonus",
+      "short": "Paid weekly on matched BV",
+      "icon": "Scale",
+      "total": 8317,
+      "unpaid": 93
+    },
+    {
+      "id": "rank-award",
+      "name": "Rank Achievement Award",
+      "short": "Gifts on every rank",
+      "icon": "Award",
+      "total": 0,
+      "unpaid": 0
+    },
+    {
+      "id": "growth-bonus",
+      "name": "One Time Growth Bonus",
+      "short": "On rank promotion",
+      "icon": "TrendingUp",
+      "total": 930,
+      "unpaid": 0
+    },
+    {
+      "id": "bonanza",
+      "name": "AYUVEXA Bonanza",
+      "short": "Seasonal offers & contests",
+      "icon": "PartyPopper",
+      "total": 1395,
+      "unpaid": 0
+    },
+    {
+      "id": "monthly-growth",
+      "name": "Monthly Growth Bonus",
+      "short": "On rank maintenance",
+      "icon": "CalendarCheck",
+      "total": 2790,
+      "unpaid": 0
+    }
+  ],
+  "recentIncomes": [
+    {
+      "id": "INC5026",
+      "type": "matching-bonus",
+      "description": "Week 26 matching (100 BV matched)",
+      "date": "2026-12-20T05:00:00.000Z",
+      "gross": 100,
+      "tds": 2,
+      "adminCharge": 5,
+      "net": 93,
+      "memberId": "AYU100245",
+      "status": "unpaid",
+      "matchedBv": 100
+    },
+    {
+      "id": "INC5190",
+      "type": "direct-referral",
+      "description": "Direct referral on order ORD7101 (Gaurav Jaiswal)",
+      "date": "2026-12-19T05:00:00.000Z",
+      "gross": 71,
+      "tds": 1,
+      "adminCharge": 4,
+      "net": 66,
+      "memberId": "AYU100245",
+      "status": "unpaid",
+      "fromMemberId": "AYU100247",
+      "baseBv": 1420
+    },
+    {
+      "id": "INC5025",
+      "type": "matching-bonus",
+      "description": "Week 25 matching (550 BV matched)",
+      "date": "2026-12-13T05:00:00.000Z",
+      "gross": 550,
+      "tds": 11,
+      "adminCharge": 28,
+      "net": 511,
+      "memberId": "AYU100245",
+      "status": "paid",
+      "matchedBv": 550
+    },
+    {
+      "id": "INC5024",
+      "type": "matching-bonus",
+      "description": "Week 24 matching (150 BV matched)",
+      "date": "2026-12-06T05:00:00.000Z",
+      "gross": 150,
+      "tds": 3,
+      "adminCharge": 8,
+      "net": 139,
+      "memberId": "AYU100245",
+      "status": "paid",
+      "matchedBv": 150
+    },
+    {
+      "id": "INC5023",
+      "type": "matching-bonus",
+      "description": "Week 23 matching (100 BV matched)",
+      "date": "2026-11-29T05:00:00.000Z",
+      "gross": 100,
+      "tds": 2,
+      "adminCharge": 5,
+      "net": 93,
+      "memberId": "AYU100245",
+      "status": "paid",
+      "matchedBv": 100
+    }
+  ],
+  "recentJoinees": [
+    {
+      "id": "AYU100289",
+      "name": "Vikas Verma",
+      "email": "",
+      "mobile": "9409550830",
+      "dob": null,
+      "gender": "Male",
+      "fatherName": "",
+      "altPhone": "",
+      "address": "",
+      "city": "Kolkata",
+      "state": "West Bengal",
+      "country": "India",
+      "pincode": "",
+      "pan": "",
+      "sponsorId": "AYU100288",
+      "sponsorName": "Shalini Singh",
+      "position": "left",
+      "parentId": "AYU100288",
+      "leftId": null,
+      "rightId": null,
+      "leftCount": 0,
+      "rightCount": 0,
+      "leftBv": 0,
+      "rightBv": 0,
+      "carryForwardLeftBv": 0,
+      "carryForwardRightBv": 0,
+      "selfBv": 550,
+      "selfDp": 0,
+      "level": 6,
+      "rankLevel": 0,
+      "status": "active",
+      "joinedAt": "2026-12-14T05:00:00.000Z",
+      "activatedAt": "2026-12-15T05:00:00.000Z",
+      "nominee": {
+        "name": "",
+        "relation": ""
+      },
+      "bank": {
+        "accountName": "",
+        "accountNumber": "",
+        "accountType": null,
+        "ifsc": "",
+        "bankName": "",
+        "branch": ""
+      },
+      "kyc": {
+        "aadhaar": {
+          "status": "not_uploaded",
+          "fileName": null,
+          "updatedAt": null
+        },
+        "pan": {
+          "status": "not_uploaded",
+          "fileName": null,
+          "updatedAt": null
+        },
+        "bank": {
+          "status": "not_uploaded",
+          "fileName": null,
+          "updatedAt": null
+        }
+      },
+      "kycStatus": "not_uploaded",
+      "restrictions": {
+        "login": false,
+        "payout": false,
+        "withdrawal": false
+      },
+      "photoUrl": null
+    },
+    {
+      "id": "AYU100292",
+      "name": "Ritu Yadav",
+      "email": "",
+      "mobile": "9799516542",
+      "dob": null,
+      "gender": "Male",
+      "fatherName": "",
+      "altPhone": "",
+      "address": "",
+      "city": "Delhi",
+      "state": "Delhi",
+      "country": "India",
+      "pincode": "",
+      "pan": "",
+      "sponsorId": "AYU100284",
+      "sponsorName": "Pankaj Singh",
+      "position": "left",
+      "parentId": "AYU100291",
+      "leftId": null,
+      "rightId": null,
+      "leftCount": 0,
+      "rightCount": 0,
+      "leftBv": 0,
+      "rightBv": 0,
+      "carryForwardLeftBv": 0,
+      "carryForwardRightBv": 0,
+      "selfBv": 600,
+      "selfDp": 0,
+      "level": 6,
+      "rankLevel": 0,
+      "status": "active",
+      "joinedAt": "2026-11-28T05:00:00.000Z",
+      "activatedAt": "2026-11-29T05:00:00.000Z",
+      "nominee": {
+        "name": "",
+        "relation": ""
+      },
+      "bank": {
+        "accountName": "",
+        "accountNumber": "",
+        "accountType": null,
+        "ifsc": "",
+        "bankName": "",
+        "branch": ""
+      },
+      "kyc": {
+        "aadhaar": {
+          "status": "not_uploaded",
+          "fileName": null,
+          "updatedAt": null
+        },
+        "pan": {
+          "status": "not_uploaded",
+          "fileName": null,
+          "updatedAt": null
+        },
+        "bank": {
+          "status": "not_uploaded",
+          "fileName": null,
+          "updatedAt": null
+        }
+      },
+      "kycStatus": "not_uploaded",
+      "restrictions": {
+        "login": false,
+        "payout": false,
+        "withdrawal": false
+      },
+      "photoUrl": null
+    },
+    {
+      "id": "AYU100265",
+      "name": "Aarti Verma",
+      "email": "",
+      "mobile": "9117216766",
+      "dob": null,
+      "gender": "Male",
+      "fatherName": "",
+      "altPhone": "",
+      "address": "",
+      "city": "Siliguri",
+      "state": "West Bengal",
+      "country": "India",
+      "pincode": "",
+      "pan": "",
+      "sponsorId": "AYU100264",
+      "sponsorName": "Sanjay Tiwari",
+      "position": "left",
+      "parentId": "AYU100264",
+      "leftId": null,
+      "rightId": null,
+      "leftCount": 0,
+      "rightCount": 0,
+      "leftBv": 0,
+      "rightBv": 0,
+      "carryForwardLeftBv": 0,
+      "carryForwardRightBv": 0,
+      "selfBv": 700,
+      "selfDp": 0,
+      "level": 6,
+      "rankLevel": 0,
+      "status": "active",
+      "joinedAt": "2026-11-27T05:00:00.000Z",
+      "activatedAt": "2026-11-28T05:00:00.000Z",
+      "nominee": {
+        "name": "",
+        "relation": ""
+      },
+      "bank": {
+        "accountName": "",
+        "accountNumber": "",
+        "accountType": null,
+        "ifsc": "",
+        "bankName": "",
+        "branch": ""
+      },
+      "kyc": {
+        "aadhaar": {
+          "status": "not_uploaded",
+          "fileName": null,
+          "updatedAt": null
+        },
+        "pan": {
+          "status": "not_uploaded",
+          "fileName": null,
+          "updatedAt": null
+        },
+        "bank": {
+          "status": "not_uploaded",
+          "fileName": null,
+          "updatedAt": null
+        }
+      },
+      "kycStatus": "not_uploaded",
+      "restrictions": {
+        "login": false,
+        "payout": false,
+        "withdrawal": false
+      },
+      "photoUrl": null
+    },
+    {
+      "id": "AYU100268",
+      "name": "Gaurav Mishra",
+      "email": "",
+      "mobile": "9442596786",
+      "dob": null,
+      "gender": "Male",
+      "fatherName": "",
+      "altPhone": "",
+      "address": "",
+      "city": "Delhi",
+      "state": "Delhi",
+      "country": "India",
+      "pincode": "",
+      "pan": "",
+      "sponsorId": "AYU100245",
+      "sponsorName": "Arjun Mehta",
+      "position": "left",
+      "parentId": "AYU100267",
+      "leftId": null,
+      "rightId": null,
+      "leftCount": 0,
+      "rightCount": 0,
+      "leftBv": 0,
+      "rightBv": 0,
+      "carryForwardLeftBv": 0,
+      "carryForwardRightBv": 0,
+      "selfBv": 350,
+      "selfDp": 0,
+      "level": 6,
+      "rankLevel": 0,
+      "status": "active",
+      "joinedAt": "2026-11-25T05:00:00.000Z",
+      "activatedAt": "2026-11-26T05:00:00.000Z",
+      "nominee": {
+        "name": "",
+        "relation": ""
+      },
+      "bank": {
+        "accountName": "",
+        "accountNumber": "",
+        "accountType": null,
+        "ifsc": "",
+        "bankName": "",
+        "branch": ""
+      },
+      "kyc": {
+        "aadhaar": {
+          "status": "not_uploaded",
+          "fileName": null,
+          "updatedAt": null
+        },
+        "pan": {
+          "status": "not_uploaded",
+          "fileName": null,
+          "updatedAt": null
+        },
+        "bank": {
+          "status": "not_uploaded",
+          "fileName": null,
+          "updatedAt": null
+        }
+      },
+      "kycStatus": "not_uploaded",
+      "restrictions": {
+        "login": false,
+        "payout": false,
+        "withdrawal": false
+      },
+      "photoUrl": null
+    },
+    {
+      "id": "AYU100258",
+      "name": "Pooja Agarwal",
+      "email": "",
+      "mobile": "9172317150",
+      "dob": null,
+      "gender": "Male",
+      "fatherName": "",
+      "altPhone": "",
+      "address": "",
+      "city": "Siliguri",
+      "state": "West Bengal",
+      "country": "India",
+      "pincode": "",
+      "pan": "",
+      "sponsorId": "AYU100245",
+      "sponsorName": "Arjun Mehta",
+      "position": "left",
+      "parentId": "AYU100257",
+      "leftId": null,
+      "rightId": null,
+      "leftCount": 0,
+      "rightCount": 0,
+      "leftBv": 0,
+      "rightBv": 0,
+      "carryForwardLeftBv": 0,
+      "carryForwardRightBv": 0,
+      "selfBv": 850,
+      "selfDp": 0,
+      "level": 6,
+      "rankLevel": 0,
+      "status": "active",
+      "joinedAt": "2026-11-22T05:00:00.000Z",
+      "activatedAt": "2026-11-23T05:00:00.000Z",
+      "nominee": {
+        "name": "",
+        "relation": ""
+      },
+      "bank": {
+        "accountName": "",
+        "accountNumber": "",
+        "accountType": null,
+        "ifsc": "",
+        "bankName": "",
+        "branch": ""
+      },
+      "kyc": {
+        "aadhaar": {
+          "status": "not_uploaded",
+          "fileName": null,
+          "updatedAt": null
+        },
+        "pan": {
+          "status": "not_uploaded",
+          "fileName": null,
+          "updatedAt": null
+        },
+        "bank": {
+          "status": "not_uploaded",
+          "fileName": null,
+          "updatedAt": null
+        }
+      },
+      "kycStatus": "not_uploaded",
+      "restrictions": {
+        "login": false,
+        "payout": false,
+        "withdrawal": false
+      },
+      "photoUrl": null
+    }
+  ]
+}

@@ -336,6 +336,22 @@ class MemberApiTest {
 	}
 
 	@Test
+	void theIdCardShowsTheMembersPhoto() {
+		String id = create("", "left");
+		String token = signInAs(id);
+		String path = "/members/" + id + "/photo";
+		assertThat(api.get("/members/" + id, token).body().get("photoUrl").isNull()).isTrue();
+		assertThat(api.get(path, token).status()).isEqualTo(404);
+		assertThat(api.upload(path, "me.pdf", PDF, token).status()).isEqualTo(422);
+		String url = api.upload(path, "me.png", PNG, token).text("photoUrl");
+		assertThat(url).startsWith("/api" + path + "?v=");
+		assertThat(api.get("/admin/members/" + id, admin).text("photoUrl")).isEqualTo(url);
+		assertThat(api.get(path, admin).raw().headers().firstValue("Content-Type")).contains("image/png");
+		assertThat(api.upload(path, "me.png", PNG, token).text("photoUrl")).isNotEqualTo(url);
+		assertThat(api.get(path, signInAs(create("", "left"))).status()).isEqualTo(403);
+	}
+
+	@Test
 	void kycRefusesOtherFiles() {
 		String id = create("", "left");
 		String token = signInAs(id);

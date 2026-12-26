@@ -133,6 +133,12 @@ class CompensationApiTest extends ShopTestBase {
 
 		JsonNode income = mine("/incomes?type=matching-bonus&status=unpaid").body();
 		assertThat(income).hasSize(3);
+		assertThat(rows.get(0).get("net")).isEqualTo(income.get(0).get("net"));
+		assertThat(rows.get(0).has("memberId")).isFalse();
+		String all = "/admin/matching?from=" + thisWeek.minusWeeks(1) + "&to=" + thisWeek;
+		assertThat(api.get(all, admin).body().valueStream().map(row -> row.get("memberId").asString())).contains(me);
+		assertThat(api.get(all + "&memberId=" + me, admin).body()).hasSize(1);
+		assertThat(api.get("/admin/matching", token).status()).isEqualTo(403);
 		assertThat(figures(income.get(2))).isEqualTo("100/2/5/93");
 		assertThat(figures(income.get(0))).isEqualTo("5000/100/250/4650");
 		assertThat(income.get(2).get("matchedBv").asInt()).isEqualTo(100);

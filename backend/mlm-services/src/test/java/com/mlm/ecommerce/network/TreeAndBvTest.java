@@ -5,12 +5,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
 import com.mlm.ecommerce.ApiTest;
 import com.mlm.ecommerce.common.BusinessTime;
+import com.mlm.ecommerce.common.DateRange;
 import com.mlm.ecommerce.compensation.BvSummaries;
 import com.mlm.ecommerce.network.BvLedger.Posting;
 import com.mlm.ecommerce.network.BvLedger.Source;
@@ -102,7 +104,7 @@ class TreeAndBvTest {
 		assertThat(reports.downline(root.code, "left")).hasSize(root.leftCount)
 			.allMatch(m -> m.leg().equals("left"));
 		assertThat(reports.downline(root.code, "right")).hasSize(root.rightCount);
-		assertThat(reports.levels(root.code)).allSatisfy(level -> {
+		assertThat(reports.levels(root.code, DateRange.ALL)).allSatisfy(level -> {
 			assertThat(level.total()).isEqualTo(level.members().size()).isLessThanOrEqualTo(1 << level.level());
 			assertThat(level.active() + level.inactive()).isEqualTo(level.total());
 		}).extracting(TeamReports.Level::level).isSorted();
@@ -114,8 +116,15 @@ class TreeAndBvTest {
 		Node b = add(a, "LEFT");
 		Node c = add(a, "LEFT");
 		assertThat(c.parent).isSameAs(b);
-		assertThat(reports.direct(a.code)).extracting(MemberSummary::id).containsExactlyInAnyOrder(b.code, c.code);
-		assertThat(reports.direct(b.code)).isEmpty();
+		assertThat(reports.direct(a.code, null, DateRange.ALL)).extracting(MemberSummary::id).containsExactlyInAnyOrder(b.code, c.code);
+		assertThat(reports.direct(b.code, null, DateRange.ALL)).isEmpty();
+		assertThat(reports.direct(a.code, "inactive", DateRange.ALL).size() + reports.direct(a.code, "active", DateRange.ALL).size()).isEqualTo(2);
+		LocalDate today = LocalDate.now(BusinessTime.ZONE);
+		assertThat(reports.levels(a.code, new DateRange(today, today))).hasSize(2);
+		for (DateRange other : List.of(new DateRange(today.plusDays(1), null), new DateRange(null, today.minusDays(1)))) {
+			assertThat(reports.direct(a.code, null, other)).isEmpty();
+			assertThat(reports.levels(a.code, other)).isEmpty();
+		}
 	}
 
 	@Test

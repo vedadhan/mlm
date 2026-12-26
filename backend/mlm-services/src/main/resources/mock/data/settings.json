@@ -1,0 +1,19 @@
+{
+  "plan.confirmed": true,
+  "matching.percent": 100,
+  "matching.frequency": "WEEKLY",
+  "matching.daily_cap": null,
+  "matching.weekly_cap": 5000,
+  "matching.company_cap_pct": null,
+  "direct.percent": 5,
+  "direct.on_activation": true,
+  "income.tds_rate": 0.02,
+  "income.tds_rate_no_pan": 0.02,
+  "income.admin_rate": 0.05,
+  "withdrawal.min": 500,
+  "withdrawal.charge_rate": 0.05,
+  "withdrawal.kyc_policy": "ALL",
+  "activation.min_order_dp": 0,
+  "order.payment_timeout_minutes": 15,
+  "fund_request.min": 100
+}

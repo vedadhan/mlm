@@ -1,0 +1,300 @@
+{
+  "countries": [
+    {
+      "id": "IN",
+      "name": "India",
+      "code": "+91",
+      "active": true
+    }
+  ],
+  "states": [
+    {
+      "id": "ST101",
+      "name": "Andhra Pradesh",
+      "countryId": "IN",
+      "active": true
+    },
+    {
+      "id": "ST102",
+      "name": "Arunachal Pradesh",
+      "countryId": "IN",
+      "active": true
+    },
+    {
+      "id": "ST103",
+      "name": "Assam",
+      "countryId": "IN",
+      "active": true
+    },
+    {
+      "id": "ST104",
+      "name": "Bihar",
+      "countryId": "IN",
+      "active": true
+    },
+    {
+      "id": "ST105",
+      "name": "Chhattisgarh",
+      "countryId": "IN",
+      "active": true
+    },
+    {
+      "id": "ST106",
+      "name": "Delhi",
+      "countryId": "IN",
+      "active": true
+    },
+    {
+      "id": "ST107",
+      "name": "Goa",
+      "countryId": "IN",
+      "active": true
+    },
+    {
+      "id": "ST108",
+      "name": "Gujarat",
+      "countryId": "IN",
+      "active": true
+    },
+    {
+      "id": "ST109",
+      "name": "Haryana",
+      "countryId": "IN",
+      "active": true
+    },
+    {
+      "id": "ST110",
+      "name": "Himachal Pradesh",
+      "countryId": "IN",
+      "active": true
+    },
+    {
+      "id": "ST111",
+      "name": "Jammu and Kashmir",
+      "countryId": "IN",
+      "active": true
+    },
+    {
+      "id": "ST112",
+      "name": "Jharkhand",
+      "countryId": "IN",
+      "active": true
+    },
+    {
+      "id": "ST113",
+      "name": "Karnataka",
+      "countryId": "IN",
+      "active": true
+    },
+    {
+      "id": "ST114",
+      "name": "Kerala",
+      "countryId": "IN",
+      "active": true
+    },
+    {
+      "id": "ST115",
+      "name": "Ladakh",
+      "countryId": "IN",
+      "active": true
+    },
+    {
+      "id": "ST116",
+      "name": "Madhya Pradesh",
+      "countryId": "IN",
+      "active": true
+    },
+    {
+      "id": "ST117",
+      "name": "Maharashtra",
+      "countryId": "IN",
+      "active": true
+    },
+    {
+      "id": "ST118",
+      "name": "Manipur",
+      "countryId": "IN",
+      "active": true
+    },
+    {
+      "id": "ST119",
+      "name": "Meghalaya",
+      "countryId": "IN",
+      "active": true
+    },
+    {
+      "id": "ST120",
+      "name": "Mizoram",
+      "countryId": "IN",
+      "active": true
+    },
+    {
+      "id": "ST121",
+      "name": "Nagaland",
+      "countryId": "IN",
+      "active": true
+    },
+    {
+      "id": "ST122",
+      "name": "Odisha",
+      "countryId": "IN",
+      "active": true
+    },
+    {
+      "id": "ST123",
+      "name": "Puducherry",
+      "countryId": "IN",
+      "active": true
+    },
+    {
+      "id": "ST124",
+      "name": "Punjab",
+      "countryId": "IN",
+      "active": true
+    },
+    {
+      "id": "ST125",
+      "name": "Rajasthan",
+      "countryId": "IN",
+      "active": true
+    },
+    {
+      "id": "ST126",
+      "name": "Sikkim",
+      "countryId": "IN",
+      "active": true
+    },
+    {
+      "id": "ST127",
+      "name": "Tamil Nadu",
+      "countryId": "IN",
+      "active": true
+    },
+    {
+      "id": "ST128",
+      "name": "Telangana",
+      "countryId": "IN",
+      "active": true
+    },
+    {
+      "id": "ST129",
+      "name": "Tripura",
+      "countryId": "IN",
+      "active": true
+    },
+    {
+      "id": "ST130",
+      "name": "Uttar Pradesh",
+      "countryId": "IN",
+      "active": true
+    },
+    {
+      "id": "ST131",
+      "name": "Uttarakhand",
+      "countryId": "IN",
+      "active": true
+    },
+    {
+      "id": "ST132",
+      "name": "West Bengal",
+      "countryId": "IN",
+      "active": true
+    }
+  ],
+  "cities": [
+    {
+      "id": "CT108",
+      "name": "Bhopal",
+      "stateId": "ST116",
+      "active": true
+    },
+    {
+      "id": "CT111",
+      "name": "Dehradun",
+      "stateId": "ST131",
+      "active": true
+    },
+    {
+      "id": "CT110",
+      "name": "Delhi",
+      "stateId": "ST106",
+      "active": true
+    },
+    {
+      "id": "CT102",
+      "name": "Gorakhpur",
+      "stateId": "ST130",
+      "active": true
+    },
+    {
+      "id": "CT112",
+      "name": "Guwahati",
+      "stateId": "ST103",
+      "active": true
+    },
+    {
+      "id": "CT109",
+      "name": "Jaipur",
+      "stateId": "ST125",
+      "active": true
+    },
+    {
+      "id": "CT105",
+      "name": "Kolkata",
+      "stateId": "ST132",
+      "active": true
+    },
+    {
+      "id": "CT101",
+      "name": "Lucknow",
+      "stateId": "ST130",
+      "active": true
+    },
+    {
+      "id": "CT104",
+      "name": "Patna",
+      "stateId": "ST104",
+      "active": true
+    },
+    {
+      "id": "CT107",
+      "name": "Ranchi",
+      "stateId": "ST112",
+      "active": true
+    },
+    {
+      "id": "CT106",
+      "name": "Siliguri",
+      "stateId": "ST132",
+      "active": true
+    },
+    {
+      "id": "CT103",
+      "name": "Varanasi",
+      "stateId": "ST130",
+      "active": true
+    }
+  ],
+  "banks": [
+    {
+      "id": "BNK1",
+      "bankName": "State Bank of India",
+      "accountName": "Ayuvexa Lifecare Pvt. Ltd.",
+      "accountNumber": "39876543210",
+      "ifsc": "SBIN0001234",
+      "branch": "Hazratganj, Lucknow",
+      "upi": "ayuvexa@sbi",
+      "active": true
+    },
+    {
+      "id": "BNK2",
+      "bankName": "HDFC Bank",
+      "accountName": "Ayuvexa Lifecare Pvt. Ltd.",
+      "accountNumber": "50200012345678",
+      "ifsc": "HDFC0000456",
+      "branch": "Gomti Nagar, Lucknow",
+      "upi": "",
+      "active": false
+    }
+  ]
+}

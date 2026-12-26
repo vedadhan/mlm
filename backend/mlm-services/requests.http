@@ -1,0 +1,84 @@
+# Try the API from VS Code: install the "REST Client" extension, start the server (see README.md) and click
+# "Send Request" above a request. Run the two sign-ins first; the others use their tokens.
+
+@api = http://localhost:5000/api
+
+### Is it running?
+GET {{api}}/health
+
+### Sign in as the demo member
+# @name member
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "userId": "AYU100245", "password": "demo@123" }
+
+### Sign in as the administrator
+# @name admin
+POST {{api}}/auth/admin/login
+Content-Type: application/json
+
+{ "username": "ADMIN", "password": "12345" }
+
+### Products (no sign-in needed)
+GET {{api}}/products?category=health-care
+
+### Member: dashboard
+GET {{api}}/members/AYU100245/dashboard
+Authorization: Bearer {{member.response.body.token}}
+
+### Member: tell the company about a payment. Use a new utr each time.
+# @name fund
+POST {{api}}/members/AYU100245/fund-requests
+Authorization: Bearer {{member.response.body.token}}
+Content-Type: application/json
+
+{ "amount": 6000, "mode": "UPI", "utr": "UPI{{$timestamp}}" }
+
+### Administrator: approve it
+PUT {{api}}/admin/fund-requests/{{fund.response.body.id}}/review
+Authorization: Bearer {{admin.response.body.token}}
+Content-Type: application/json
+
+{ "status": "approved", "remark": null }
+
+### Member: the money has arrived (with MOCK_DATA=true it has not: samples do not change)
+GET {{api}}/members/AYU100245/topup-wallet
+Authorization: Bearer {{member.response.body.token}}
+
+### Member: place an order. In the local profile, online payments are simulated.
+# @name order
+POST {{api}}/payments/create-order
+Authorization: Bearer {{member.response.body.token}}
+Content-Type: application/json
+
+{ "items": [ { "productId": "p101", "qty": 2 } ], "paymentMethod": "RAZORPAY", "address": "24, Civil Lines, Lucknow" }
+
+### Member: confirm the simulated payment
+POST {{api}}/payments/verify
+Authorization: Bearer {{member.response.body.token}}
+Content-Type: application/json
+
+{
+  "razorpay_order_id": "{{order.response.body.mockPayment.razorpay_order_id}}",
+  "razorpay_payment_id": "{{order.response.body.mockPayment.razorpay_payment_id}}",
+  "razorpay_signature": "{{order.response.body.mockPayment.razorpay_signature}}"
+}
+
+### Administrator: dashboard
+GET {{api}}/admin/dashboard
+Authorization: Bearer {{admin.response.body.token}}
+
+### Administrator: create a member below the demo member
+POST {{api}}/admin/members
+Authorization: Bearer {{admin.response.body.token}}
+Content-Type: application/json
+
+{
+  "profile": { "name": "Test Person", "email": "test{{$timestamp}}@example.com", "mobile": "98{{$randomInt 10000000 99999999}}", "sponsorId": "AYU100245", "position": "left" },
+  "login": { "password": "Start@1234", "mustChangePassword": false }
+}
+
+### Administrator: every member
+GET {{api}}/admin/members?page=0&size=10
+Authorization: Bearer {{admin.response.body.token}}

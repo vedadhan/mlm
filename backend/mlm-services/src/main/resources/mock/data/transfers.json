@@ -1,0 +1,5 @@
+[
+  {"id": "TRF882", "fromId": "AYU100273", "fromName": "Swati Maurya", "toId": "AYU100245", "toName": "Arjun Mehta", "amount": 750, "date": "2026-12-02T05:00:00.000Z", "remark": "Shared kit", "direction": "received"},
+  {"id": "TRF881", "fromId": "AYU100245", "toId": "AYU100247", "toName": "Gaurav Jaiswal", "amount": 500, "date": "2026-11-11T05:00:00.000Z", "remark": "Product purchase", "fromName": "Arjun Mehta", "direction": "sent"},
+  {"id": "TRF880", "fromId": "AYU100245", "toId": "AYU100246", "toName": "Jyoti Maurya", "amount": 1000, "date": "2026-08-08T05:00:00.000Z", "remark": "Activation support", "fromName": "Arjun Mehta", "direction": "sent"}
+]

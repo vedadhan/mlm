@@ -10,7 +10,9 @@ import java.time.temporal.IsoFields;
 import java.util.List;
 import java.util.Locale;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.mlm.ecommerce.common.BusinessTime;
+import com.mlm.ecommerce.common.DateRange;
 import com.mlm.ecommerce.common.Json;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -26,10 +28,15 @@ public class IncomeReader {
 		this.jdbc = jdbc;
 	}
 
-	/** One closing of one member. {@code percent} and {@code cappedAmount} explain an amount below the matched BV. */
+	/**
+	 * One closing of one member. {@code percent} and {@code cappedAmount} explain an amount below the matched BV.
+	 * @param net after TDS and the admin charge
+	 * @param memberId and the name: only for administrators
+	 */
+	@JsonInclude(JsonInclude.Include.NON_NULL)
 	record MatchingRow(String id, String week, Instant from, Instant to, long newLeft, long newRight, long leftBv,
 			long rightBv, long matchedBv, long carryLeft, long carryRight, BigDecimal amount, BigDecimal percent,
-			BigDecimal cappedAmount) {
+			BigDecimal cappedAmount, BigDecimal net, String memberId, String memberName) {
 	}
 
 	/** Blank or missing filters do not filter. */
@@ -67,22 +74,35 @@ public class IncomeReader {
 	}
 
 	List<MatchingRow> matching(String memberCode) {
+		return matching(memberCode, DateRange.ALL, false);
+	}
+
+	/** @param period only closings that began in it; a blank member code means everyone */
+	List<MatchingRow> matching(String memberCode, DateRange period, boolean withMember) {
 		return jdbc.sql("""
-				SELECT c.*, r.run_type, r.period_start, r.period_end
+				SELECT c.*, r.run_type, r.period_start, r.period_end, m.code AS member_code, m.name AS member_name,
+				       COALESCE(i.net, 0) AS net
 				FROM matching_closings c JOIN closing_runs r ON r.id = c.run_id JOIN members m ON m.id = c.member_id
-				WHERE m.code = :code ORDER BY r.period_start DESC""")
-			.param("code", memberCode)
-			.query(IncomeReader::matchingRow)
+				LEFT JOIN incomes i ON i.source_key = 'MATCH:' || to_char(r.period_start, 'YYYY-MM-DD') || ':' || m.code
+				WHERE (:code = '' OR m.code = :code) AND (:from::date IS NULL OR r.period_start >= :from::date)
+				  AND (:to::date IS NULL OR r.period_start <= :to::date)
+				ORDER BY r.period_start DESC, c.id DESC""")
+			.param("code", Json.blankIfNull(memberCode).trim().toUpperCase(Locale.ROOT))
+			.param("from", period.from())
+			.param("to", period.to())
+			.query((row, n) -> matchingRow(row, withMember))
 			.list();
 	}
 
-	private static MatchingRow matchingRow(ResultSet row, int n) throws SQLException {
+	private static MatchingRow matchingRow(ResultSet row, boolean withMember) throws SQLException {
 		LocalDate start = row.getObject("period_start", LocalDate.class);
 		return new MatchingRow("WK" + row.getLong("id"), label(ClosingType.valueOf(row.getString("run_type")), start),
 				BusinessTime.startOf(start), BusinessTime.startOf(row.getObject("period_end", LocalDate.class)),
 				row.getLong("new_left"), row.getLong("new_right"), row.getLong("left_bv"), row.getLong("right_bv"),
 				row.getLong("matched_bv"), row.getLong("carry_left"), row.getLong("carry_right"),
-				row.getBigDecimal("amount"), row.getBigDecimal("match_percent"), row.getBigDecimal("capped_amount"));
+				row.getBigDecimal("amount"), row.getBigDecimal("match_percent"), row.getBigDecimal("capped_amount"),
+				row.getBigDecimal("net"), withMember ? row.getString("member_code") : null,
+				withMember ? row.getString("member_name") : null);
 	}
 
 	/** Week 51, by the calendar; or 14 Dec for a daily closing. */

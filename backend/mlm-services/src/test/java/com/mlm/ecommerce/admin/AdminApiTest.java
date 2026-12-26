@@ -111,7 +111,10 @@ class AdminApiTest extends ShopTestBase {
 		assertThat(api.post("/admin/tickets/" + id + "/reply", "{\"reply\":\"Sent today\"}", token).status()).isEqualTo(403);
 		Reply resolved = api.post("/admin/tickets/" + id + "/reply", "{\"reply\":\"Sent today\"}", admin);
 		assertThat(resolved.text("status")).isEqualTo("resolved");
+		assertThat(resolved.text("mobile")).hasSize(10);
+		assertThat(resolved.text("email")).contains("@");
 		assertThat(mine("/tickets").body().get(0).get("reply").asString()).isEqualTo("Sent today");
+		assertThat(mine("/tickets").body().get(0).has("mobile")).isFalse();
 		assertThat(api.post("/admin/tickets/TKT1/reply", "{\"reply\":\"x\"}", admin).status()).isEqualTo(404);
 
 		for (String wrong : List.of("{\"kind\":\"praise\",\"subject\":\"a\",\"message\":\"b\"}", "{\"kind\":\"complaint\",\"subject\":\"\",\"message\":\"b\"}",

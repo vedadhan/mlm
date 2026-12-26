@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 
+import com.mlm.ecommerce.common.DateRange;
 import com.mlm.ecommerce.common.Json;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -14,10 +15,7 @@ import org.springframework.stereotype.Component;
 @Component
 class WalletReports {
 
-	private static final String PERIOD = """
-			 AND (:from::date IS NULL OR e.entry_date >= :from::date::timestamp AT TIME ZONE 'Asia/Kolkata')
-			 AND (:to::date IS NULL OR e.entry_date < (:to::date + 1)::timestamp AT TIME ZONE 'Asia/Kolkata')
-			""";
+	private static final String PERIOD = DateRange.sql("e.entry_date");
 
 	private final JdbcClient jdbc;
 

@@ -1137,6 +1137,15 @@ Both endpoints return a short report. `count` is how many items the task dealt w
 
 **Marks used below:** ★ is an endpoint or field the frontend does not call yet. Everything unmarked replaces an existing mock service function, named in the "Replaces" column.
 
+### Mock data
+
+With `MOCK_DATA=true` the API answers from sample files instead of the database, for building screens. It is off by default and works only with the `local` profile, which cannot start in production.
+
+- Paths, status codes, fields, permissions, filters and paging are the same as with real data. A test compares every sample with the real reply's fields.
+- Replies carry `X-Mock-Data: true`.
+- A change is answered with the values that were sent, but nothing is saved, and business rules are not checked.
+- Signing in, sessions, passwords, the payment webhook and scheduled jobs are never mocked.
+
 ---
 
 ## 7. Response models
@@ -1221,7 +1230,7 @@ An admin session has no `restrictions` or `mustChangePassword`:
 - `parentId` is null, or the company ID, for a member at the top of a tree. The UI treats both the same way.
 - Unset text fields are `""` or null. `bank`, `nominee` and `kyc` are always objects, never null.
 - ★ `carryForwardLeftBv`, `carryForwardRightBv`
-- ★ `fatherName`, `altPhone`, `country`, `bank.accountType`, `photoUrl`, `kyc.<doc>.remark`
+- ★ `fatherName`, `altPhone`, `country`, `bank.accountType`, `kyc.<doc>.remark`, and `photoUrl` (null without a photo; send the token when loading it)
 
 ### AdminMember
 
@@ -1412,7 +1421,7 @@ A **MemberSummary** plus child nodes. At the deepest level returned, `left` and 
 }
 ```
 
-★ Admin only: `bank` (holder, number, IFSC, bank name), which the demo's Make Payment screen shows
+★ `bank` (`accountName`, `accountNumber`, `ifsc`, `bankName`, `branch`): the account as it was when the member asked. The lists and the review reply carry it; the reply to a new request does not.
 
 ### FundRequest
 
@@ -1431,7 +1440,7 @@ A **MemberSummary** plus child nodes. At the deepest level returned, `left` and 
 }
 ```
 
-★ `receiptUrl`
+★ `receiptUrl` (null without a receipt; send the token when loading it)
 
 ### Activation
 
@@ -1453,7 +1462,7 @@ A **MemberSummary** plus child nodes. At the deepest level returned, `left` and 
 }
 ```
 
-`paidBy` is null for admin activations.
+`paidBy` is null for admin activations. ★ `sponsorId`, `city`, `mobile` and `joinedAt` of the activated member, for the delivery report.
 
 ### JoinRequest
 
@@ -1497,6 +1506,8 @@ A reviewed request also has `reviewedAt`.
   "reply": null
 }
 ```
+
+For administrators, ★ `mobile` and `email` of the member are added.
 
 ### Enquiry
 
@@ -1660,6 +1671,7 @@ Returns `201` and a [JoinRequest](#joinrequest). Errors (`422`): unknown sponsor
 | GET | `/members/{memberId}` | USER | `profile:view` | `memberService.getProfile` |
 | PATCH | `/members/{memberId}` | USER | `profile:edit` | `memberService.updateProfile` |
 | POST | `/members/{memberId}/photo` ★ | USER | `profile:edit` | – |
+| GET | `/members/{memberId}/photo` ★ | USER, ADMIN | `profile:view` / `members:view` | – |
 | POST | `/members/{memberId}/kyc/{documentId}` | USER | `kyc:upload` | `memberService.uploadKyc` |
 | GET | `/members/{memberId}/kyc/{documentId}/file` ★ | USER, ADMIN | `kyc:upload` / `kyc:review` | – |
 | GET | `/members/{memberId}/rank-progress` | USER | `ranks:view` | `memberService.getRankProgress` |
@@ -1726,7 +1738,7 @@ Returns the updated [Member](#member). Error: `422` if the email or mobile is in
 
 Errors: `409` if already approved; `422` for a wrong type or a file over 2 MB.
 
-**POST `/members/{memberId}/photo`** ★ takes `multipart/form-data` (`file`, JPG or PNG) for the ID card and returns `{ "photoUrl": "/api/files/photos/AYU100245" }`. **Not built yet:** no screen uses it.
+**POST `/members/{memberId}/photo`** ★ takes `multipart/form-data` (`file`, JPG or PNG) for the ID card and returns `{ "photoUrl": "/api/members/AYU100245/photo?v=12" }`. **GET** the same path for the picture: the member's own, or any for an administrator. The frontend has no upload button yet.
 
 **GET `/members/{memberId}/rank-progress`** returns a [RankProgress](#rankprogress).
 
@@ -1740,7 +1752,7 @@ Errors: `409` if already approved; `422` for a wrong type or a file over 2 MB.
 
 **GET `/members/{memberId}/incomes`**: optional `type` (an incentive ID) and `status` (`paid` or `unpaid`). Returns `[`[Income](#income)`]`. The demo's "Current Income" screen is `?status=unpaid`.
 
-**GET `/members/{memberId}/matching`**: closings, newest first. `week` is the calendar week; in daily mode it holds the day (`14 Dec`). Periods in which nothing changed for the member are left out. ★ `percent` and `cappedAmount`.
+**GET `/members/{memberId}/matching`**: closings, newest first. `week` is the calendar week; in daily mode it holds the day (`14 Dec`). Periods in which nothing changed for the member are left out. ★ `percent`, `cappedAmount`, and `net` (after TDS and admin charge).
 
 <!-- shape: income.matching -->
 ```json
@@ -1765,11 +1777,11 @@ Errors: `409` if already approved; `422` for a wrong type or a file over 2 MB.
 | --- | --- | --- | --- | --- |
 | GET | `/team/tree/{rootId}` | USER | `depth` (default 3, max 5) | `teamService.getTree` |
 | GET | `/members/{memberId}/downline` | USER | `side` = `all`, `left`, `right` | `teamService.getDownline` |
-| GET | `/members/{memberId}/direct` | USER | – | `teamService.getDirect` |
-| GET | `/members/{memberId}/levels` | USER | – | `teamService.getLevelWise` |
+| GET | `/members/{memberId}/direct` | USER | ★ `status`, `from`, `to` | `teamService.getDirect` |
+| GET | `/members/{memberId}/levels` | USER | ★ `from`, `to` | `teamService.getLevelWise` |
 | GET | `/members/{memberId}/bv-summary` ★ | USER | – | – |
 
-Permission: `team:view`.
+Permission: `team:view`. `from` and `to` are joining dates.
 
 - **Tree** returns a [TreeNode](#treenode), nested to `depth` levels. Error: `403` "This member is not in your downline". To go deeper, request the tree again with a lower member as `rootId`.
 - **Downline** returns `[`[DownlineMember](#downlinemember)`]`: everyone placed below the member.
@@ -1838,6 +1850,7 @@ Here the left leg has 0 + 250 and the right leg 600 + 100, so 250 BV can match. 
 | --- | --- | --- | --- | --- |
 | GET | `/products` | Public | `category`, `q`, `bestSeller` | `shopService.getProducts` |
 | GET | `/products/{productId}` | Public | – | `shopService.getProduct` |
+| GET | `/products/{productId}/image` ★ | Public | – | – (the address in `product.image`) |
 | GET | `/categories` ★ | Public | – | `CATEGORIES` |
 
 Products return `[`[Product](#product)`]` or one [Product](#product). Hidden products are left out of the list and return `404` "Product not found". Categories return the `categories` array from `/config`.
@@ -2034,12 +2047,14 @@ Returns the same fields as `create-order`. Use it to check a payment after a `20
 | POST | `/members/{memberId}/conversions` | `wallet:transfer` | `walletService.convertToTopup` |
 | GET | `/members/{memberId}/fund-requests` | `wallet:view` | `walletService.getFundRequests` |
 | POST | `/members/{memberId}/fund-requests` | `wallet:fund-request` | `walletService.requestFund` |
+| POST | `/members/{memberId}/fund-requests/{requestId}/receipt` ★ | `wallet:fund-request` | – |
+| GET | `/members/{memberId}/fund-requests/{requestId}/receipt` ★ | `wallet:view` / `fund-requests:review` | – |
 | GET | `/members/{memberId}/transfers` | `wallet:view` | `walletService.getTransfers` |
 | POST | `/members/{memberId}/transfers` | `wallet:transfer` | `walletService.transfer` |
 | GET | `/members/{memberId}/withdrawals` | `wallet:view` | `walletService.getWithdrawals` |
 | POST | `/members/{memberId}/withdrawals` | `wallet:withdraw` | `walletService.withdraw` |
 
-All are role USER.
+All are role USER. An administrator may also open receipts.
 
 **GET wallet**
 
@@ -2064,13 +2079,15 @@ All are role USER.
 { "id": "CNV401", "memberId": "AYU100245", "amount": 1000, "date": "2026-10-27T05:00:00.000Z" }
 ```
 
-**POST fund-requests**: JSON. Uploading a receipt file ★ is not built yet. Returns `201` and a [FundRequest](#fundrequest).
+**POST fund-requests**: JSON. Returns `201` and a [FundRequest](#fundrequest).
 
 ```json
 { "amount": 2500, "mode": "UPI", "utr": "UPI858795350" }
 ```
 
 Errors (`422`): below ₹100; reference under 6 characters; reference already used.
+
+**POST receipt** ★: `multipart/form-data` with a `file` (JPG, PNG or PDF, at most 2 MB), after the request was created. Returns the [FundRequest](#fundrequest) with its `receiptUrl`. A second upload replaces the first; `409` once the request is reviewed.
 
 **POST transfers**: moves top-up funds to another member.
 
@@ -2086,7 +2103,7 @@ Errors (`422`): below ₹100; reference under 6 characters; reference already us
 }
 ```
 
-The GET lists transfers **sent**, as the frontend does. Errors: `404` "Member not found"; `422` "You cannot transfer to your own ID", "Insufficient wallet balance", or an amount of zero or less.
+The GET lists transfers **sent**, as the frontend does; ★ `direction` = `received` or `all` gives the others. ★ `fromName` and `direction` in each row. Errors: `404` "Member not found"; `422` "You cannot transfer to your own ID", "Insufficient wallet balance", or an amount of zero or less.
 
 **POST withdrawals**: body `{ "amount": 2000 }`. Returns `201` and a [Withdrawal](#withdrawal). Errors (`422`): "Minimum withdrawal is ₹500"; "Complete your KYC before requesting a withdrawal"; "Insufficient wallet balance"; no bank account.
 
@@ -2321,11 +2338,12 @@ Error: `409` for a change not allowed in [5.9](#59-orders). The UI's dropdown le
 | GET | `/admin/incomes` | `payouts:manage` | `adminService.getIncomes` |
 | POST | `/admin/incomes/bonanza` ★ | `payouts:manage` | – |
 | GET | `/admin/transactions` | `transactions:view` | `adminService.getTransactions` |
+| GET | `/admin/matching` ★ | `payouts:manage` | – |
 | GET | `/admin/closings` ★ | `payouts:manage` | – |
 | POST | `/admin/closings/preview` ★ | `payouts:manage` | – |
 | POST | `/admin/closings/run` ★ | `payouts:manage` | – |
 
-**GET withdrawals / fund-requests**: optional ★ `status`. Return `[`[Withdrawal](#withdrawal)`]` and `[`[FundRequest](#fundrequest)`]`.
+**GET withdrawals / fund-requests**: optional ★ `status`; withdrawals also `memberId`, `from` and `to` (the day it was paid or rejected, or requested while pending). Return `[`[Withdrawal](#withdrawal)`]` and `[`[FundRequest](#fundrequest)`]`.
 
 **PUT withdrawal review**
 
@@ -2333,7 +2351,7 @@ Error: `409` for a change not allowed in [5.9](#59-orders). The UI's dropdown le
 { "status": "approved", "remark": null, "utr": "HDFCN52026122612345" }
 ```
 
-Returns the [Withdrawal](#withdrawal). `utr` ★ should be the bank's real reference. The current Approve button does not send one; until it does, the server stores a generated `PAY…` reference. A `remark` is required to reject. For administrators, a [Withdrawal](#withdrawal) also carries ★ `bank` (`accountName`, `accountNumber`, `ifsc`, `bankName`, `branch`): the account to pay, as it was when the member asked. Error: `409` if already reviewed.
+Returns the [Withdrawal](#withdrawal). `utr` ★ should be the bank's real reference. The current Approve button does not send one; until it does, the server stores a generated `PAY…` reference. A `remark` is required to reject. Error: `409` if already reviewed.
 
 **PUT fund request review**: body `{ "status": "approved", "remark": null }`. Approval credits the top-up wallet. Returns the [FundRequest](#fundrequest). Error: `409` if already reviewed.
 
@@ -2361,6 +2379,8 @@ Returns the [Withdrawal](#withdrawal). `utr` ★ should be the bank's real refer
 `bank` is a string such as `"HDFC Bank · 50100234567812"`, or null.
 
 **GET incomes**: optional ★ `type`, `status`, `memberId`. Returns [Income](#income) rows with `memberName`.
+
+**GET matching** ★: every member's closings, for the demo's Binary Income screen. The rows of [the member endpoint](#82-user-dashboard-profile-and-support) plus `memberId` and `memberName`. Optional `memberId`, `from`, `to`.
 
 **POST bonanza** ★: creates one unpaid income per member (at most 1,000). If any ID is unknown, nobody is paid (`404`). Accepts an `Idempotency-Key`. Returns `201` and the [Income](#income) rows.
 
@@ -2401,7 +2421,7 @@ Permission: `genealogy:view`.
 | --- | --- | --- | --- |
 | GET | `/admin/genealogy/roots` | – | `adminService.getTreeRoots` |
 | GET | `/admin/genealogy/{memberId}` | `depth` (default 3, max 5) | `adminService.getTree` |
-| GET | `/admin/genealogy/{memberId}/levels` | – | `adminService.getLevelWise` |
+| GET | `/admin/genealogy/{memberId}/levels` | ★ `from`, `to` | `adminService.getLevelWise` |
 | GET | `/admin/genealogy/{memberId}/bv-summary` ★ | – | – |
 
 **Roots**, largest team first:
@@ -2431,7 +2451,7 @@ Permission: `activations:manage`.
 | POST | `/admin/activations` | `adminService.activateMember` |
 | PUT | `/admin/activations/{id}/delivery` | `adminService.updateDelivery` |
 
-**GET**: optional ★ `packageId`, `memberId`, `deliveryStatus`. Returns `[`[Activation](#activation)`]`.
+**GET**: optional ★ `packageId`, `memberId`, `deliveryStatus`, `from`, `to` (activation date). Returns `[`[Activation](#activation)`]`.
 
 **POST**: `mode` is `Admin`, `Cash`, `UPI` or `Bank Transfer`. It records how the member paid; no wallet is debited. Returns `201` and an [Activation](#activation). Error: `409` if already active.
 
@@ -2572,12 +2592,16 @@ Saving and toggling take and return one record of the matching shape, without `i
 11. Add screens for the ★ admin features: batches, settings, rank editing, closing preview.
 12. Send an `Idempotency-Key` header (`crypto.randomUUID()`, one per form submission) with orders, activations, withdrawals, transfers, conversions and fund requests, so that a retry after a lost connection does not move the money twice. The server already supports it.
 13. Show the member's bank account (`bank`) on the withdrawal review page.
+14. Add a receipt upload to the fund request form, show it to the reviewing admin, and add a photo upload to the ID card.
+15. Pictures and documents need the token. Load them with `fetch` and show the result with `URL.createObjectURL`; a plain `<img src>` gets `401`.
 
 ---
 
 ## 10. Screen coverage
 
 Blank or nearly blank screens are marked **(blank)**; their design comes from the frontend or standard practice.
+
+Every screen was compared with the built API, column by column. What the screens show and the API leaves out on purpose is listed [at the end](#left-out-on-purpose).
 
 ### Admin screens (`ADMIN_SCREEN.docx`)
 
@@ -2587,11 +2611,11 @@ Blank or nearly blank screens are marked **(blank)**; their design comes from th
 | 2 | Reward Achievers **(blank)** | `GET /admin/ranks` |
 | 3 | Activation Report **(blank)** | `GET /admin/activations` |
 | 4 | Fund Rejected | `GET /admin/fund-requests?status=rejected` |
-| 5 | Fund Approve | `GET /admin/fund-requests`, `PUT .../review` |
+| 5 | Fund Approve | `GET /admin/fund-requests`, `PUT .../review`, `GET /members/{id}/fund-requests/{requestId}/receipt` |
 | 6 | Manage Bank | `/admin/masters/banks` |
 | 7, 8, 9 | Manage City, Country, State | `/admin/masters/{kind}` |
-| 10 | Binary Income | `GET /admin/incomes?type=matching-bonus` |
-| 11 | Direct Income | `GET /admin/incomes?type=direct-referral` |
+| 10 | Binary Income | `GET /admin/matching`: LCF and RCF are `leftBv` and `rightBv`, Pairs is `matchedBv`, LPCF and RPCF are `carryLeft` and `carryRight` |
+| 11 | Direct Income | `GET /admin/incomes?type=direct-referral`. The bonus is paid on BV, so `baseBv` takes the place of Package Amount. |
 | 12 | Level Income | Not requested and not in the company plan |
 | 13 | Deliver Reward **(blank)** | `/admin/rewards` |
 | 14 | Member Activation Report **(blank)** | `GET /admin/activations` |
@@ -2601,7 +2625,7 @@ Blank or nearly blank screens are marked **(blank)**; their design comes from th
 | 18 | Level Downline **(blank)** | `GET /admin/genealogy/{id}/levels` |
 | 19 | Member Report **(blank)** | `GET /admin/members` |
 | 20 | Make Payment | `/admin/withdrawals`, `/admin/payouts/release` |
-| 21 | Paid Payment **(blank)** | `GET /admin/withdrawals?status=approved` |
+| 21 | Paid Payment **(blank)** | `GET /admin/withdrawals?status=approved` and `?status=rejected`, with `from` and `to` |
 | 22 | All Transaction **(blank)** | `GET /admin/transactions` |
 | 23 | Running Income **(blank)** | `GET /admin/incomes?status=unpaid` |
 | 24 | Upcoming Payout | `GET /admin/payouts/upcoming` |
@@ -2617,12 +2641,12 @@ Blank or nearly blank screens are marked **(blank)**; their design comes from th
 | 1 | Home | `GET /members/{id}/dashboard` |
 | 2 | Home, lower half: "Dummy Box" template cards **(blank)** | Not needed |
 | 3, 6 | Edit Profile, My Profile | `PATCH` and `GET /members/{id}` |
-| 4 | ID Card | `GET /members/{id}`, `POST .../photo` |
+| 4 | ID Card | `GET /members/{id}`, `GET` and `POST .../photo` |
 | 5 | Upload KYC | `POST /members/{id}/kyc/{documentId}` |
 | 7 | Welcome Letter | `GET /members/{id}` and the dashboard's `package` |
-| 8 | Wallet Request | `/members/{id}/fund-requests` |
+| 8 | Wallet Request | `/members/{id}/fund-requests`, `.../{requestId}/receipt` |
 | 9 | Top-up Wallet Statement | `GET /members/{id}/topup-wallet/ledger` |
-| 10 | Top-up Fund Transfer | `/members/{id}/transfers` |
+| 10 | Top-up Fund Transfer | `/members/{id}/transfers?direction=all` |
 | 11 | Income To Activation **(blank)** | `/members/{id}/conversions` |
 | 12 | Binary Income | `GET /members/{id}/matching` |
 | 13 | Direct Income | `GET /members/{id}/incomes?type=direct-referral` |
@@ -2631,13 +2655,29 @@ Blank or nearly blank screens are marked **(blank)**; their design comes from th
 | 16 | My Genealogy | `GET /team/tree/{rootId}` |
 | 17 | Level Downline | `GET /members/{id}/levels` |
 | 18 | My Referral Link | Built in the browser from the member ID |
-| 19, 20, 21 | Paid, Unpaid and all Direct Members | `GET /members/{id}/direct` |
+| 19, 20, 21 | Paid, Unpaid and all Direct Members | `GET /members/{id}/direct?status=active`, `?status=inactive`, or neither |
 | 22 | Buy Now / Activation | `/members/{id}/activations` |
 | 23 | Withdrawal Request | `/members/{id}/withdrawals` |
 | 24 | All Transaction **(blank)** | `GET .../wallet/ledger` |
 | 25 | Income Statement | `GET /members/{id}/wallet/ledger` |
 | 26 | Reward Status | `GET /members/{id}/rewards` |
 | 27, 28 | My Complaint, My Suggestion | `/members/{id}/tickets` |
+
+### Left out on purpose
+
+| Screen | Not in the API | Why |
+| --- | --- | --- |
+| Admin 12, user 14; level income on user 1 | Level Income | Not in the company plan |
+| Admin 6 | A list of bank names | The page manages the company's own accounts, as the React page does |
+| Admin 7 to 9 | State code, country code | Nothing uses them. Countries have a dialling code. |
+| Admin 6 to 9, 29 to 31 | Delete | Records are switched off or resolved, so that history stays complete |
+| Admin 15, user 3 | Title, security question, MICR, payment mode and details, choosing a country | Obsolete, or always India |
+| User 6 | The password in plain text | A security risk. Passwords are stored so that nobody can read them. |
+| Admin 20, user 23 | TDS as part of the withdrawal | TDS is taken from each income, before it reaches the wallet |
+| Admin 31 | City | The enquiry form does not ask for it |
+| User 1 | Flush pairs, company previous closing | Each closing shows `cappedAmount`; company totals are in `/admin/closings` |
+
+Copy, CSV, Excel and Print are done by the browser from the same lists.
 
 **Not in either document, designed from the frontend and standard e-commerce practice:** product catalogue, inventory batches, cart, checkout, orders, invoices, online payments, join requests and plan settings.
 

@@ -3,11 +3,13 @@ package com.mlm.ecommerce.activation;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.IntStream;
 
 import com.mlm.ecommerce.Api.Reply;
 import com.mlm.ecommerce.ApiTest;
+import com.mlm.ecommerce.common.BusinessTime;
 import com.mlm.ecommerce.order.ShopTestBase;
 import com.mlm.ecommerce.wallet.WalletLedger;
 import com.mlm.ecommerce.wallet.WalletType;
@@ -119,6 +121,12 @@ class ActivationApiTest extends ShopTestBase {
 		assertThat(api.send("PUT", "/admin/activations/ACT1/delivery", "{\"status\":\"delivered\"}", admin).status()).isEqualTo(404);
 		assertThat(api.get("/admin/activations?deliveryStatus=delivered&packageId=starter&memberId=" + me, admin).body()).hasSize(1);
 		assertThat(api.get("/admin/activations?deliveryStatus=pending&memberId=" + me, admin).body()).isEmpty();
+		LocalDate today = LocalDate.now(BusinessTime.ZONE);
+		assertThat(api.get("/admin/activations?from=" + today + "&to=" + today + "&memberId=" + me, admin).body()).hasSize(1);
+		assertThat(api.get("/admin/activations?to=" + today.minusDays(1) + "&memberId=" + me, admin).body()).isEmpty();
+		assertThat(delivered.text("mobile")).hasSize(10);
+		assertThat(delivered.text("sponsorId")).startsWith("AYU");
+		assertThat(delivered.body().get("joinedAt").isNull()).isFalse();
 		assertThat(jdbc.sql("SELECT count(*) FROM audit_log WHERE entity_ref = :c").param("c", done.text("id")).query(Integer.class).single()).isEqualTo(3);
 	}
 

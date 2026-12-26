@@ -1,0 +1,8 @@
+[
+  {"id": "health-care", "name": "Health Care", "icon": "HeartPulse", "tone": "#e7a93b"},
+  {"id": "skin-care", "name": "Skin Care", "icon": "Sparkles", "tone": "#d98c7a"},
+  {"id": "hair-care", "name": "Hair Care", "icon": "Wind", "tone": "#7a9bd9"},
+  {"id": "oral-care", "name": "Oral Care", "icon": "Smile", "tone": "#5fb3b3"},
+  {"id": "agriculture-care", "name": "Agriculture Care", "icon": "Sprout", "tone": "#6aa84f"},
+  {"id": "home-care", "name": "Home Care", "icon": "House", "tone": "#8e7cc3"}
+]

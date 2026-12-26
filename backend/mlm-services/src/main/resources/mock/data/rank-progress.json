@@ -1,0 +1,33 @@
+{
+  "current": {
+    "level": 1,
+    "name": "AYU-Spark",
+    "qualifyDp": 2500,
+    "selfBv": 500,
+    "promoBv": 7000,
+    "growthBonus": 1000,
+    "maintBv": 1500,
+    "maintBonus": 1000,
+    "gift": "Coffee Mug",
+    "giftIcon": "Coffee"
+  },
+  "next": {
+    "level": 2,
+    "name": "AYU-Crystel",
+    "qualifyDp": 5000,
+    "selfBv": 1000,
+    "promoBv": 15000,
+    "growthBonus": 2500,
+    "maintBv": 4500,
+    "maintBonus": 2500,
+    "gift": "T-Shirt",
+    "giftIcon": "Shirt"
+  },
+  "selfBv": 2650,
+  "selfDp": 4100,
+  "leftBv": 12800,
+  "rightBv": 7700,
+  "monthLeftBv": 900,
+  "monthRightBv": 1050,
+  "maintained": false
+}

@@ -10,6 +10,7 @@ import com.mlm.ecommerce.activation.Packages.JoiningPackage;
 import com.mlm.ecommerce.auth.CurrentUser;
 import com.mlm.ecommerce.common.AuditLog;
 import com.mlm.ecommerce.common.Company;
+import com.mlm.ecommerce.common.DateRange;
 import com.mlm.ecommerce.common.Json;
 import com.mlm.ecommerce.common.error.ApiException;
 import com.mlm.ecommerce.compensation.SaleIncomes;
@@ -52,7 +53,7 @@ class Activations {
 			String status) {
 	}
 
-	record Filter(String packageId, String memberId, String deliveryStatus) {
+	record Filter(String packageId, String memberId, String deliveryStatus, DateRange activated) {
 	}
 
 	private record Target(long id, String code, String status) {
@@ -85,10 +86,13 @@ class Activations {
 	List<Activation> all(Filter filter) {
 		return jdbc.sql(Activation.SELECT + """
 				WHERE (:package = '' OR a.package_code = :package) AND (:member = '' OR m.code = :member)
-				  AND (:delivery = '' OR lower(a.delivery_status) = :delivery) ORDER BY a.id DESC""")
+				  AND (:delivery = '' OR lower(a.delivery_status) = :delivery)""" + DateRange.sql("a.activated_at")
+				+ "ORDER BY a.id DESC")
 			.param("package", Json.blankIfNull(filter.packageId()))
 			.param("member", code(filter.memberId()))
 			.param("delivery", Json.blankIfNull(filter.deliveryStatus()))
+			.param("from", filter.activated().from())
+			.param("to", filter.activated().to())
 			.query(Activation::map)
 			.list();
 	}

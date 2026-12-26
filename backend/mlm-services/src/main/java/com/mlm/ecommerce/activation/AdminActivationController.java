@@ -1,10 +1,12 @@
 package com.mlm.ecommerce.activation;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import com.mlm.ecommerce.auth.CurrentUser;
 import com.mlm.ecommerce.auth.Permission;
 import com.mlm.ecommerce.auth.RequirePermission;
+import com.mlm.ecommerce.common.DateRange;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -38,8 +40,9 @@ class AdminActivationController {
 	@RequirePermission(Permission.ACTIVATIONS_MANAGE)
 	@GetMapping("/activations")
 	List<Activation> activations(@RequestParam(required = false) String packageId,
-			@RequestParam(required = false) String memberId, @RequestParam(required = false) String deliveryStatus) {
-		return activations.all(new Activations.Filter(packageId, memberId, deliveryStatus));
+			@RequestParam(required = false) String memberId, @RequestParam(required = false) String deliveryStatus,
+			@RequestParam(required = false) LocalDate from, @RequestParam(required = false) LocalDate to) {
+		return activations.all(new Activations.Filter(packageId, memberId, deliveryStatus, new DateRange(from, to)));
 	}
 
 	@RequirePermission(Permission.ACTIVATIONS_MANAGE)

@@ -1,0 +1,6 @@
+[
+  {"id": "ENQ3001", "name": "Divya Jaiswal", "email": "divya.jaiswal22@example.com", "mobile": "9827392949", "subject": "Distributorship in Patna", "message": "I want to start the business in Patna. Please share joining details.", "createdAt": "2026-12-25T05:00:00.000Z", "status": "open", "reply": null},
+  {"id": "ENQ3002", "name": "Swati Rai", "email": "swati.rai89@example.com", "mobile": "9392800013", "subject": "Bulk order for agriculture products", "message": "Need a quote for 50 units of the organic growth promoter.", "createdAt": "2026-12-22T05:00:00.000Z", "status": "open", "reply": null},
+  {"id": "ENQ3003", "name": "Harish Singh", "email": "harish.singh58@example.com", "mobile": "9155140374", "subject": "Product availability", "message": "Is the herbal hair oil available for home delivery in Guwahati?", "createdAt": "2026-12-17T05:00:00.000Z", "status": "resolved", "reply": "Our team called and shared the details."},
+  {"id": "ENQ3004", "name": "Swati Dubey", "email": "swati.dubey54@example.com", "mobile": "9309532118", "subject": "Business plan presentation", "message": "Can someone explain the matching bonus over a call?", "createdAt": "2026-12-05T05:00:00.000Z", "status": "resolved", "reply": "Our team called and shared the details."}
+]

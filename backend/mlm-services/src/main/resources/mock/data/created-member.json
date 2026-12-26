@@ -1,0 +1,81 @@
+{
+  "member": {
+    "id": "AYU100327",
+    "name": "Test Person",
+    "email": "test.person@example.com",
+    "mobile": "9811012345",
+    "dob": "1990-05-14",
+    "gender": "Male",
+    "fatherName": "",
+    "altPhone": "",
+    "address": "",
+    "city": "Jaipur",
+    "state": "Rajasthan",
+    "country": "India",
+    "pincode": "",
+    "pan": "",
+    "sponsorId": "AYU100245",
+    "sponsorName": "Arjun Mehta",
+    "position": "left",
+    "parentId": "AYU100245",
+    "leftId": null,
+    "rightId": null,
+    "leftCount": 0,
+    "rightCount": 0,
+    "leftBv": 0,
+    "rightBv": 0,
+    "carryForwardLeftBv": 0,
+    "carryForwardRightBv": 0,
+    "selfBv": 0,
+    "selfDp": 0,
+    "level": 1,
+    "rankLevel": 0,
+    "status": "inactive",
+    "joinedAt": "2026-12-26T05:00:00.000Z",
+    "activatedAt": null,
+    "nominee": {
+      "name": "",
+      "relation": ""
+    },
+    "bank": {
+      "accountName": "",
+      "accountNumber": "",
+      "accountType": null,
+      "ifsc": "",
+      "bankName": "",
+      "branch": ""
+    },
+    "kyc": {
+      "aadhaar": {
+        "status": "approved",
+        "fileName": "aadhaar.jpg",
+        "updatedAt": "2026-04-29T05:00:00.000Z"
+      },
+      "pan": {
+        "status": "approved",
+        "fileName": "pan-card.jpg",
+        "updatedAt": "2026-04-29T05:00:00.000Z"
+      },
+      "bank": {
+        "status": "approved",
+        "fileName": "passbook.jpg",
+        "updatedAt": "2026-04-29T05:00:00.000Z"
+      }
+    },
+    "kycStatus": "approved",
+    "restrictions": {
+      "login": false,
+      "payout": false,
+      "withdrawal": false
+    },
+    "photoUrl": null,
+    "hasLogin": true,
+    "mustChangePassword": true,
+    "loginIssuedAt": "2026-12-26T05:00:00.000Z"
+  },
+  "credentials": {
+    "memberId": "AYU100327",
+    "password": "Start@1234",
+    "mustChangePassword": true
+  }
+}

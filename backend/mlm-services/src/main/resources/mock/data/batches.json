@@ -1,0 +1,4 @@
+[
+  {"id": 41, "productId": "p101", "batchNo": "TIS-2612", "mfgDate": "2026-12-01", "expiryDate": "2028-11-30", "receivedQty": 200, "availableQty": 105, "reservedQty": 2, "costPrice": 140, "status": "active"},
+  {"id": 12, "productId": "p101", "batchNo": "TIS-2412", "mfgDate": "2025-03-01", "expiryDate": "2027-02-28", "receivedQty": 150, "availableQty": 15, "reservedQty": 0, "costPrice": 135, "status": "active"}
+]

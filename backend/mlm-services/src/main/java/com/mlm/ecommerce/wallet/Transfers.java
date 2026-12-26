@@ -28,8 +28,9 @@ class Transfers {
 	record TransferInput(String toId, BigDecimal amount, String remark) {
 	}
 
-	record Transfer(String id, String fromId, String toId, String toName, BigDecimal amount, Instant date,
-			String remark) {
+	/** @param direction sent or received, seen from the member who asks */
+	record Transfer(String id, String fromId, String fromName, String toId, String toName, BigDecimal amount, Instant date,
+			String remark, String direction) {
 	}
 
 	record AmountInput(BigDecimal amount) {
@@ -67,24 +68,30 @@ class Transfers {
 				new Event("transfer", code, "Transfer to %s (%s)".formatted(to.name(), to.code())));
 		ledger.credit(to.id(), WalletType.TOPUP, amount,
 				new Event("transfer", code, "Transfer from %s (%s)".formatted(from.name(), from.code())));
-		return sent(fromCode, code).get(0);
+		return find(fromCode, "sent", code).get(0);
 	}
 
-	List<Transfer> sent(String fromCode) {
-		return sent(fromCode, "");
+	/** @param direction sent, received or all */
+	List<Transfer> of(String memberCode, String direction) {
+		if (!List.of("sent", "received", "all").contains(direction)) {
+			throw ApiException.invalid("Direction must be sent, received or all");
+		}
+		return find(memberCode, direction, "");
 	}
 
-	private List<Transfer> sent(String fromCode, String code) {
+	private List<Transfer> find(String memberCode, String direction, String code) {
 		return jdbc.sql("""
-				SELECT t.code AS id, f.code AS from_id, r.code AS to_id, r.name AS to_name, t.amount,
+				SELECT t.code AS id, f.code AS from_id, f.name AS from_name, r.code AS to_id, r.name AS to_name, t.amount,
 				       t.transferred_at AS date, t.remark
 				FROM fund_transfers t JOIN members f ON f.id = t.from_member_id JOIN members r ON r.id = t.to_member_id
-				WHERE f.code = :from AND (:code = '' OR t.code = :code) ORDER BY t.id DESC""")
-			.param("from", fromCode)
+				WHERE ((:direction <> 'received' AND f.code = :member) OR (:direction <> 'sent' AND r.code = :member))
+				  AND (:code = '' OR t.code = :code) ORDER BY t.id DESC""")
+			.param("member", memberCode)
+			.param("direction", direction)
 			.param("code", code)
-			.query((row, n) -> new Transfer(row.getString("id"), row.getString("from_id"), row.getString("to_id"),
-					row.getString("to_name"), row.getBigDecimal("amount"), row.getTimestamp("date").toInstant(),
-					row.getString("remark")))
+			.query((row, n) -> new Transfer(row.getString("id"), row.getString("from_id"),
+					row.getString("from_name"), row.getString("to_id"), row.getString("to_name"), row.getBigDecimal("amount"), row.getTimestamp("date").toInstant(),
+					row.getString("remark"), row.getString("from_id").equals(memberCode) ? "sent" : "received"))
 			.list();
 	}
 

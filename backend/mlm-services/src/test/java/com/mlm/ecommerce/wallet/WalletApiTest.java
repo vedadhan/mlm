@@ -3,6 +3,7 @@ package com.mlm.ecommerce.wallet;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
@@ -10,6 +11,7 @@ import java.util.stream.IntStream;
 import com.mlm.ecommerce.Api;
 import com.mlm.ecommerce.Api.Reply;
 import com.mlm.ecommerce.ApiTest;
+import com.mlm.ecommerce.common.BusinessTime;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -100,6 +102,30 @@ class WalletApiTest {
 		assertThat(post("/fund-requests", body).status()).isEqualTo(201);
 	}
 
+	@Test
+	void aReceiptBelongsToOnePendingRequest() {
+		Reply sent = post("/fund-requests", "{\"amount\":500,\"mode\":\"UPI\",\"utr\":\"RECEIPT%d\"}".formatted(next()));
+		assertThat(sent.body().get("receiptUrl").isNull()).isTrue();
+		String path = "/members/" + me + "/fund-requests/" + sent.text("id") + "/receipt";
+		byte[] pdf = "%PDF-1.4 paid".getBytes();
+		assertThat(api.get(path, token).status()).isEqualTo(404);
+		assertThat(api.upload(path, "receipt.exe", pdf, token).status()).isEqualTo(422);
+		assertThat(api.upload(path, "receipt.pdf", pdf, token).text("receiptUrl")).isEqualTo("/api" + path);
+		assertThat(api.get(path, token).raw().body()).isEqualTo("%PDF-1.4 paid");
+		assertThat(api.get(path, admin).status()).isEqualTo(200);
+		assertThat(api.get("/admin/fund-requests?status=pending", admin).raw().body()).contains(path);
+
+		String other = member();
+		String otherToken = signIn(other);
+		String asOwn = path.replace(me, other);
+		assertThat(api.get(path, otherToken).status()).isEqualTo(403);
+		assertThat(api.get(asOwn, otherToken).status()).isEqualTo(404);
+		assertThat(api.upload(asOwn, "receipt.pdf", pdf, otherToken).status()).isEqualTo(404);
+
+		api.send("PUT", "/admin/fund-requests/" + sent.text("id") + "/review", "{\"status\":\"rejected\",\"remark\":\"No\"}", admin);
+		assertThat(api.upload(path, "receipt.pdf", pdf, token).status()).isEqualTo(409);
+	}
+
 	// ---------- transfers and conversions ----------
 
 	@Test
@@ -108,12 +134,22 @@ class WalletApiTest {
 		fund(me, WalletType.TOPUP, "1000");
 		Reply sent = post("/transfers", "{\"toId\":\"%s\",\"amount\":\"300.50\",\"remark\":\"Kit\"}".formatted(other.toLowerCase()));
 		assertThat(sent.status()).isEqualTo(201);
-		assertThat(sent.body().propertyNames()).containsExactlyInAnyOrder("id", "fromId", "toId", "toName", "amount", "date", "remark");
+		assertThat(sent.body().propertyNames()).containsExactlyInAnyOrder("id", "fromId", "fromName", "toId",
+				"toName", "amount", "date", "remark", "direction");
 		assertThat(sent.text("toId")).isEqualTo(other);
 		assertThat(amount("/topup-wallet", "balance")).isEqualTo(699.5);
 		assertThat(balance(other, "TOPUP")).isEqualTo("300.50");
 		assertThat(get("/transfers").body()).hasSize(1);
-		assertThat(api.get("/members/" + other + "/transfers", signIn(other)).body()).isEmpty();
+		String receiver = signIn(other);
+		assertThat(api.get("/members/" + other + "/transfers", receiver).body()).isEmpty();
+		for (String direction : List.of("received", "all")) {
+			Reply received = api.get("/members/" + other + "/transfers?direction=" + direction, receiver);
+			assertThat(received.body()).hasSize(1);
+			assertThat(received.body().get(0).get("fromId").asString()).isEqualTo(me);
+			assertThat(received.body().get(0).get("direction").asString()).isEqualTo("received");
+		}
+		assertThat(get("/transfers?direction=received").body()).isEmpty();
+		assertThat(get("/transfers?direction=up").status()).isEqualTo(422);
 	}
 
 	@Test
@@ -201,6 +237,11 @@ class WalletApiTest {
 
 		// The account is the one the member had when asking, even if it changes afterwards
 		api.send("PATCH", "/admin/members/" + me, "{\"bank\":{\"accountNumber\":\"999999999999\"}}", admin);
+		assertThat(get("/withdrawals").body().get(0).at("/bank/accountNumber").asString()).isEqualTo("50100234567812");
+		LocalDate today = LocalDate.now(BusinessTime.ZONE);
+		String mine = "/admin/withdrawals?memberId=" + me.toLowerCase() + "&from=";
+		assertThat(api.get(mine + today + "&to=" + today, admin).body()).hasSize(1);
+		assertThat(api.get(mine + today.plusDays(1), admin).body()).isEmpty();
 		String path = "/admin/withdrawals/" + sent.text("id") + "/review";
 		Reply paid = api.send("PUT", path, "{\"status\":\"approved\",\"remark\":null,\"utr\":\"HDFCN52026\"}", admin);
 		assertThat(paid.text("utr")).isEqualTo("HDFCN52026");

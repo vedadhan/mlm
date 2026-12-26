@@ -6,6 +6,7 @@ import java.util.List;
 import com.mlm.ecommerce.auth.CurrentUser;
 import com.mlm.ecommerce.auth.Permission;
 import com.mlm.ecommerce.auth.RequirePermission;
+import com.mlm.ecommerce.common.DateRange;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -31,8 +32,10 @@ class AdminWalletController {
 
 	@RequirePermission(Permission.WITHDRAWALS_REVIEW)
 	@GetMapping("/withdrawals")
-	List<Withdrawals.Withdrawal> withdrawals(@RequestParam(required = false) String status) {
-		return withdrawals.all(status);
+	List<Withdrawals.Withdrawal> withdrawals(@RequestParam(required = false) String status,
+			@RequestParam(required = false) String memberId, @RequestParam(required = false) LocalDate from,
+			@RequestParam(required = false) LocalDate to) {
+		return withdrawals.all(status, memberId, new DateRange(from, to));
 	}
 
 	@RequirePermission(Permission.WITHDRAWALS_REVIEW)

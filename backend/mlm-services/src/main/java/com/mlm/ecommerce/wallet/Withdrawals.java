@@ -8,11 +8,13 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.mlm.ecommerce.auth.CurrentUser;
 import com.mlm.ecommerce.common.AuditLog;
+import com.mlm.ecommerce.common.DateRange;
 import com.mlm.ecommerce.common.FieldEncryption;
 import com.mlm.ecommerce.common.Json;
 import com.mlm.ecommerce.common.error.ApiException;
@@ -62,7 +64,7 @@ class Withdrawals {
 	record BankAccount(String accountName, String accountNumber, String ifsc, String bankName, String branch) {
 	}
 
-	/** @param bank only for administrators */
+	/** @param bank missing in the reply to a new request, which is stored for repeats and must not hold account numbers */
 	record Withdrawal(String id, String memberId, String memberName, BigDecimal amount, BigDecimal charges,
 			BigDecimal net, Instant requestedAt, Instant processedAt, String status, String utr, String remark,
 			@JsonInclude(JsonInclude.Include.NON_NULL) BankAccount bank) {
@@ -105,12 +107,20 @@ class Withdrawals {
 
 	List<Withdrawal> of(String memberCode) {
 		return jdbc.sql(SELECT + "WHERE m.code = :code ORDER BY w.id DESC").param("code", memberCode)
-			.query((row, n) -> map(row, false)).list();
+			.query((row, n) -> map(row, true)).list();
 	}
 
-	List<Withdrawal> all(String status) {
-		return jdbc.sql(SELECT + "WHERE :status = '' OR lower(w.status) = :status ORDER BY w.id DESC")
-			.param("status", Json.blankIfNull(status)).query((row, n) -> map(row, true)).list();
+	/** @param period when it was paid or rejected; for a pending one, when it was requested */
+	List<Withdrawal> all(String status, String memberCode, DateRange period) {
+		return jdbc.sql(SELECT + """
+				WHERE (:status = '' OR lower(w.status) = :status) AND (:member = '' OR m.code = :member)"""
+				+ DateRange.sql("COALESCE(w.processed_at, w.requested_at)") + "ORDER BY w.id DESC")
+			.param("status", Json.blankIfNull(status))
+			.param("member", Json.blankIfNull(memberCode).trim().toUpperCase(Locale.ROOT))
+			.param("from", period.from())
+			.param("to", period.to())
+			.query((row, n) -> map(row, true))
+			.list();
 	}
 
 	/** Approve only after the bank transfer has been made. */

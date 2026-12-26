@@ -2,12 +2,17 @@ package com.mlm.ecommerce.common;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Locale;
 
 import com.mlm.ecommerce.common.error.ApiException;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -82,6 +87,15 @@ public class StoredFiles {
 
 	public byte[] read(StoredFile file) {
 		return files.read(file.storageKey());
+	}
+
+	/** Shown in the browser, under its original name. For private files, so nothing may keep a copy. */
+	public ResponseEntity<byte[]> inline(StoredFile file) {
+		return ResponseEntity.ok()
+			.contentType(MediaType.parseMediaType(file.contentType()))
+			.header(HttpHeaders.CONTENT_DISPOSITION,
+					ContentDisposition.inline().filename(file.fileName(), StandardCharsets.UTF_8).build().toString())
+			.body(read(file));
 	}
 
 	/** Browsers may send a full path; only the last part is kept, for display. */

@@ -1,6 +1,5 @@
 package com.mlm.ecommerce.member;
 
-import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
 import com.mlm.ecommerce.auth.CurrentUser;
@@ -10,12 +9,10 @@ import com.mlm.ecommerce.auth.RateLimiter;
 import com.mlm.ecommerce.auth.RequirePermission;
 import com.mlm.ecommerce.auth.Role;
 import com.mlm.ecommerce.auth.SignedIn;
+import com.mlm.ecommerce.common.StoredFiles;
 import com.mlm.ecommerce.compensation.Ranks;
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -39,9 +36,11 @@ class MemberController {
 	private final DashboardService dashboards;
 	private final Ranks ranks;
 	private final RateLimiter limiter;
+	private final Photos photos;
+	private final StoredFiles files;
 
 	MemberController(MemberReader reader, MemberService members, JoinRequests joinRequests, KycService kyc,
-			DashboardService dashboards, Ranks ranks, RateLimiter limiter) {
+			DashboardService dashboards, Ranks ranks, RateLimiter limiter, Photos photos, StoredFiles files) {
 		this.reader = reader;
 		this.members = members;
 		this.joinRequests = joinRequests;
@@ -49,6 +48,8 @@ class MemberController {
 		this.dashboards = dashboards;
 		this.ranks = ranks;
 		this.limiter = limiter;
+		this.photos = photos;
+		this.files = files;
 	}
 
 	record Lookup(String id, String name) {
@@ -109,12 +110,22 @@ class MemberController {
 			@PathVariable String documentId) {
 		user.require(user.role() == Role.ROLE_ADMIN ? Permission.KYC_REVIEW : Permission.KYC_UPLOAD);
 		user.requireSelf(memberId);
-		var document = kyc.open(user, memberId.toUpperCase(Locale.ROOT), documentId);
-		return ResponseEntity.ok()
-			.contentType(MediaType.parseMediaType(document.contentType()))
-			.header(HttpHeaders.CONTENT_DISPOSITION,
-					ContentDisposition.inline().filename(document.fileName(), StandardCharsets.UTF_8).build().toString())
-			.body(kyc.content(document));
+		return files.inline(kyc.open(user, memberId.toUpperCase(Locale.ROOT), documentId));
+	}
+
+	@RequirePermission(Permission.PROFILE_EDIT)
+	@PostMapping("/members/{memberId}/photo")
+	Photos.Photo uploadPhoto(@AuthenticationPrincipal CurrentUser user, @RequestParam("file") MultipartFile file) {
+		return photos.save(user.code(), file);
+	}
+
+	/** The member's own photo, or any member's for an administrator. */
+	@SignedIn
+	@GetMapping("/members/{memberId}/photo")
+	ResponseEntity<byte[]> photo(@AuthenticationPrincipal CurrentUser user, @PathVariable String memberId) {
+		user.require(user.role() == Role.ROLE_ADMIN ? Permission.MEMBERS_VIEW : Permission.PROFILE_VIEW);
+		user.requireSelf(memberId);
+		return files.inline(photos.of(memberId.toUpperCase(Locale.ROOT)));
 	}
 
 }

@@ -1,11 +1,13 @@
 package com.mlm.ecommerce.network;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 
 import com.mlm.ecommerce.auth.CurrentUser;
 import com.mlm.ecommerce.auth.Permission;
 import com.mlm.ecommerce.auth.RequirePermission;
+import com.mlm.ecommerce.common.DateRange;
 import com.mlm.ecommerce.common.error.ApiException;
 import com.mlm.ecommerce.compensation.BvSummaries;
 import com.mlm.ecommerce.compensation.BvSummaries.BvSummary;
@@ -59,14 +61,16 @@ class TeamController {
 
 	@RequirePermission(Permission.TEAM_VIEW)
 	@GetMapping("/members/{memberId}/direct")
-	List<MemberSummary> direct(@AuthenticationPrincipal CurrentUser user) {
-		return reports.direct(user.code());
+	List<MemberSummary> direct(@AuthenticationPrincipal CurrentUser user, @RequestParam(required = false) String status,
+			@RequestParam(required = false) LocalDate from, @RequestParam(required = false) LocalDate to) {
+		return reports.direct(user.code(), status, new DateRange(from, to));
 	}
 
 	@RequirePermission(Permission.TEAM_VIEW)
 	@GetMapping("/members/{memberId}/levels")
-	List<Level> levels(@AuthenticationPrincipal CurrentUser user) {
-		return reports.levels(user.code());
+	List<Level> levels(@AuthenticationPrincipal CurrentUser user, @RequestParam(required = false) LocalDate from,
+			@RequestParam(required = false) LocalDate to) {
+		return reports.levels(user.code(), new DateRange(from, to));
 	}
 
 	@RequirePermission(Permission.TEAM_VIEW)
@@ -89,9 +93,10 @@ class TeamController {
 
 	@RequirePermission(Permission.GENEALOGY_VIEW)
 	@GetMapping("/admin/genealogy/{memberId}/levels")
-	LevelReport anyLevels(@PathVariable String memberId) {
+	LevelReport anyLevels(@PathVariable String memberId, @RequestParam(required = false) LocalDate from,
+			@RequestParam(required = false) LocalDate to) {
 		MemberSummary member = reports.tree(code(memberId), 0).member();
-		return new LevelReport(new MemberName(member.id(), member.name()), reports.levels(member.id()));
+		return new LevelReport(new MemberName(member.id(), member.name()), reports.levels(member.id(), new DateRange(from, to)));
 	}
 
 	@RequirePermission(Permission.GENEALOGY_VIEW)

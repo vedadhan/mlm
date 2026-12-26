@@ -1,0 +1,57 @@
+{
+  "lines": [
+    {
+      "product": {
+        "id": "p101",
+        "name": "Tulsi Immunity Syrup",
+        "category": "health-care",
+        "mrp": 450,
+        "dp": 300,
+        "bv": 150,
+        "size": "200 ml",
+        "description": "Ayurvedic blend of five tulsi varieties with mulethi and giloy to support natural immunity and respiratory wellness.",
+        "rating": 4.7,
+        "stock": 120,
+        "bestSeller": true,
+        "isActive": true,
+        "sku": "DEMO-P101",
+        "pv": 0,
+        "imageUrl": null,
+        "ingredients": "See the label",
+        "usage": "As directed on the label",
+        "ayushLicenceNo": null
+      },
+      "qty": 2
+    },
+    {
+      "product": {
+        "id": "p102",
+        "name": "Liver Care Enzyme Tonic",
+        "category": "health-care",
+        "mrp": 650,
+        "dp": 420,
+        "bv": 220,
+        "size": "450 ml",
+        "description": "Bhumi amla, kutki and punarnava based tonic that supports healthy liver function and digestion.",
+        "rating": 4.6,
+        "stock": 120,
+        "bestSeller": true,
+        "isActive": true,
+        "sku": "DEMO-P102",
+        "pv": 0,
+        "imageUrl": null,
+        "ingredients": "See the label",
+        "usage": "As directed on the label",
+        "ayushLicenceNo": null
+      },
+      "qty": 1
+    }
+  ],
+  "count": 3,
+  "totals": {
+    "mrp": 1550,
+    "dp": 1020,
+    "bv": 520
+  },
+  "warnings": []
+}

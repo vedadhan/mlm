@@ -6,6 +6,7 @@ import java.util.List;
 import com.mlm.ecommerce.auth.CurrentUser;
 import com.mlm.ecommerce.auth.Permission;
 import com.mlm.ecommerce.auth.RequirePermission;
+import com.mlm.ecommerce.common.DateRange;
 import com.mlm.ecommerce.common.error.ApiException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Closings, ranks and rewards. */
@@ -24,11 +26,13 @@ class AdminCompensationController {
 	private final Closings closings;
 	private final RankAdmin ranks;
 	private final Rewards rewards;
+	private final IncomeReader incomes;
 
-	AdminCompensationController(Closings closings, RankAdmin ranks, Rewards rewards) {
+	AdminCompensationController(Closings closings, RankAdmin ranks, Rewards rewards, IncomeReader incomes) {
 		this.closings = closings;
 		this.ranks = ranks;
 		this.rewards = rewards;
+		this.incomes = incomes;
 	}
 
 	record ClosingRequest(String type, LocalDate periodStart) {
@@ -50,6 +54,14 @@ class AdminCompensationController {
 	@GetMapping("/closings")
 	List<Closings.Report> closings() {
 		return closings.all();
+	}
+
+	/** Every member's matching result, closing by closing. */
+	@RequirePermission(Permission.PAYOUTS_MANAGE)
+	@GetMapping("/matching")
+	List<IncomeReader.MatchingRow> matching(@RequestParam(required = false) String memberId,
+			@RequestParam(required = false) LocalDate from, @RequestParam(required = false) LocalDate to) {
+		return incomes.matching(memberId, new DateRange(from, to), true);
 	}
 
 	@RequirePermission(Permission.PAYOUTS_MANAGE)

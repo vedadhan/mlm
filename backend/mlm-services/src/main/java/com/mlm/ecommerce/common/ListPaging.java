@@ -18,8 +18,9 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
  * array, as the frontend expects, and the full count goes into {@code X-Total-Count}.
  */
 @RestControllerAdvice
-class ListPaging implements ResponseBodyAdvice<Object> {
+public class ListPaging implements ResponseBodyAdvice<Object> {
 
+	public static final String TOTAL = "X-Total-Count";
 	private static final int MAX_SIZE = 500;
 
 	@Override
@@ -35,11 +36,14 @@ class ListPaging implements ResponseBodyAdvice<Object> {
 				|| !(request instanceof ServletServerHttpRequest servlet)) {
 			return body;
 		}
-		response.getHeaders().set("X-Total-Count", String.valueOf(list.size()));
-		String size = servlet.getServletRequest().getParameter("size");
-		String page = servlet.getServletRequest().getParameter("page");
+		response.getHeaders().set(TOTAL, String.valueOf(list.size()));
+		return page(list, servlet.getServletRequest().getParameter("page"), servlet.getServletRequest().getParameter("size"));
+	}
+
+	/** @param page counted from 0; without page and size, everything */
+	public static <T> List<T> page(List<T> list, String page, String size) {
 		if (size == null && page == null) {
-			return body;
+			return list;
 		}
 		int limit = number(size, 50, 1, MAX_SIZE);
 		long from = Math.min(list.size(), (long) number(page, 0, 0, Integer.MAX_VALUE) * limit);

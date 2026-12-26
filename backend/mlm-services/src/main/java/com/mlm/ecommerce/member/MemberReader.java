@@ -190,7 +190,8 @@ public class MemberReader {
 				instant(row, "joined_at"), instant(row, "activated_at"),
 				new Nominee(text(row, "nominee_name"), text(row, "nominee_relation")), bank, Kyc.EMPTY,
 				Json.lower(row.getString("kyc_status")), new Restrictions(row.getBoolean("block_login"),
-						row.getBoolean("block_payout"), row.getBoolean("block_withdrawal")));
+						row.getBoolean("block_payout"), row.getBoolean("block_withdrawal")),
+				Photos.url(code, row.getObject("photo_file_id", Long.class)));
 		boolean hasLogin = row.getObject("user_id") != null;
 		return new AdminMember(member, hasLogin, row.getBoolean("must_change_password"),
 				instant(row, "password_issued_at"));
@@ -203,7 +204,7 @@ public class MemberReader {
 				m.sponsorName(), m.position(), m.parentId(), m.leftId(), m.rightId(), m.leftCount(), m.rightCount(),
 				m.leftBv(), m.rightBv(), m.carryForwardLeftBv(), m.carryForwardRightBv(), m.selfBv(), m.selfDp(),
 				m.level(), m.rankLevel(), m.status(), m.joinedAt(), m.activatedAt(), m.nominee(), m.bank(), kyc,
-				m.kycStatus(), m.restrictions());
+				m.kycStatus(), m.restrictions(), m.photoUrl());
 		return new AdminMember(member, row.hasLogin(), row.mustChangePassword(), row.loginIssuedAt());
 	}
 

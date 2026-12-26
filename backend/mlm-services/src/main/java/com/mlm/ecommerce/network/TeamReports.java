@@ -8,6 +8,8 @@ import java.util.Map;
 import java.util.TreeMap;
 
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
+import com.mlm.ecommerce.common.DateRange;
+import com.mlm.ecommerce.common.Json;
 import com.mlm.ecommerce.common.error.ApiException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -102,9 +104,10 @@ public class TeamReports {
 			.list();
 	}
 
-	public List<Level> levels(String rootCode) {
+	/** @param joined only members who joined in this period */
+	public List<Level> levels(String rootCode, DateRange joined) {
 		Map<Integer, List<DownlineMember>> byLevel = new TreeMap<>();
-		downline(rootCode, "all").forEach(m -> byLevel.computeIfAbsent(m.level(), level -> new ArrayList<>()).add(m));
+		downline(rootCode, "all").stream().filter(m -> joined.includes(m.member().joinedAt())).forEach(m -> byLevel.computeIfAbsent(m.level(), level -> new ArrayList<>()).add(m));
 		return byLevel.entrySet().stream().map(entry -> {
 			var members = entry.getValue();
 			int active = (int) members.stream().filter(m -> m.member().status().equals("active")).count();
@@ -112,11 +115,20 @@ public class TeamReports {
 		}).toList();
 	}
 
-	/** Everyone the member sponsored, wherever they are placed. */
-	public List<MemberSummary> direct(String sponsorCode) {
-		return jdbc.sql("SELECT %s FROM members m %s WHERE sponsor.code = :sponsor ORDER BY m.joined_at DESC, m.id DESC"
-			.formatted(MemberSummary.COLUMNS, MemberSummary.JOINS))
+	/**
+	 * Everyone the member sponsored, wherever they are placed.
+	 * @param status active or inactive; null for both
+	 */
+	public List<MemberSummary> direct(String sponsorCode, String status, DateRange joined) {
+		return jdbc.sql("""
+				SELECT %s FROM members m %s
+				WHERE sponsor.code = :sponsor AND (:status = '' OR lower(m.status) = :status) %s
+				ORDER BY m.joined_at DESC, m.id DESC
+				""".formatted(MemberSummary.COLUMNS, MemberSummary.JOINS, DateRange.sql("m.joined_at")))
 			.param("sponsor", sponsorCode)
+			.param("status", Json.blankIfNull(status))
+			.param("from", joined.from())
+			.param("to", joined.to())
 			.query(MemberSummary::from)
 			.list();
 	}

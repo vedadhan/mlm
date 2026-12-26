@@ -11,6 +11,7 @@ import java.util.Map;
 import com.mlm.ecommerce.auth.CurrentUser;
 import com.mlm.ecommerce.common.AuditLog;
 import com.mlm.ecommerce.common.Json;
+import com.mlm.ecommerce.common.StoredFiles;
 import com.mlm.ecommerce.common.error.ApiException;
 import com.mlm.ecommerce.compensation.PlanSettings;
 import com.mlm.ecommerce.wallet.WalletLedger.Event;
@@ -18,6 +19,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 /** Payments members made to the company's bank account, credited once an administrator has verified them. */
 @Service
@@ -35,20 +37,24 @@ class FundRequests {
 	private final WalletMembers members;
 	private final PlanSettings settings;
 	private final AuditLog audit;
+	private final StoredFiles files;
 
-	FundRequests(JdbcClient jdbc, WalletLedger ledger, WalletMembers members, PlanSettings settings, AuditLog audit) {
+	FundRequests(JdbcClient jdbc, WalletLedger ledger, WalletMembers members, PlanSettings settings, AuditLog audit,
+			StoredFiles files) {
 		this.jdbc = jdbc;
 		this.ledger = ledger;
 		this.members = members;
 		this.settings = settings;
 		this.audit = audit;
+		this.files = files;
 	}
 
 	record FundInput(BigDecimal amount, String mode, String utr) {
 	}
 
+	/** @param receiptUrl null until the member adds a picture or PDF of the payment */
 	record FundRequest(String id, String memberId, String memberName, BigDecimal amount, String mode, String utr,
-			Instant requestedAt, String status, String remark) {
+			Instant requestedAt, String status, String remark, String receiptUrl) {
 	}
 
 	@Transactional
@@ -83,6 +89,31 @@ class FundRequests {
 		catch (DuplicateKeyException ex) {
 			throw ApiException.invalid("This payment reference has already been submitted");
 		}
+	}
+
+	/** Until the request is reviewed, a new receipt replaces the earlier one. */
+	@Transactional
+	FundRequest attachReceipt(String memberCode, String code, MultipartFile file) {
+		StoredFiles.Upload receipt = StoredFiles.imageOrPdf(file);
+		FundRequest request = get(code, " FOR UPDATE OF r");
+		if (!request.memberId().equals(memberCode)) {
+			throw notFound();
+		}
+		if (!request.status().equals("pending")) {
+			throw ApiException.conflict("This request has already been reviewed");
+		}
+		jdbc.sql("UPDATE fund_requests SET receipt_file_id = :file WHERE code = :code")
+			.param("file", files.save("receipts", receipt)).param("code", code).update();
+		return get(code, "");
+	}
+
+	StoredFiles.StoredFile receipt(String memberCode, String code) {
+		return jdbc.sql("""
+				SELECT f.storage_key, f.file_name, f.content_type
+				FROM fund_requests r JOIN stored_files f ON f.id = r.receipt_file_id JOIN members m ON m.id = r.member_id
+				WHERE r.code = :code AND m.code = :member""")
+			.param("code", code).param("member", memberCode).query(StoredFiles.StoredFile.class).optional()
+			.orElseThrow(() -> ApiException.notFound("No receipt was uploaded for this request"));
 	}
 
 	List<FundRequest> of(String memberCode) {
@@ -122,14 +153,21 @@ class FundRequests {
 
 	private FundRequest get(String code, String lock) {
 		return jdbc.sql(SELECT + "WHERE r.code = :code" + lock).param("code", code).query(FundRequests::map).optional()
-			.orElseThrow(() -> ApiException.notFound("Fund request not found"));
+			.orElseThrow(FundRequests::notFound);
+	}
+
+	private static ApiException notFound() {
+		return ApiException.notFound("Fund request not found");
 	}
 
 	private static FundRequest map(ResultSet row, int n) throws SQLException {
-		return new FundRequest(row.getString("code"), row.getString("member_code"), row.getString("member_name"),
+		String code = row.getString("code");
+		String member = row.getString("member_code");
+		return new FundRequest(code, member, row.getString("member_name"),
 				row.getBigDecimal("amount"), row.getString("mode"), row.getString("utr"),
 				row.getTimestamp("requested_at").toInstant(), Json.lower(row.getString("status")),
-				row.getString("remark"));
+				row.getString("remark"), row.getObject("receipt_file_id") == null ? null
+						: "/api/members/" + member + "/fund-requests/" + code + "/receipt");
 	}
 
 }

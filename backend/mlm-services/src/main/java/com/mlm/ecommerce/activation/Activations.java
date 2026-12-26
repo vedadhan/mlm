@@ -12,6 +12,7 @@ import com.mlm.ecommerce.common.AuditLog;
 import com.mlm.ecommerce.common.Company;
 import com.mlm.ecommerce.common.Json;
 import com.mlm.ecommerce.common.error.ApiException;
+import com.mlm.ecommerce.compensation.SaleIncomes;
 import com.mlm.ecommerce.network.BinaryTree;
 import com.mlm.ecommerce.network.BvLedger;
 import com.mlm.ecommerce.wallet.WalletLedger;
@@ -32,14 +33,17 @@ class Activations {
 	private final Packages packages;
 	private final BinaryTree tree;
 	private final BvLedger bv;
+	private final SaleIncomes incomes;
 	private final WalletLedger wallets;
 	private final AuditLog audit;
 
-	Activations(JdbcClient jdbc, Packages packages, BinaryTree tree, BvLedger bv, WalletLedger wallets, AuditLog audit) {
+	Activations(JdbcClient jdbc, Packages packages, BinaryTree tree, BvLedger bv, SaleIncomes incomes,
+			WalletLedger wallets, AuditLog audit) {
 		this.jdbc = jdbc;
 		this.packages = packages;
 		this.tree = tree;
 		this.bv = bv;
+		this.incomes = incomes;
 		this.wallets = wallets;
 		this.audit = audit;
 	}
@@ -165,6 +169,7 @@ class Activations {
 			.param("payer", payerId)
 			.update();
 		bv.post(new BvLedger.Posting(target.id(), BvLedger.Source.ACTIVATION, code, chosen.bv(), chosen.pv(), BigDecimal.ZERO));
+		incomes.idActivated(code);
 		return get(code);
 	}
 

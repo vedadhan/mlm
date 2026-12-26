@@ -185,6 +185,8 @@ class TreeAndBvTest {
 		assertThat(summaries.of(a.code, false).currentPeriod().estimatedBonus()).isNull();
 
 		jdbc.sql("UPDATE plan_settings SET value = 'DAILY' WHERE key = 'matching.frequency'").update();
+		assertThat(summaries.of(a.code, true).currentPeriod().frequency()).as("until next Monday").isEqualTo("weekly");
+		jdbc.sql("UPDATE setting_history SET starts_on = starts_on - 7 WHERE value = 'DAILY'").update();
 		jdbc.sql("UPDATE plan_settings SET value = '80' WHERE key = 'matching.daily_cap'").update();
 		assertThat(summaries.of(a.code, true).currentPeriod().estimatedBonus()).isEqualByComparingTo("80");
 		jdbc.sql("UPDATE members SET status = 'INACTIVE' WHERE id = :id").param("id", a.id).update();

@@ -2,6 +2,7 @@ package com.mlm.ecommerce.common;
 
 import java.time.Clock;
 import java.time.DayOfWeek;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.TemporalAdjusters;
@@ -21,6 +22,11 @@ public final class BusinessTime {
 	/** Weeks run from Monday to Sunday. */
 	public static LocalDate weekStart(LocalDate date) {
 		return date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+	}
+
+	/** Midnight in India at the start of the day. */
+	public static Instant startOf(LocalDate date) {
+		return date.atStartOfDay(ZONE).toInstant();
 	}
 
 	/** India's financial year starts on 1 April: 26-27 for December 2026. */

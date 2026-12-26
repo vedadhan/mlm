@@ -27,4 +27,18 @@ public final class PairMatching {
 		return new Result(matched, left - matched, right - matched, bonus, earned.subtract(bonus));
 	}
 
+	/**
+	 * What a member may still earn in a period, or null for no limit.
+	 * @param paidThisWeek in daily mode the weekly cap limits the running total of the week
+	 */
+	static BigDecimal cap(boolean daily, PlanSettings.Values plan, BigDecimal paidThisWeek) {
+		BigDecimal weekly = plan.limit("matching.weekly_cap");
+		if (!daily) {
+			return weekly;
+		}
+		BigDecimal left = weekly == null ? null : weekly.subtract(paidThisWeek).max(BigDecimal.ZERO);
+		BigDecimal perDay = plan.limit("matching.daily_cap");
+		return perDay == null ? left : left == null ? perDay : perDay.min(left);
+	}
+
 }

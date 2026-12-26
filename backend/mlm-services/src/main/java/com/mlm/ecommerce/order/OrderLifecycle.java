@@ -10,6 +10,7 @@ import com.mlm.ecommerce.common.AuditLog;
 import com.mlm.ecommerce.common.Json;
 import com.mlm.ecommerce.common.error.ApiException;
 import com.mlm.ecommerce.compensation.PlanSettings;
+import com.mlm.ecommerce.compensation.SaleIncomes;
 import com.mlm.ecommerce.network.BvLedger;
 import com.mlm.ecommerce.wallet.WalletLedger;
 import com.mlm.ecommerce.wallet.WalletType;
@@ -52,16 +53,18 @@ public class OrderLifecycle {
 	private final Stock stock;
 	private final WalletLedger wallets;
 	private final BvLedger bv;
+	private final SaleIncomes incomes;
 	private final Invoices invoices;
 	private final PlanSettings settings;
 	private final AuditLog audit;
 
-	OrderLifecycle(JdbcClient jdbc, Stock stock, WalletLedger wallets, BvLedger bv, Invoices invoices,
-			PlanSettings settings, AuditLog audit) {
+	OrderLifecycle(JdbcClient jdbc, Stock stock, WalletLedger wallets, BvLedger bv, SaleIncomes incomes,
+			Invoices invoices, PlanSettings settings, AuditLog audit) {
 		this.jdbc = jdbc;
 		this.stock = stock;
 		this.wallets = wallets;
 		this.bv = bv;
+		this.incomes = incomes;
 		this.invoices = invoices;
 		this.settings = settings;
 		this.audit = audit;
@@ -141,6 +144,7 @@ public class OrderLifecycle {
 					ship(order, admin, change);
 				}
 				setStatus(order.id(), "SHIPPED", "DELIVERED", admin.userId());
+				incomes.orderDelivered(code);
 			}
 			case "cancelled" -> {
 				require(Set.of("PENDING", "CONFIRMED", "SHIPPED").contains(from), from);

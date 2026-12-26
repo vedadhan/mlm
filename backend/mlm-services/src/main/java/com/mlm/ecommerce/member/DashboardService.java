@@ -1,10 +1,7 @@
 package com.mlm.ecommerce.member;
 
 import java.math.BigDecimal;
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.time.Clock;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.TextStyle;
 import java.util.HashMap;
@@ -13,12 +10,12 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.stream.IntStream;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.mlm.ecommerce.common.BusinessTime;
-import com.mlm.ecommerce.common.Json;
 import com.mlm.ecommerce.compensation.IncentiveType;
+import com.mlm.ecommerce.compensation.Income;
+import com.mlm.ecommerce.compensation.IncomeReader;
 import com.mlm.ecommerce.compensation.Ranks;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -32,12 +29,14 @@ class DashboardService {
 	private final JdbcClient jdbc;
 	private final MemberReader reader;
 	private final Ranks ranks;
+	private final IncomeReader incomes;
 	private final Clock clock;
 
-	DashboardService(JdbcClient jdbc, MemberReader reader, Ranks ranks, Clock clock) {
+	DashboardService(JdbcClient jdbc, MemberReader reader, Ranks ranks, IncomeReader incomes, Clock clock) {
 		this.jdbc = jdbc;
 		this.reader = reader;
 		this.ranks = ranks;
+		this.incomes = incomes;
 		this.clock = clock;
 	}
 
@@ -54,12 +53,6 @@ class DashboardService {
 	}
 
 	record TypeTotal(@JsonUnwrapped IncentiveType type, BigDecimal total, BigDecimal unpaid) {
-	}
-
-	@JsonInclude(JsonInclude.Include.NON_NULL)
-	record Income(String id, String type, String description, Instant date, BigDecimal gross, BigDecimal tds,
-			BigDecimal adminCharge, BigDecimal net, String memberId, String status, Long matchedBv, String gift,
-			String fromMemberId, Long baseBv) {
 	}
 
 	record Dashboard(MemberView member, boolean canViewIncome, BigDecimal totalEarnings, BigDecimal unpaidEarnings,
@@ -109,7 +102,7 @@ class DashboardService {
 				IncentiveType.ALL.stream().map(type -> {
 					Sums sums = byType.getOrDefault(type.id(), Sums.ZERO);
 					return new TypeTotal(type, sums.total(), sums.unpaid());
-				}).toList(), canViewIncome ? recentIncomes(code) : List.of(), reader.recentJoinees(code, 5));
+				}).toList(), canViewIncome ? incomes.recent(code, 5) : List.of(), reader.recentJoinees(code, 5));
 	}
 
 	private PackageInfo activation(String code) {
@@ -151,24 +144,6 @@ class DashboardService {
 			.map(month -> new Point(month.getMonth().getDisplayName(TextStyle.SHORT, Locale.ENGLISH),
 					totals.getOrDefault(month, BigDecimal.ZERO)))
 			.toList();
-	}
-
-	private List<Income> recentIncomes(String code) {
-		return jdbc.sql("""
-				SELECT i.*, m.code AS member_code, source.code AS source_code
-				FROM incomes i JOIN members m ON m.id = i.member_id LEFT JOIN members source ON source.id = i.source_member_id
-				WHERE m.code = :code AND i.status <> 'CANCELLED' ORDER BY i.income_date DESC, i.id DESC LIMIT 5""")
-			.param("code", code)
-			.query(DashboardService::income)
-			.list();
-	}
-
-	private static Income income(ResultSet row, int n) throws SQLException {
-		return new Income(row.getString("code"), row.getString("type"), row.getString("description"),
-				row.getTimestamp("income_date").toInstant(), row.getBigDecimal("gross"), row.getBigDecimal("tds"),
-				row.getBigDecimal("admin_charge"), row.getBigDecimal("net"), row.getString("member_code"),
-				Json.lower(row.getString("status")), row.getObject("matched_bv", Long.class), row.getString("gift"),
-				row.getString("source_code"), row.getObject("base_bv", Long.class));
 	}
 
 }

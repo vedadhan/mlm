@@ -80,12 +80,16 @@ public abstract class ShopTestBase {
 	}
 
 	protected String member(String sponsor) {
+		return member(sponsor, "left");
+	}
+
+	protected String member(String sponsor, String position) {
 		int n = next();
 		Reply reply = api.post("/admin/members", """
-				{"profile":{"name":"Buyer %d","email":"%s%d@example.com","mobile":"88%08d","position":"left","sponsorId":"%s",
+				{"profile":{"name":"Buyer %d","email":"%s%d@example.com","mobile":"88%08d","position":"%s","sponsorId":"%s",
 				 "address":"1 Main Road","city":"Lucknow","state":"Uttar Pradesh","pincode":"226001"},
 				 "login":{"password":"Start@1234","mustChangePassword":false}}"""
-			.formatted(n, getClass().getSimpleName().toLowerCase(), n, n, sponsor), admin);
+			.formatted(n, getClass().getSimpleName().toLowerCase(), n, n, position, sponsor), admin);
 		assertThat(reply.status()).as(reply.raw().body()).isEqualTo(201);
 		String id = reply.body().at("/member/id").asString();
 		// New members start active only when an order or a package activates them

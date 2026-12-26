@@ -6,6 +6,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 
 import com.mlm.ecommerce.common.BusinessTime;
+import com.mlm.ecommerce.compensation.Promotions;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -13,7 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Posts business volume to the buyer and everyone above. {@code bv_entries} is the source of truth; the
- * totals on members and in {@code member_period_bv} can always be rebuilt from it.
+ * totals on members and in {@code member_period_bv} can always be rebuilt from it. New volume can also earn a rank.
  */
 @Component
 public class BvLedger {
@@ -34,11 +35,13 @@ public class BvLedger {
 
 	private final JdbcClient jdbc;
 	private final BinaryTree tree;
+	private final Promotions promotions;
 	private final Clock clock;
 
-	BvLedger(JdbcClient jdbc, BinaryTree tree, Clock clock) {
+	BvLedger(JdbcClient jdbc, BinaryTree tree, Promotions promotions, Clock clock) {
 		this.jdbc = jdbc;
 		this.tree = tree;
+		this.promotions = promotions;
 		this.clock = clock;
 	}
 
@@ -86,6 +89,9 @@ public class BvLedger {
 			.param("week", BusinessTime.weekStart(today))
 			.param("month", BusinessTime.monthStart(today))
 			.update();
+		if (posting.bv() > 0 || posting.selfDp().signum() > 0) {
+			promotions.check(posting.memberId());
+		}
 	}
 
 }

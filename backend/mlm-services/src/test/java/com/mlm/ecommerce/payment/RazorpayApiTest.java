@@ -208,7 +208,8 @@ class RazorpayApiTest extends ShopTestBase {
 		assertThat(done.status()).as(done.raw().body()).isEqualTo(200);
 		assertThat(done.text("status")).isEqualTo("done");
 		Reply nightly = job("nightly", token(GOOGLE, "https://mlm.test", "jobs@mlm.test", 300));
-		assertThat(nightly.body().get("tasks")).hasSize(2);
+		assertThat(nightly.body().get("tasks").valueStream().map(task -> task.get("name").asString())).containsExactly(
+				"expired-batches", "matching-closing", "monthly-closing", "wallet-check");
 		assertThat(nightly.text("status")).isEqualTo("done");
 		assertThat(job("other", token(GOOGLE, "https://mlm.test", "jobs@mlm.test", 300)).status()).isEqualTo(404);
 

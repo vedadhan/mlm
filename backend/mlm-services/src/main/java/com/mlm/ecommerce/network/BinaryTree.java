@@ -15,7 +15,7 @@ public class BinaryTree {
 	private static final long LOCK = 7_001;
 
 	/** Everyone above a member, each with the leg ('LEFT' or 'RIGHT') the member is in. */
-	static final String ANCESTORS = """
+	public static final String ANCESTORS = """
 			WITH RECURSIVE up AS (
 			  SELECT parent_id AS id, position AS leg FROM members WHERE id = :member AND parent_id IS NOT NULL
 			  UNION ALL

@@ -10,6 +10,7 @@ import java.util.function.IntSupplier;
 import javax.sql.DataSource;
 
 import com.mlm.ecommerce.catalog.ProductAdmin;
+import com.mlm.ecommerce.compensation.Closings;
 import com.mlm.ecommerce.payment.Payments;
 import com.mlm.ecommerce.payment.RazorpayRefunds;
 import com.mlm.ecommerce.wallet.WalletCheck;
@@ -42,13 +43,15 @@ class Jobs {
 	private final DataSource dataSource;
 	private final Map<String, Job> jobs;
 
-	Jobs(DataSource dataSource, Payments payments, RazorpayRefunds refunds, ProductAdmin products, WalletCheck wallets) {
+	Jobs(DataSource dataSource, Payments payments, RazorpayRefunds refunds, ProductAdmin products, Closings closings,
+			WalletCheck wallets) {
 		this.dataSource = dataSource;
 		this.jobs = Map.of(
 				"payments", new Job(7_002, List.of(new Task("overdue-orders", payments::settleOverdue),
 						new Task("refunds", refunds::retryAll))),
 				"nightly", new Job(7_003, List.of(new Task("expired-batches", products::removeExpired),
-						new Task("wallet-check", wallets::run))));
+						new Task("matching-closing", closings::runDueMatching),
+						new Task("monthly-closing", closings::runDueMonthly), new Task("wallet-check", wallets::run))));
 	}
 
 	boolean exists(String name) {

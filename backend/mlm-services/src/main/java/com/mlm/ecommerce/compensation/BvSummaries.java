@@ -15,10 +15,12 @@ public class BvSummaries {
 
 	private final JdbcClient jdbc;
 	private final PlanSettings settings;
+	private final ClosingSchedule schedule;
 	private final Clock clock;
 
-	BvSummaries(JdbcClient jdbc, PlanSettings settings, Clock clock) {
+	BvSummaries(JdbcClient jdbc, PlanSettings settings, ClosingSchedule schedule, Clock clock) {
 		this.jdbc = jdbc;
+		this.schedule = schedule;
 		this.settings = settings;
 		this.clock = clock;
 	}
@@ -38,8 +40,8 @@ public class BvSummaries {
 
 	public BvSummary of(String memberCode, boolean showIncome) {
 		var plan = settings.load();
-		boolean daily = plan.text("matching.frequency").equals("DAILY");
 		LocalDate today = BusinessTime.today(clock);
+		boolean daily = schedule.frequencyOn(today) == ClosingType.DAILY;
 		LocalDate week = BusinessTime.weekStart(today);
 		LocalDate from = daily ? today : week;
 		Totals t = jdbc.sql("""
@@ -60,13 +62,7 @@ public class BvSummaries {
 			.optional()
 			.orElseThrow(() -> ApiException.notFound("Member not found"));
 
-		BigDecimal weekly = plan.limit("matching.weekly_cap");
-		BigDecimal cap = weekly;
-		if (daily) {
-			BigDecimal left = weekly == null ? null : weekly.subtract(t.paidThisWeek()).max(BigDecimal.ZERO);
-			BigDecimal perDay = plan.limit("matching.daily_cap");
-			cap = perDay == null ? left : left == null ? perDay : perDay.min(left);
-		}
+		BigDecimal cap = PairMatching.cap(daily, plan, t.paidThisWeek());
 		BigDecimal percent = plan.number("matching.percent");
 		var match = PairMatching.match(t.carryLeft() + t.newLeft(), t.carryRight() + t.newRight(), percent, cap);
 		BigDecimal estimate = !showIncome ? null : t.active() ? match.bonus() : BigDecimal.ZERO;

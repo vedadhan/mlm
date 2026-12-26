@@ -1,6 +1,6 @@
 # Ayuvexa Lifecare: MLM Architecture and API Specification
 
-**Status:** revision 2. Phases 1 and 2 of the [build order](#11-suggested-build-order) are built in `mlm-services`.
+**Status:** revision 2. Phases 1 to 6 of the [build order](#11-suggested-build-order) are built in `mlm-services`.
 **Changed in revision 2:** spillover placement, configurable pair matching with caps, direct referral bonus, BV summary endpoints, and the three-step Razorpay flow.
 **Target:** Spring Boot 4.2.1, Java 17, package `com.mlm.ecommerce` (the existing `backend/mlm-services` project).
 
@@ -350,6 +350,9 @@ CREATE TABLE closing_runs (
   status       VARCHAR(10) NOT NULL CHECK (status IN ('RUNNING','DONE','FAILED')),
   settings     JSONB NOT NULL,                            -- rates used, for audit
   members_processed INT, total_amount NUMERIC(14,2),
+  matched_bv BIGINT NOT NULL DEFAULT 0,
+  capped_amount NUMERIC(14,2) NOT NULL DEFAULT 0,
+  period_sales NUMERIC(14,2) NOT NULL DEFAULT 0,
   started_at   TIMESTAMPTZ, finished_at TIMESTAMPTZ,
   UNIQUE (run_type, period_start)
 );
@@ -447,6 +450,13 @@ CREATE TABLE plan_settings (
   key VARCHAR(60) PRIMARY KEY,
   value VARCHAR(255) NOT NULL,
   updated_by BIGINT REFERENCES users(id)
+);
+
+CREATE TABLE setting_history (                            -- filled by a trigger on plan_settings
+  key VARCHAR(60) NOT NULL REFERENCES plan_settings(key), -- plan.confirmed and matching.frequency only
+  starts_on DATE NOT NULL,                                -- today, or next Monday for the frequency
+  value VARCHAR(255) NOT NULL,
+  PRIMARY KEY (key, starts_on)
 );
 ```
 
@@ -789,7 +799,7 @@ bonus = round(purchase BV × direct.percent / 100)
 
 - It goes to the sponsor, not the placement parent, and only one level up.
 - It applies to every purchase by a directly sponsored member, not just the first.
-- The sponsor must be active. If the sponsor is the company, nothing is paid.
+- The sponsor must be active at that moment. If the sponsor is the company, nothing is paid.
 - For orders it is paid on **delivery**. Orders can still be cancelled before then, so this avoids having to take a bonus back.
 
 **Deductions on every income**, each rounded half-up to a whole rupee as the frontend does:
@@ -835,11 +845,13 @@ BV that was matched but exceeded a cap is **flushed**: it is used up and not car
 | Next week adds 900 left, 200 right | 900 | 800 | 800 | ₹800 | ₹800 | 100 | 0 |
 | Capped week | 8,000 | 6,500 | 6,500 | ₹6,500 | ₹5,000 | 1,500 | 0 |
 
-- **Inactive members** earn nothing; their BV is added to their carry-forward.
+- **Inactive members** earn nothing; their BV is added to their carry-forward. The first closing after activation matches all of it, within the caps.
+- **Company cap:** the period's sales are orders at DP, less cancellations, plus joining packages. Bonuses are rounded down to whole rupees so the total stays within the limit.
 - **Cancelled orders** post negative BV in the current period. This can make new BV, or a carry-forward, negative. Later sales then recover a bonus that was already paid.
 - **Safe to re-run:** a run is unique per period, and each income has a unique `source_key`.
 - **Changing frequency** takes effect from the next Monday, so no period is counted twice.
-- **Safety switch:** while `plan.confirmed` is `false`, closings only produce a preview and no matching or direct referral income is created. It must be set to `true`, with the client's approved figures, before the first live order.
+- **In order:** a period can only be closed after every earlier one, because it needs their carry-forward.
+- **Safety switch:** while `plan.confirmed` is `false`, closings only produce a preview and no matching, direct referral or monthly growth income is created. Retail profit and rank rewards are not affected. BV from before the period in which it is switched on is never matched. It must be set to `true`, with the client's approved figures, before the first live order.
 
 ### 5.5 Matching bonus solvency
 
@@ -886,8 +898,8 @@ Ranks are seeded from the PDF. BV figures are required on **each** side.
 - **Promotion** uses lifetime totals: `self_dp`, `self_bv`, `left_bv` and `right_bv` must all reach the rank's values.
 - Ranks are awarded in order. A member who qualifies for two at once receives both sets of rewards.
 - **A rank is never lost.** Later cancellations do not remove it.
-- **Maintenance** checks one calendar month's new BV on both sides. The first check covers the first full month after promotion. (The mock approximates a month as the last four weekly closings.)
-- The bonus is for the current rank only. Missing its target pays nothing, even if a lower rank's target was met.
+- **Maintenance** checks one calendar month's new BV on both sides, against the rank held **when the month began**. The first check therefore covers the first full month after promotion, and a member promoted mid-month is still paid for the old rank that month. The member must be active. (The mock approximates a month as the last four weekly closings.)
+- The bonus is for that rank only. Missing its target pays nothing, even if a lower rank's target was met.
 
 ### 5.7 Activation
 
@@ -1078,10 +1090,10 @@ Google Cloud Scheduler starts the jobs. Its free allowance is **3 jobs per billi
 | `JOBS_TRIGGER` | Required. `http` (Cloud Run, called by Cloud Scheduler) or `spring` (`@Scheduled`, for local use or an always-on virtual machine). Never both. |
 | `JOBS_OIDC_AUDIENCE`, `JOBS_SERVICE_ACCOUNT` | Required when the trigger is `http` |
 
-Both endpoints return a short report. `count` is how many items the task dealt with. The two closings are added in phase 6.
+Both endpoints return a short report. `count` is how many items the task dealt with. For the two closings it is the number of periods closed, usually 0. While a matching closing has failed, `monthly-closing` waits and reports 0.
 
 ```json
-{ "job": "nightly", "status": "done", "tasks": [ { "name": "expired-batches", "status": "done", "count": 2 }, { "name": "wallet-check", "status": "done", "count": 4120 } ] }
+{ "job": "nightly", "status": "done", "tasks": [ { "name": "expired-batches", "status": "done", "count": 2 }, { "name": "matching-closing", "status": "done", "count": 1 }, { "name": "monthly-closing", "status": "done", "count": 0 }, { "name": "wallet-check", "status": "done", "count": 4120 } ] }
 ```
 
 ---
@@ -1728,7 +1740,7 @@ Errors: `409` if already approved; `422` for a wrong type or a file over 2 MB.
 
 **GET `/members/{memberId}/incomes`**: optional `type` (an incentive ID) and `status` (`paid` or `unpaid`). Returns `[`[Income](#income)`]`. The demo's "Current Income" screen is `?status=unpaid`.
 
-**GET `/members/{memberId}/matching`**: closings, newest first. In daily mode `week` holds the day's label. ★ `percent` and `cappedAmount`.
+**GET `/members/{memberId}/matching`**: closings, newest first. `week` is the calendar week; in daily mode it holds the day (`14 Dec`). Periods in which nothing changed for the member are left out. ★ `percent` and `cappedAmount`.
 
 <!-- shape: income.matching -->
 ```json
@@ -2334,7 +2346,7 @@ Returns the [Withdrawal](#withdrawal). `utr` ★ should be the bank's real refer
 }
 ```
 
-**POST release**: credits unpaid incomes to income wallets, skipping members on hold. Returns `{ "released": 12 }`, plus ★ `held`.
+**POST release**: credits unpaid incomes to income wallets, skipping members on hold. Returns `{ "released": 12 }`, plus ★ `held`. Both count incomes. Rank awards are marked paid but credit nothing. Accepts an `Idempotency-Key`.
 
 **GET upcoming**: one row per member with money due, largest first. `id` is the member ID.
 
@@ -2349,7 +2361,7 @@ Returns the [Withdrawal](#withdrawal). `utr` ★ should be the bank's real refer
 
 **GET incomes**: optional ★ `type`, `status`, `memberId`. Returns [Income](#income) rows with `memberName`.
 
-**POST bonanza** ★: creates one unpaid income per member. Returns `201` and the [Income](#income) rows.
+**POST bonanza** ★: creates one unpaid income per member (at most 1,000). If any ID is unknown, nobody is paid (`404`). Accepts an `Idempotency-Key`. Returns `201` and the [Income](#income) rows.
 
 ```json
 { "memberIds": ["AYU100245"], "gross": 1500, "description": "Diwali Bonanza, top performer reward" }
@@ -2366,7 +2378,7 @@ Returns the [Withdrawal](#withdrawal). `utr` ★ should be the bank's real refer
 
 `category` is one of `Income`, `Fund added`, `Withdrawal`, `Transfer`, `Purchase`, `Income to top-up`, `Activation`, or `Adjustment` ★ for opening balances and corrections. Transfers and conversions give two rows, with `-D` and `-C` added to the reference. A returned withdrawal or order refund has `-R`.
 
-**POST closings/preview** ★: calculates a closing without saving it, so the admin can check the total before money is committed.
+**POST closings/preview** ★: calculates a closing without saving it, so the admin can check the total before money is committed. It also works for the current period and before the plan is confirmed.
 
 ```json
 { "type": "weekly", "periodStart": "2026-12-14" }
@@ -2376,7 +2388,7 @@ Returns the [Withdrawal](#withdrawal). `utr` ★ should be the bank's real refer
 { "type": "weekly", "periodStart": "2026-12-14", "periodEnd": "2026-12-20", "members": 42, "matchedBv": 18400, "gross": 18400, "cappedAmount": 0, "periodSales": 61200, "payoutPercent": 30.1 }
 ```
 
-**POST closings/run** ★ takes the same body and saves the result. It is for re-running a failed closing; a completed period returns `409`. **GET closings** ★ lists past runs with `status`, using the same fields.
+**POST closings/run** ★ takes the same body and saves the result. It is for re-running a failed closing. Errors: `409` if the period is already closed, an earlier one is still open, or the plan is not confirmed; `422` if it has not ended. **GET closings** ★ lists past runs with `status` (`done` or `failed`) and `finishedAt`, using the same fields. `matchedBv` is 0 for monthly closings, and `payoutPercent` is null when nothing was sold.
 
 ### 8.14 Network, activation, ranks, support and settings
 
@@ -2450,7 +2462,7 @@ Permission: `ranks:manage`.
 ]
 ```
 
-**PUT** takes the same fields without `level` and `achievers`. Changes apply to future promotions and closings only.
+**PUT** takes the same fields without `level` and `achievers`. `qualifyDp` may be null. Amounts are whole rupees. Changes apply to future promotions and closings only. Returns the rank.
 
 #### 8.14.4 Reward delivery
 

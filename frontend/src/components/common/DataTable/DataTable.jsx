@@ -11,7 +11,11 @@ const valueOf = (row, column) => (column.value ? column.value(row) : row[column.
 
 function downloadCsv(filename, columns, rows) {
   const exportable = columns.filter((c) => c.header && c.export !== false);
-  const escape = (v) => `"${String(v ?? '').replaceAll('"', '""')}"`;
+  const escape = (v) => {
+    // Excel runs text that starts like a formula, and names are typed by strangers. The apostrophe makes it plain text.
+    const safe = typeof v === 'string' && /^\s*[=+\-@]/.test(v) ? `'${v}` : v;
+    return `"${String(safe ?? '').replaceAll('"', '""')}"`;
+  };
   const lines = [
     exportable.map((c) => escape(c.header)).join(','),
     ...rows.map((row) => exportable.map((c) => escape(valueOf(row, c))).join(',')),

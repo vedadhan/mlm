@@ -202,6 +202,44 @@ class AuthApiTest {
 	}
 
 	@Test
+	void guessingTheCurrentPasswordLocksTheAccount() {
+		String token = token();
+		for (int i = 0; i < 5; i++) {
+			assertThat(change(token, "wrong" + i, "new-password").status()).isEqualTo(422);
+		}
+		assertThat(change(token, PASSWORD, "new-password").status()).isEqualTo(429);
+		assertThat(api.login(MEMBER, PASSWORD).status()).isEqualTo(429);
+	}
+
+	@Test
+	void weakAndUnchangedPasswordsAreRefused() {
+		String token = token();
+		for (String weak : new String[] { "12345678", "Password@123", "aaaaaaaa", "ayu100245-x", PASSWORD }) {
+			assertThat(change(token, PASSWORD, weak).status()).as(weak).isEqualTo(422);
+		}
+		assertThat(api.login(MEMBER, PASSWORD).status()).isEqualTo(200);
+	}
+
+	@Test
+	void hugeRequestsAreRefusedWithOrWithoutALength() throws Exception {
+		String huge = "{\"userId\":\"" + "x".repeat(1_100_000) + "\",\"password\":\"x\"}";
+		assertThat(api.post("/auth/login", huge, null).status()).isEqualTo(413);
+		var chunked = java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://localhost:" + port + "/api/auth/login"))
+			.header("Content-Type", "application/json")
+			.POST(java.net.http.HttpRequest.BodyPublishers.ofInputStream(() -> new java.io.ByteArrayInputStream(huge.getBytes())))
+			.build();
+		assertThat(java.net.http.HttpClient.newHttpClient().send(chunked, java.net.http.HttpResponse.BodyHandlers.ofString())
+			.statusCode()).isEqualTo(400);
+	}
+
+	@Test
+	void answersCarrySecurityHeaders() {
+		var headers = api.get("/config", null).raw().headers();
+		assertThat(headers.firstValue("Content-Security-Policy")).contains("default-src 'none'; frame-ancestors 'none'");
+		assertThat(headers.firstValue("X-Content-Type-Options")).contains("nosniff");
+	}
+
+	@Test
 	void aMemberCannotNameAnotherMemberWhenChangingAPassword() {
 		var reply = api.post("/auth/change-password",
 				"{\"memberId\":\"AYU100246\",\"currentPassword\":\"demo@123\",\"newPassword\":\"new-password\"}", token());

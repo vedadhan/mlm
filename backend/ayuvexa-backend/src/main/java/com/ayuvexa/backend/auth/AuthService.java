@@ -5,12 +5,15 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 
 import com.ayuvexa.backend.common.error.ApiException;
 import com.ayuvexa.backend.support.PasswordResetTickets;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Sign-in deliberately has no surrounding transaction: BCrypt is slow, and holding a database connection
@@ -24,6 +27,16 @@ class AuthService {
 	private static final int MIN_PASSWORD_LENGTH = 8;
 	private static final int MAX_PASSWORD_BYTES = 72; // BCrypt ignores anything longer
 
+	// The first ones an attacker tries. Shorter ones are refused by their length.
+	private static final Set<String> COMMON_PASSWORDS = Set.of("12345678", "123456789", "1234567890", "87654321",
+			"password", "password1", "password12", "password123", "password@123", "passw0rd", "p@ssw0rd", "pass1234",
+			"pass@123", "pass@1234", "qwertyui", "qwertyuiop", "qwerty123", "qwerty@123", "1q2w3e4r", "abcd1234",
+			"abcd@1234", "abc12345", "admin123", "admin@123", "admin1234", "admin@1234", "welcome1", "welcome123",
+			"welcome@123", "iloveyou", "india123", "india@123", "test1234", "test@123", "demo@123", "ayuvexa1",
+			"ayuvexa123", "ayuvexa@123");
+
+	private static final Logger log = LoggerFactory.getLogger(AuthService.class);
+
 	private final UserRepository users;
 	private final AuthSessionRepository sessions;
 	private final TokenService tokens;
@@ -31,10 +44,12 @@ class AuthService {
 	private final PasswordResetTickets resetTickets;
 	private final SecurityProperties properties;
 	private final Clock clock;
+	private final TransactionTemplate transactions;
 	private final String unknownUserHash;
 
 	AuthService(UserRepository users, AuthSessionRepository sessions, TokenService tokens, PasswordEncoder passwords,
-			PasswordResetTickets resetTickets, SecurityProperties properties, Clock clock) {
+			PasswordResetTickets resetTickets, SecurityProperties properties, Clock clock,
+			TransactionTemplate transactions) {
 		this.users = users;
 		this.sessions = sessions;
 		this.tokens = tokens;
@@ -42,6 +57,7 @@ class AuthService {
 		this.resetTickets = resetTickets;
 		this.properties = properties;
 		this.clock = clock;
+		this.transactions = transactions;
 		this.unknownUserHash = passwords.encode("no such user");
 	}
 
@@ -67,15 +83,22 @@ class AuthService {
 		sessions.revoke(user.sessionId(), clock.instant());
 	}
 
-	@Transactional
+	/** Wrong attempts count towards the lock, so a stolen session cannot be used to guess the password. */
 	void changePassword(CurrentUser current, String currentPassword, String newPassword) {
-		User user = users.findById(current.userId()).orElseThrow();
-		if (!passwords.matches(currentPassword, user.getPasswordHash())) {
-			throw ApiException.invalid("Current password is incorrect");
-		}
+		check(users.findById(current.userId()).orElseThrow(), currentPassword,
+				ApiException.invalid("Current password is incorrect"));
 		checkNewPassword(newPassword);
-		user.changePassword(passwords.encode(newPassword), false, clock.instant());
-		sessions.revokeOthers(user.getId(), current.sessionId(), clock.instant());
+		if (newPassword.equals(currentPassword)) {
+			throw ApiException.invalid("Choose a password that differs from the current one");
+		}
+		if (newPassword.toUpperCase(Locale.ROOT).contains(current.code().toUpperCase(Locale.ROOT))) {
+			throw ApiException.invalid("The password must not contain your ID");
+		}
+		String hash = passwords.encode(newPassword);
+		transactions.executeWithoutResult(status -> {
+			users.findById(current.userId()).orElseThrow().changePassword(hash, false, clock.instant());
+			sessions.revokeOthers(current.userId(), current.sessionId(), clock.instant());
+		});
 	}
 
 	/** Passwords are issued by the administrator, so this only opens a ticket. */
@@ -90,6 +113,9 @@ class AuthService {
 		if (password.getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
 			throw ApiException.invalid("Use at most " + MAX_PASSWORD_BYTES + " characters");
 		}
+		if (COMMON_PASSWORDS.contains(password.toLowerCase(Locale.ROOT)) || password.chars().distinct().count() < 4) {
+			throw ApiException.invalid("This password is too easy to guess");
+		}
 	}
 
 	private Optional<User> findMember(String userId) {
@@ -103,20 +129,25 @@ class AuthService {
 			passwords.matches(password, unknownUserHash);
 			throw ApiException.unauthorized(failure);
 		}
-		User user = found.get();
+		check(found.get(), password, ApiException.unauthorized(failure));
+		return found.get();
+	}
+
+	/** Must run outside a transaction: the failure is counted although an exception follows. */
+	private void check(User user, String password, ApiException failure) {
 		Instant now = clock.instant();
 		if (user.getLockedUntil() != null && user.getLockedUntil().isAfter(now)) {
 			throw locked();
 		}
 		if (!passwords.matches(password, user.getPasswordHash())) {
 			users.recordFailure(user.getId(), now, properties.maxFailedLogins(), now.plus(properties.lockDuration()));
-			throw ApiException.unauthorized(failure);
+			log.warn("Wrong password for user {} ({})", user.getId(), user.getRole());
+			throw failure;
 		}
 		// Refuse a correct guess that raced with the failures that locked the account
 		if (users.clearFailures(user.getId(), now) == 0) {
 			throw locked();
 		}
-		return user;
 	}
 
 	private ApiException locked() {

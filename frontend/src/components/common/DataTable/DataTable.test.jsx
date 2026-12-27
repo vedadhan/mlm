@@ -27,6 +27,26 @@ describe('DataTable', () => {
     expect(within(body).getByText('AYU111')).toBeInTheDocument();
   });
 
+  it('exports names that look like formulas as plain text', async () => {
+    let csv;
+    const { createObjectURL, revokeObjectURL } = URL;
+    URL.createObjectURL = (blob) => {
+      csv = blob;
+      return '#';
+    };
+    URL.revokeObjectURL = () => {};
+    const risky = [
+      { id: -5, name: '=HYPERLINK("https://evil.example")' },
+      { id: 'AYU1', name: 'Asha' },
+    ];
+    render(<DataTable columns={columns} rows={risky} exportName="members" />);
+    await userEvent.click(screen.getByRole('button', { name: /export|csv/i }));
+    expect(await csv.text()).toBe(
+      '"ID","Name"\n"-5","\'=HYPERLINK(""https://evil.example"")"\n"AYU1","Asha"',
+    );
+    Object.assign(URL, { createObjectURL, revokeObjectURL });
+  });
+
   it('shows the empty state when there are no rows', () => {
     render(<DataTable columns={columns} rows={[]} emptyTitle="No members yet" />);
     expect(screen.getByText('No members yet')).toBeInTheDocument();

@@ -29,7 +29,7 @@
 	<properties>
 		<java.version>17</java.version>
 		<embedded-postgres.version>2.2.3</embedded-postgres.version>
-		<postgres-binaries.version>16.16.0</postgres-binaries.version>
+		<postgres-binaries.version>19.0.0</postgres-binaries.version>
 	</properties>
 	<dependencyManagement>
 		<dependencies>

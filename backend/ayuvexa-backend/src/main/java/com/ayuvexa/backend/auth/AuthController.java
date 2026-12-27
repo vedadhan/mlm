@@ -47,7 +47,7 @@ class AuthController {
 	@PublicEndpoint
 	@PostMapping("/login")
 	SessionResponse login(@Valid @RequestBody LoginRequest body, HttpServletRequest request) {
-		limiter.check("login", request);
+		limiter.check(RateLimiter.Action.LOGIN, request);
 		return auth.login(body.userId(), body.password(), request.getRemoteAddr(),
 				request.getHeader(HttpHeaders.USER_AGENT));
 	}
@@ -55,7 +55,7 @@ class AuthController {
 	@PublicEndpoint
 	@PostMapping("/admin/login")
 	SessionResponse adminLogin(@Valid @RequestBody AdminLoginRequest body, HttpServletRequest request) {
-		limiter.check("adminLogin", request);
+		limiter.check(RateLimiter.Action.ADMIN_LOGIN, request);
 		return auth.adminLogin(body.username(), body.password(), request.getRemoteAddr(),
 				request.getHeader(HttpHeaders.USER_AGENT));
 	}
@@ -87,7 +87,7 @@ class AuthController {
 	@PublicEndpoint
 	@PostMapping("/forgot-password")
 	Map<String, String> forgotPassword(@Valid @RequestBody ForgotPasswordRequest body, HttpServletRequest request) {
-		limiter.check("forgotPassword", request);
+		limiter.check(RateLimiter.Action.FORGOT_PASSWORD, request);
 		auth.requestPasswordReset(body.userId());
 		return Map.of("message", "If the account exists, your request has been sent to the administrator, "
 				+ "who will share a new password on your registered mobile or email.");

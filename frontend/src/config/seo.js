@@ -77,7 +77,11 @@ export const STRUCTURED_DATA = Object.freeze({
       url: `${SITE_URL}/`,
       logo: `${SITE_URL}${COMPANY.logo}`,
       slogan: COMPANY.tagline,
-      email: COMPANY.email,
+      contactPoint: {
+        '@type': 'ContactPoint',
+        contactType: 'customer support',
+        url: `${SITE_URL}${ROUTES.CONTACT}`,
+      },
     },
     {
       '@type': 'WebSite',

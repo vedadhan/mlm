@@ -23,6 +23,8 @@ class Enquiries {
 	private static final Pattern EMAIL = Pattern.compile("[^\\s@]+@[^\\s@]+\\.[^\\s@]+");
 	private static final Pattern MOBILE = Pattern.compile("[6-9]\\d{9}");
 
+	private static final int MAX_PER_DAY = 3;
+
 	private final JdbcClient jdbc;
 	private final AuditLog audit;
 
@@ -56,6 +58,13 @@ class Enquiries {
 		}
 		if (message.isEmpty()) {
 			throw ApiException.invalid("Enter a message");
+		}
+		int recent = jdbc.sql("""
+				SELECT count(*) FROM enquiries
+				WHERE (email = :email OR mobile = :mobile) AND created_at > now() - interval '1 day'""")
+			.param("email", email).param("mobile", mobile).query(Integer.class).single();
+		if (recent >= MAX_PER_DAY) {
+			throw ApiException.tooManyRequests("We already have your messages and will get back to you soon.");
 		}
 		jdbc.sql("""
 				INSERT INTO enquiries (code, name, email, mobile, subject, message)

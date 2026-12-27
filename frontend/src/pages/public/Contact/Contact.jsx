@@ -1,10 +1,13 @@
 import { Globe, Mail, MapPin, Phone, Send } from 'lucide-react';
 import { useState } from 'react';
 
+import BotTrap from '@/components/common/BotTrap/BotTrap';
 import Button from '@/components/common/Button/Button';
+import ContactLink from '@/components/common/ContactLink/ContactLink';
 import { FormGrid, TextAreaField, TextField } from '@/components/common/Form/Form';
 import PageHero from '@/components/site/PageHero/PageHero';
 import useAsyncAction from '@/hooks/useAsyncAction';
+import useBotTrap, { BOT_MESSAGE } from '@/hooks/useBotTrap';
 import { ROUTES } from '@/config/constants';
 import { SEO_PAGES } from '@/config/seo';
 import useSeo from '@/hooks/useSeo';
@@ -23,9 +26,9 @@ const RULES = {
 };
 
 const CONTACTS = [
-  { icon: Mail, label: 'Email us', value: COMPANY.email, href: `mailto:${COMPANY.email}` },
+  { icon: Mail, label: 'Email us', kind: 'email' },
   { icon: Globe, label: 'Website', value: COMPANY.website, href: COMPANY.websiteUrl },
-  { icon: Phone, label: 'Call us', value: COMPANY.phone, href: `tel:${COMPANY.phone.replaceAll(' ', '')}` },
+  { icon: Phone, label: 'Call us', kind: 'phone' },
   { icon: MapPin, label: 'Office', value: COMPANY.address },
 ];
 
@@ -34,6 +37,7 @@ export default function Contact() {
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState({});
   const { run, pending } = useAsyncAction();
+  const { trapRef, isBot } = useBotTrap();
   const [sendEnquiry] = useSendEnquiryMutation();
 
   const update = (field) => (e) => {
@@ -46,6 +50,10 @@ export default function Contact() {
     const found = validate(form, RULES);
     setErrors(found);
     if (Object.keys(found).length) return;
+    if (isBot()) {
+      setErrors({ message: BOT_MESSAGE });
+      return;
+    }
     const ok = await run(
       () => sendEnquiry(form).unwrap(),
       'Thank you! Our team will get back to you shortly.',
@@ -67,7 +75,8 @@ export default function Contact() {
                 <item.icon size={22} aria-hidden="true" />
               </span>
               <span className={styles.label}>{item.label}</span>
-              {item.href ? (
+              {item.kind && <ContactLink kind={item.kind} />}
+              {item.href && (
                 <a
                   href={item.href}
                   target={item.href.startsWith('http') ? '_blank' : undefined}
@@ -75,15 +84,15 @@ export default function Contact() {
                 >
                   {item.value}
                 </a>
-              ) : (
-                <span>{item.value}</span>
               )}
+              {!item.kind && !item.href && <span>{item.value}</span>}
             </div>
           ))}
         </div>
 
         <form className={styles.form} onSubmit={handleSubmit} noValidate>
           <h2>Send us a message</h2>
+          <BotTrap ref={trapRef} />
           <FormGrid columns={2}>
             <TextField
               label="Your name"

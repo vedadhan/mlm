@@ -2045,7 +2045,7 @@ X-Razorpay-Event-Id: <unique event ID>
 
 (Razorpay sends more fields.) Returns `200` once processed, for duplicates, and for events that are ignored. Returns `400` for a bad signature, and `500` if processing fails so that Razorpay sends it again.
 
-In the Razorpay dashboard, register `https://<domain>/api/payments/webhook` for `payment.captured`, `payment.failed`, `order.paid` and `refund.processed`.
+In the Razorpay dashboard, register `https://<domain>/api/payments/webhook` for `payment.captured`, `payment.failed`, `order.paid`, `refund.processed` and `refund.failed`.
 
 #### GET `/payments/orders/{orderId}`
 

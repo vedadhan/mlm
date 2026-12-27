@@ -2,6 +2,7 @@ import { ChevronDown, Globe, Mail, Menu, Phone, X } from 'lucide-react';
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router';
 
 import Button from '@/components/common/Button/Button';
+import ContactLink from '@/components/common/ContactLink/ContactLink';
 import Logo from '@/components/common/Logo/Logo';
 import { ROUTES } from '@/config/constants';
 import useAuth from '@/hooks/useAuth';
@@ -49,9 +50,9 @@ export default function PublicLayout() {
 
       <div className={styles.topbar}>
         <div className={styles.topbarInner}>
-          <a href={`mailto:${COMPANY.email}`}>
-            <Mail size={14} aria-hidden="true" /> {COMPANY.email}
-          </a>
+          <span className={styles.topbarEmail}>
+            <Mail size={14} aria-hidden="true" /> <ContactLink kind="email" />
+          </span>
           <span className={styles.topbarMotto}>{COMPANY.motto}</span>
           <a href={COMPANY.websiteUrl} target="_blank" rel="noreferrer">
             <Globe size={14} aria-hidden="true" /> {COMPANY.website}
@@ -180,7 +181,7 @@ export default function PublicLayout() {
             <ul className={styles.contact}>
               <li>
                 <Mail size={15} aria-hidden="true" />
-                <a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a>
+                <ContactLink kind="email" />
               </li>
               <li>
                 <Globe size={15} aria-hidden="true" />
@@ -190,7 +191,7 @@ export default function PublicLayout() {
               </li>
               <li>
                 <Phone size={15} aria-hidden="true" />
-                <span>{COMPANY.phone}</span>
+                <ContactLink kind="phone" />
               </li>
             </ul>
           </div>

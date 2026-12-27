@@ -7,5 +7,5 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties("app.security")
 record SecurityProperties(String jwtSecret, Duration tokenLifetime, Duration sessionLifetime, int maxFailedLogins,
-		Duration lockDuration, int publicRequestsPerMinute, List<String> corsOrigins) {
+		Duration lockDuration, int publicRequestsPerMinute, String clientIpHeader, List<String> corsOrigins) {
 }

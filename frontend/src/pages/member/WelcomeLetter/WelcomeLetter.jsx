@@ -7,6 +7,7 @@ import useAuth from '@/hooks/useAuth';
 import { COMPANY } from '@/config/company';
 import { formatDate } from '@/utils/format';
 import { queryState, useGetProfileQuery } from '@/store/api';
+import { companyEmail } from '@/utils/contact';
 
 import styles from './WelcomeLetter.module.scss';
 
@@ -27,7 +28,7 @@ export default function WelcomeLetter() {
         <header className={styles.header}>
           <Logo size={72} />
           <div className={styles.company}>
-            <span>{COMPANY.email}</span>
+            <span>{companyEmail()}</span>
             <span>{COMPANY.website}</span>
           </div>
         </header>

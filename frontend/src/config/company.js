@@ -5,11 +5,12 @@ export const COMPANY = Object.freeze({
   slug: 'ayuvexalifecarepvtlimited',
   tagline: 'Innovating care for a better tomorrow',
   motto: 'Natural Harmony for Life',
-  email: 'ayuvexalifecarepvtlimited@gmail.com',
+  // In parts, so that spam bots do not find them in the website's files. Read them with utils/contact.js.
+  emailParts: ['ayuvexalifecarepvtlimited', 'gmail.com'],
   website: 'www.ayuvexa.com',
   websiteUrl: 'https://www.ayuvexa.com',
   // Placeholder contact details — replace with real values when available
-  phone: '+91 98765 43210',
+  phoneParts: ['+91', '98765', '43210'],
   address: 'Registered Office, India',
   logo: '/logo.jpeg',
   founder: { name: 'Ankit Vaishno', title: 'Co-Founder & CEO' },
@@ -92,7 +93,7 @@ export const FAQ = Object.freeze([
   },
   {
     question: 'How can I contact Ayuvexa Lifecare?',
-    answer: `Write to ${COMPANY.email} or use the contact form on ${COMPANY.websiteUrl}/contact.`,
+    answer: `Use the contact form on ${COMPANY.websiteUrl}/contact. The email address and phone number are on the same page.`,
   },
 ]);
 

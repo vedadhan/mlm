@@ -40,7 +40,7 @@ class SupportController {
 	@PublicEndpoint
 	@PostMapping("/enquiries")
 	Message enquire(@RequestBody Enquiries.EnquiryInput body, HttpServletRequest request) {
-		limiter.check("enquiry", request);
+		limiter.check(RateLimiter.Action.ENQUIRY, request);
 		enquiries.send(body);
 		return new Message("Thank you! Our team will get back to you shortly.");
 	}

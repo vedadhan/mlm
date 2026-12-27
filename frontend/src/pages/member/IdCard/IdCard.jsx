@@ -8,6 +8,7 @@ import useAuth from '@/hooks/useAuth';
 import { COMPANY } from '@/config/company';
 import { formatDate } from '@/utils/format';
 import { queryState, useGetProfileQuery } from '@/store/api';
+import { companyPhone } from '@/utils/contact';
 
 import styles from './IdCard.module.scss';
 
@@ -64,7 +65,7 @@ export default function IdCard() {
             <strong>{COMPANY.legalName}</strong>
             <span>{COMPANY.address}</span>
             <span>
-              {COMPANY.phone} · {COMPANY.website}
+              {companyPhone()} · {COMPANY.website}
             </span>
             <span className={styles.note}>If found, please return to the address above.</span>
           </footer>

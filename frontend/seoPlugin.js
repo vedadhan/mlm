@@ -218,6 +218,9 @@ export default function seoPlugin({ hidden = false, apiUrl } = {}) {
         await rm(serverDir, { recursive: true, force: true });
       }
 
+      const leak = files.find(([, content]) => content.includes(COMPANY.emailParts.join('@')));
+      if (leak) throw new Error(`${leak[0]} contains the email address in plain text. Use <ContactLink>.`);
+
       files.push(['sitemap.xml', sitemap(pages)], ['llms.txt', llmsText(pages)]);
       await Promise.all(
         files.map(async ([name, content]) => {

@@ -31,9 +31,15 @@ import tools.jackson.databind.json.JsonMapper;
 @EnableConfigurationProperties({ SecurityProperties.class, AdminProperties.class })
 class SecurityConfig implements WebMvcConfigurer {
 
+	private final RateLimiter limiter;
+
+	SecurityConfig(RateLimiter limiter) {
+		this.limiter = limiter;
+	}
+
 	@Override
 	public void addInterceptors(InterceptorRegistry registry) {
-		registry.addInterceptor(new AccessInterceptor());
+		registry.addInterceptor(new AccessInterceptor(limiter));
 	}
 
 	@Bean
@@ -77,8 +83,9 @@ class SecurityConfig implements WebMvcConfigurer {
 		return new BCryptPasswordEncoder(12);
 	}
 
+	/** Static, because the limiter this class needs depends on it. */
 	@Bean
-	Clock clock() {
+	static Clock clock() {
 		return Clock.systemUTC();
 	}
 

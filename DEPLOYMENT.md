@@ -217,10 +217,16 @@ the steps. The HTTPS certificate is free.
 2. Add a member. Sign in as that member in a private window, and change the temporary password.
 3. **Upload a KYC file,** open it as the administrator, and approve it. Then check that it is in the bucket: `gcloud storage ls gs://$BUCKET/kyc/`.
 4. Reload a page such as `/products` in the browser. It must not show "not found".
-5. **Check the visitor's address.** In **Cloud SQL → Cloud SQL Studio**, sign in as `mlm_app` and run
-   `SELECT ip, count(*) FROM auth_sessions GROUP BY ip;` after signing in from two different internet connections, such as Wi-Fi and mobile data.
-   If both show the **same** address, the application sees Firebase instead of the visitor, and all visitors together share the limit of 30 sign-ins a minute.
-   Raise it then; the lock after five wrong passwords still protects each account:
+5. **Check that one visitor cannot block the others.** Firebase passes on each visitor's address in the header `Fastly-Client-IP`, but does not
+   document it. From Cloud Shell, use up the limit of one visitor. The last lines must show `429`:
+
+   ```bash
+   for i in $(seq 35); do curl -s -o /dev/null -w "%{http_code} " https://PROJECT_ID.web.app/api/members/AYU000000/lookup; done; echo
+   ```
+
+   **Within the same minute,** open `https://PROJECT_ID.web.app/api/members/AYU000000/lookup` on a phone with mobile data. It must say "not found".
+   If it says "Too many attempts", the header is missing and all visitors share one limit. Raise it then; the lock after five wrong
+   passwords still protects each account:
 
    ```bash
    gcloud run services update ayuvexa-backend --region=$REGION --update-env-vars=APP_SECURITY_PUBLICREQUESTSPERMINUTE=600
@@ -242,13 +248,50 @@ the steps. The HTTPS certificate is free.
     --update-env-vars="^|^COMPANY_GSTIN=YOUR_GSTIN|COMPANY_ADDRESS=Street, City, PIN|COMPANY_STATE=Uttar Pradesh"
   ```
 
-- **Razorpay,** once it has approved the business. Create the secrets `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET`
-  as in step 4, including the right to read them, and add all three with `gcloud run services update ayuvexa-backend --region=$REGION --update-secrets=...`.
-  In the Razorpay dashboard, register `https://YOUR_DOMAIN/api/payments/webhook` for `payment.captured`, `payment.failed`, `order.paid` and `refund.processed`.
-  Try it with test keys first. Until then members can pay only from their wallet. **Never set `RAZORPAY_MOCK=true`:** orders would be free.
+- **Razorpay,** once it has approved the business: see [Online payments](#online-payments-razorpay) below. Until then members can pay only from their wallet.
 - **The plan.** Set the approved percentages and caps, then switch `plan.confirmed` on. Until then no matching, direct referral or monthly bonus is paid.
   There is no screen for this yet; see [the backend README](backend/ayuvexa-backend/README.md#before-the-first-live-order).
 - Company bank accounts, products, and the phone number and address in `frontend/src/config/company.js`.
+
+## Online payments (Razorpay)
+
+No code changes are needed. Get Razorpay's **written approval** for the business first: gateways often restrict MLM companies.
+
+**1. Try it on your own computer with test keys.** Start the backend with the three `RAZORPAY_...` values of Razorpay's test mode and
+`APP_RAZORPAY_MOCK=false`; without the last one it does not start, because the `local` profile uses made-up payments. Razorpay cannot reach
+your computer, so this does not test the webhook.
+
+**2. Store the live keys.** The key ID and key secret come from the Razorpay dashboard; the secret is shown only once. The webhook secret is
+a long random password that you choose. Each value is asked for without being shown:
+
+```bash
+source ~/ayuvexa.env
+for s in RAZORPAY_KEY_ID RAZORPAY_KEY_SECRET RAZORPAY_WEBHOOK_SECRET; do
+  read -rsp "$s: " V; echo
+  printf '%s' "$V" | gcloud secrets create $s --data-file=-; unset V
+  gcloud secrets add-iam-policy-binding $s --member=serviceAccount:$BACKEND_SA --role=roles/secretmanager.secretAccessor
+done
+
+gcloud run services update ayuvexa-backend --region=$REGION \
+  --update-secrets="RAZORPAY_KEY_ID=RAZORPAY_KEY_ID:1,RAZORPAY_KEY_SECRET=RAZORPAY_KEY_SECRET:1,RAZORPAY_WEBHOOK_SECRET=RAZORPAY_WEBHOOK_SECRET:1"
+```
+
+- Set all three together. With only one or two the backend does not start.
+- **Never set `RAZORPAY_MOCK=true`:** orders would be confirmed without any money.
+- To change a key later, add a version with `gcloud secrets versions add NAME --data-file=-`, then run the last command with the new version number.
+
+**3. Add the webhook** in the Razorpay dashboard, in live mode. It confirms an order even if the customer closes the browser after paying.
+
+| Field | Value |
+| --- | --- |
+| URL | `https://YOUR_DOMAIN/api/payments/webhook` |
+| Secret | The same value as `RAZORPAY_WEBHOOK_SECRET` |
+| Events | `payment.captured`, `payment.failed`, `order.paid`, `refund.processed`, `refund.failed` |
+
+After `refund.failed` the backend only writes an error to its log. Make that refund by hand in the Razorpay dashboard.
+
+**4. Check it with real money.** The job `ayuvexa-payments` of step 7 must be running: it cancels unpaid orders and sends waiting refunds.
+Place one small order, check that it is confirmed, then cancel it and check the refund. The dashboard must show the webhook as delivered.
 
 ## Updating later
 

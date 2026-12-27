@@ -2,6 +2,7 @@ import { CircleCheck, Gift } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 
+import BotTrap from '@/components/common/BotTrap/BotTrap';
 import Button from '@/components/common/Button/Button';
 import { CheckboxField, FormGrid, FormSection, SelectField, TextField } from '@/components/common/Form/Form';
 import Logo from '@/components/common/Logo/Logo';
@@ -9,6 +10,7 @@ import Modal from '@/components/common/Modal/Modal';
 import { ROUTES } from '@/config/constants';
 import { SEO_PAGES } from '@/config/seo';
 import useAuth from '@/hooks/useAuth';
+import useBotTrap, { BOT_MESSAGE } from '@/hooks/useBotTrap';
 import useSeo from '@/hooks/useSeo';
 import useMemberLookup from '@/hooks/useMemberLookup';
 import { ageFrom, INDIAN_STATES, isEmail, isMobile, isPincode, validate } from '@/utils/validation';
@@ -56,6 +58,7 @@ export default function Register() {
   const [pending, setPending] = useState(false);
   const [submitJoinRequest] = useSubmitJoinRequestMutation();
   const [created, setCreated] = useState(null);
+  const { trapRef, isBot } = useBotTrap();
 
   // Look up the sponsor as the ID is typed so the member can confirm who referred them
   const hasSponsor = form.joinBy === 'yes';
@@ -74,6 +77,10 @@ export default function Register() {
     else if (sponsor.error) found.sponsorId = sponsor.error;
     setErrors(found);
     if (Object.keys(found).length) return;
+    if (isBot()) {
+      setErrors({ agree: BOT_MESSAGE });
+      return;
+    }
 
     setPending(true);
     try {
@@ -116,6 +123,7 @@ export default function Register() {
       </div>
 
       <form className={styles.card} onSubmit={handleSubmit} noValidate>
+        <BotTrap ref={trapRef} />
         <FormSection title="Sponsor & placement">
           <FormGrid columns={3}>
             <SelectField

@@ -59,7 +59,7 @@ class MemberController {
 	@PostMapping("/join-requests")
 	@ResponseStatus(HttpStatus.CREATED)
 	JoinRequests.JoinRequest join(@RequestBody ProfileInput form, HttpServletRequest request) {
-		limiter.check("join", request);
+		limiter.check(RateLimiter.Action.JOIN, request);
 		return joinRequests.submit(form);
 	}
 
@@ -67,7 +67,7 @@ class MemberController {
 	@PublicEndpoint
 	@GetMapping("/members/{memberId}/lookup")
 	Lookup lookup(@PathVariable String memberId, HttpServletRequest request) {
-		limiter.check("lookup", request);
+		limiter.check(RateLimiter.Action.LOOKUP, request);
 		MemberView member = reader.get(memberId.trim().toUpperCase(Locale.ROOT));
 		return new Lookup(member.id(), member.name());
 	}

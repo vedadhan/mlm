@@ -2,6 +2,7 @@ import { Eye, HeartHandshake, Leaf, ShieldCheck, Target, Users } from 'lucide-re
 import { NavLink } from 'react-router';
 
 import Button from '@/components/common/Button/Button';
+import ContactLink from '@/components/common/ContactLink/ContactLink';
 import PageHero from '@/components/site/PageHero/PageHero';
 import { ROUTES } from '@/config/constants';
 import { SEO_PAGES } from '@/config/seo';
@@ -105,7 +106,9 @@ export default function About() {
               </div>
               <div>
                 <dt>Email</dt>
-                <dd>{COMPANY.email}</dd>
+                <dd>
+                  <ContactLink kind="email" />
+                </dd>
               </div>
               <div>
                 <dt>Website</dt>

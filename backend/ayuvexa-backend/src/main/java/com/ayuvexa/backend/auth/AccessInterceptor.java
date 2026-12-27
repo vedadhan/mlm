@@ -17,6 +17,12 @@ import org.springframework.web.servlet.HandlerMapping;
  */
 class AccessInterceptor implements HandlerInterceptor {
 
+	private final RateLimiter limiter;
+
+	AccessInterceptor(RateLimiter limiter) {
+		this.limiter = limiter;
+	}
+
 	@Override
 	public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
 		if (!(handler instanceof HandlerMethod method) || method.hasMethodAnnotation(PublicEndpoint.class)) {
@@ -26,6 +32,7 @@ class AccessInterceptor implements HandlerInterceptor {
 		if (authentication == null || !(authentication.getPrincipal() instanceof CurrentUser user)) {
 			throw ApiException.unauthorized(BearerTokenFilter.SESSION_EXPIRED);
 		}
+		limiter.checkUser(user, !request.getMethod().equals("GET"));
 		if (method.hasMethodAnnotation(SignedIn.class)) {
 			return true;
 		}

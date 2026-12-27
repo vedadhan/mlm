@@ -46,18 +46,23 @@
   justify-content: space-between;
   min-height: rem(36);
 
-  a:first-child {
-    @include truncate;
-
-    min-width: 0;
-  }
-
   a:last-child {
     display: none;
 
     @include mq('sm') {
       display: inline-flex;
     }
+  }
+}
+
+.topbarEmail {
+  display: inline-flex;
+  gap: space(1);
+  align-items: center;
+  min-width: 0;
+
+  a {
+    overflow-wrap: anywhere;
   }
 }
 
